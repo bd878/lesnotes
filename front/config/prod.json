@@ -4,6 +4,7 @@
 	"basedir": ".",
 	"https": "1",
 	"public_user_id": "9999999",
+	"public_path": "public",
 	"domain": "lesnotes.space",
 	"backend_url": "lesnotes.space",
 	"bot_username": "les_notes_bot",

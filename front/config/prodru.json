@@ -1,0 +1,14 @@
+{
+	"port": 8081,
+	"addr": "192.168.10.2",
+	"basedir": ".",
+	"https": "1",
+	"public_user_id": "9999999",
+	"domain": "lesnotes.ru",
+	"public_path": "publicru",
+	"backend_url": "lesnotes.ru",
+	"bot_username": "les_notes_bot",
+	"bot_validate_url": "https://bot.lesnotes.ru/validate",
+	"bot_validate_auth_url": "https://bot.lesnotes.ru/validate_auth",
+	"env": "prod"
+}

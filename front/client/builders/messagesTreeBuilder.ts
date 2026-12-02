@@ -14,7 +14,7 @@ class MessagesTreeBuilder extends AbstractPublicBuilder {
 	list = undefined
 	threadPath = undefined
 
-	scripts = ["/public/components/messagesTree/messagesTreeScript.js"]
+	scripts = [`/${Config.get("public_path")}/components/messagesTree/messagesTreeScript.js`]
 
 	addThreadID(id: number) {
 		this.threadID = id

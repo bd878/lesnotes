@@ -13,7 +13,7 @@ let footerTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'temp
 let layoutTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/layout/desktop/layout.mustache')), { encoding: 'utf-8' });
 let layoutTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/layout/mobile/layout.mustache')), { encoding: 'utf-8' });
 
-let stylesTemplate = readFileSync(resolve(join(Config.get('basedir'),'public/styles/styles.css')), { encoding: 'utf-8' });
+let stylesTemplate = readFileSync(resolve(join(Config.get('basedir'),`${Config.get("public_path")}/styles/styles.css`)), { encoding: 'utf-8' });
 
 class LayoutBuilder extends AbstractBuilder {
 	footer        = undefined;
@@ -69,7 +69,7 @@ class LayoutBuilder extends AbstractBuilder {
 				return html + render(text) + "</html>"
 			},
 			scripts:  this.scripts,
-			manifest: "/public/manifest.json",
+			manifest: `/${Config.get("public_path")}/manifest.json`,
 			title:    this.title,
 			styles:   stylesTemplate,
 			lang:     lang,

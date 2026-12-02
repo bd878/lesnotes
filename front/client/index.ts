@@ -84,7 +84,7 @@ app.use(useragent);
 app.use(favicon);
 
 router
-	.get('/public/:path*', etag, assets)
+	.get(`/${Config.get("public_path")}/:path*`, etag, assets)
 	.get('/index', ctx => {
 		ctx.redirect('/')
 		ctx.status = 301

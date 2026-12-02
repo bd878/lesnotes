@@ -20,7 +20,7 @@ class MessageEditFormBuilder extends AbstractBuilder {
 	cancelHref  = undefined
 	redirectUrl = undefined
 
-	scripts = ["/public/pages/messageEdit/messageEditScript.js"]
+	scripts = [`/${Config.get("public_path")}/pages/messageEdit/messageEditScript.js`]
 
 	addFilesList(files: FileWithMime[]) {
 		this.filesList = mustache.render(this.isMobile ? filesListTemplateMobile : filesListTemplate, {
