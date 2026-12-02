@@ -2,7 +2,7 @@
 
 # Get me 
 
-stage=${STAGE:-"stage."}
+stage=${STAGE}
 cookie=${COOKIE:-"cookie.txt"}
 
 cmd=`cat <<HERE

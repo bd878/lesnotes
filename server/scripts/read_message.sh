@@ -2,7 +2,7 @@
 
 # Reads a message
 
-stage=${STAGE:-"stage."}
+stage=${STAGE}
 cookie=${COOKIE:-"cookie.txt"}
 id=${1:?"Usage: ./read_message.sh message_id"}
 

@@ -2,7 +2,7 @@
 
 # List user thread messages
 
-stage=${STAGE:-"stage."}
+stage=${STAGE}
 cookie=${COOKIE:-"cookie.txt"}
 thread_id=${1?"Usage: list_thread_message.sh thread_id limit offset public=-1"}
 limit=${2?"Usage: list_thread_messages.sh thread_id limit offset public=-1"}

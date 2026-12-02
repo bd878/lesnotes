@@ -40,6 +40,16 @@ package Front as front {
 	front_4 -- "192.168.10.40:8080"
 }
 
+package FrontRu as front_ru {
+	component front_ru_1
+	component front_ru_2
+	component front_ru_3
+
+	front_ru_1 -- "192.168.10.10:8081"
+	front_ru_3 -- "192.168.10.30:8081"
+	front_ru_4 -- "192.168.10.40:8081"
+}
+
 package VDS as vds {
 	nlp -- "192.168.10.13"
 }

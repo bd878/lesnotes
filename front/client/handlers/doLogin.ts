@@ -1,5 +1,6 @@
 import login from '../routes/login'
 import * as is from '../third_party/is'
+import Config from 'config';
 import api from '../api';
 
 async function doLogin(ctx, next) {
@@ -14,7 +15,7 @@ async function doLogin(ctx, next) {
 	} else {
 		const expiresAt = new Date(response.expiresAt)
 		ctx.log.info("expiresAt", expiresAt.toString())
-		ctx.set({"Set-Cookie":  "token=" + response.token + "; Expires=" + expiresAt.toString() + "; HttpOnly; Path=/; Secure; Domain=" + `${DOMAIN}`})
+		ctx.set({"Set-Cookie":  "token=" + response.token + "; Expires=" + expiresAt.toString() + "; HttpOnly; Path=/; Secure; Domain=" + `${Config.get("domain")}`})
 
 		await next()
 	}

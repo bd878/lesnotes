@@ -33,7 +33,7 @@ class MainBuilder extends AbstractBuilder {
 
 	build() {
 		return mustache.render(this.isMobile ? mainTemplateMobile : mainTemplate, {
-			authUrl:       `https://${BACKEND_URL}/tg_auth`,
+			authUrl:       `https://${Config.get("backend_url")}/tg_auth`,
 		}, {
 			sidebar:       this.sidebar,
 			authorization: this.authorization,
