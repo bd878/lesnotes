@@ -1,0 +1,72 @@
+---
+- name: Setup front and front ru services
+  hosts: hosts
+  become: Yes
+
+  tasks:
+  - name: Stop front service
+    ansible.builtin.systemd_service:
+      name: front
+      state: stopped
+      enabled: false
+
+  - name: Remove service files
+    ansible.builtin.file:
+      path: "{{ item }}"
+      state: absent
+    with_items:
+      - /etc/systemd/system/front.service 
+
+    notify: Reload systemd daemon
+
+  - name: Write front service file
+    ansible.builtin.template:
+      src: templates/front.service.j2
+      dest: /etc/systemd/system/front.service
+    notify: Reload systemd daemon
+
+  - name: Start front service
+    ansible.builtin.systemd_service:
+      name: front
+      state: started
+      enabled: true
+
+  - name: Stop front ru service
+    ansible.builtin.systemd_service:
+      name: front-ru
+      state: stopped
+      enabled: false
+    tags:
+      - ru
+      - skip
+
+  - name: Remove service files
+    ansible.builtin.file:
+      path: "{{ item }}"
+      state: absent
+    with_items:
+      - /etc/systemd/system/front-ru.service 
+    tags:
+      - ru
+    notify: Reload systemd daemon
+
+  - name: Write front ru service file
+    ansible.builtin.template:
+      src: templates/front-ru.service.j2
+      dest: /etc/systemd/system/front-ru.service
+    notify: Reload systemd daemon
+    tags:
+      - ru
+
+  - name: Start front service
+    ansible.builtin.systemd_service:
+      name: front-ru
+      state: started
+      enabled: true
+    tags:
+      - ru
+
+  handlers:
+  - name: Reload systemd daemon
+    ansible.builtin.systemd_service:
+      daemon_reload: true

@@ -1,0 +1,62 @@
+#!/bin/bash
+#
+# Builds gallery front ru
+#
+
+set -e
+
+HOSTS=( gallery-$ENV gallery-$ENV-4 gallery-$ENV-3 )
+
+# env BUILD_DIR, ENV
+
+# init
+mkdir -p "/srv/gallery/front" # no error
+touch "$BUILD_DIR/logs/frontru.log"
+ 
+echo "*** logging in $BUILD_DIR/logs/frontru.log"
+
+exec 7<&1
+exec &> "$BUILD_DIR/logs/frontru.log"
+
+# build
+echo "*** building front ru"
+    
+cd "$BUILD_DIR/gallery/front/"
+echo "*** pwd = $(pwd)"
+export NODE_ENV="$ENV"
+export NODE_CONFIG_ENV="$ENV"
+    
+npm install
+        
+node "./scripts/build-ru-gui.js"
+    
+npm prune --omit=dev
+        
+# stop  
+set +e
+
+for host in ${HOSTS[@]}; do
+    echo "*** stopping front ru on $host"
+    ssh "$host" "sudo systemctl stop front-ru"
+        
+    # scp -r node_modules/ $host:/srv/gallery/$ENV/front/
+    scp -r publicru/* $host:/srv/gallery/$ENV/front/publicru/
+
+    # start
+    echo "*** starting front ru on $host"
+    ssh "$host" "sudo systemctl start front-ru"
+done
+
+set -e
+echo
+
+# restore
+echo "*** build finish $(date)"
+echo "==="
+
+exec 1<&7 7<&-
+
+echo "done."
+
+exit 0;
+

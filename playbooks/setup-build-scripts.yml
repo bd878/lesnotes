@@ -14,6 +14,8 @@
       - threads
       - search
       - messages
+    tags:
+      - db
 
   - name: Write endpoint scripts
     ansible.builtin.template:
@@ -25,3 +27,5 @@
       - threads
       - search
       - messages
+    tags:
+      - service

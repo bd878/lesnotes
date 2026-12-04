@@ -1,0 +1,16 @@
+---
+- name: Save front service config
+  hosts: hosts
+
+  tasks:
+  - name: Save front service json config
+    ansible.builtin.template:
+      src: templates/front.json.j2
+      dest: /srv/gallery/{{ env }}/front/config/{{ env }}.json
+
+  - name: Save ru front service json config
+    ansible.builtin.template:
+      src: templates/front_ru.json.j2
+      dest: /srv/gallery/{{ env }}/front/config_ru/{{ env }}.json
+    tags:
+      - ru

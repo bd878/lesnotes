@@ -1,0 +1,11 @@
+---
+- name: Write build front script
+  hosts: schwarzwald
+
+  tasks:
+  - name: Write front script
+    ansible.builtin.template:
+      src: templates/build-front.j2
+      dest: /srv/misc/scripts/build-front
+      mode: '0775'
+

@@ -1,3 +1,4 @@
+---
 - name: Update endpoint services config
   hosts: hosts
 
@@ -5,7 +6,7 @@
   - name: Write endpoint json config
     ansible.builtin.template:
       src: templates/{{ item }}.json.j2
-      dest: /srv/gallery/stage/{{ item }}/config/service.json
+      dest: /srv/gallery/prod/{{ item }}/config/service.json
     tags:
       - json
     loop:
@@ -15,10 +16,10 @@
       - billing
       - search
 
-  - name: Write
+  - name: Write endpoint conf
     ansible.builtin.template:
       src: templates/{{ item }}.conf.j2
-      dest: /srv/gallery/stage/{{ item }}/config/service.conf
+      dest: /srv/gallery/prod/{{ item }}/config/service.conf
     tags:
       - conf
     loop:

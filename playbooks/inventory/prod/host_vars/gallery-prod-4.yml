@@ -2,6 +2,14 @@
 addr: "192.168.10.40"
 join_addr: "192.168.10.10" 
 front_port: "8080"
+front_ru_port: "8081"
+node_name: "prod-4"
+
+backend_url: "lesnotes.space"
+backend_ru_url: "lesnotes.ru"
+env: "prod"
+front_name: "front-4"
+front_ru_name: "front-ru-4"
 
 messages_port: "9004"
 messages_serf_port: "8004"
@@ -39,4 +47,4 @@ billing_http_port: "7054"
 billing_name: "billing-4"
 
 raft_bootstrap: false
-log_level: "debug"
+log_level: "error"

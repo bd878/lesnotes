@@ -1,6 +1,6 @@
 ---
 - name: Rename files db and http services
-  hosts: gallery-stage-files
+  hosts: gallery-prod-files
   become: Yes
 
   tasks:

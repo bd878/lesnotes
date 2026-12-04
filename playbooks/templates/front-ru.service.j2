@@ -1,0 +1,18 @@
+[Unit]
+Description=Gallery frontend node.js application
+Wants=network.target
+After=syslog.target network-online.target
+
+[Service]
+User=snd
+Group=snd
+WorkingDirectory=/srv/gallery/prod/front/
+Environment=NODE_CONFIG_DIR=/srv/gallery/prod/front/config_ru/ NODE_ENV=prod
+EnvironmentFile=/srv/gallery/prod/front/config_ru/prod.conf
+ExecStart=/home/snd/.nvm/versions/node/v23.11.0/bin/node /srv/gallery/prod/front/build/index.js
+Restart=on-failure
+RestartSec=10
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

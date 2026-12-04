@@ -16,7 +16,6 @@
       msg:
         play_hostname: "{{ hostvars[inventory_hostname]['inventory_hostname'] }}"
         play_hosts: "{{ hostvars[inventory_hostname]['inventory_hostname'] }}"
-        machine_hostname: "{{ hostvars['machine']['inventory_hostname'] }}"
     when: inventory_hostname != 'machine'
 
   - name: Download nginx

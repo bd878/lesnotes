@@ -2,11 +2,16 @@
 files_addr: "192.168.10.150"
 files_port: "8186"
 files_http_port: "8182"
+public_user_id: "9999999"
+env: stage
 
 otel_exporter: "192.168.10.111:4317"
+otel_http_exporter: "192.168.10.111:4318"
 otel_logs_exporter: "192.168.10.111:4318/v1/logs"
+otel_traces_exporter: "192.168.10.111:4318/v1/traces"
 otlp_http_endpoint: "http://0.0.0.0:3100/otlp"
 prometheus_endpoint: "192.168.10.111:9417"
 nats: "192.168.10.111:4222"
 domain: "stage.lesnotes.space"
+public_path: "public"
 http_addr: "192.168.10.110"

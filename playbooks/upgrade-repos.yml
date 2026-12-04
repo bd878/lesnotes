@@ -1,6 +1,6 @@
 ---
 - name: Upgrade and update package repositories on machines
-  hosts: kirschen
+  hosts: vichy
   become: true
 
   tasks:

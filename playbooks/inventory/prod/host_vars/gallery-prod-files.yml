@@ -1,0 +1,12 @@
+---
+addr: "192.168.10.50"
+sessions_addr: "192.168.10.40"
+sessions_port: "9034"
+users_addr: "192.168.10.40"
+users_port: "9024"
+
+http_port: "8082"
+rpc_port: "8086"
+files_name: "files"
+
+

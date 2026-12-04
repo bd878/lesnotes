@@ -1,0 +1,31 @@
+---
+- name: Add site to sites-available
+  become: yes
+  hosts: nlp
+  vars:
+    server_name: gallery-prod-3
+
+  tasks:
+  - name: Debug
+    debug:
+      msg: 
+        hostvars: "{{ hostvars }}"
+    tags: debug
+
+  - name: Set servername
+    set_fact:
+      server_vars: "{{ hostvars[server_name] }}"
+      public_addr: "{{ hostvars[inventory_hostname]['ansible_host'] }}"
+
+  - name: Copy file to destination
+    vars:
+      public_addr: hostvars[inventory_hostname]['ansible_host']
+    ansible.builtin.template:
+      src: templates/nginx.conf.j2
+      dest: /etc/nginx/sites-available/lesnotes_ru
+
+  - name: Reload nginx
+    ansible.builtin.systemd_service:
+      name: nginx
+      state: reloaded
+      daemon_reload: true

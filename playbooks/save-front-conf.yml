@@ -1,0 +1,16 @@
+---
+- name: Save front service otelcol conf
+  hosts: hosts
+
+  tasks:
+  - name: Save front service otelcol conf
+    ansible.builtin.template:
+      src: templates/front.conf.j2
+      dest: /srv/gallery/{{ env }}/front/config/{{ env }}.conf
+
+  - name: Save front service otelcol conf
+    ansible.builtin.template:
+      src: templates/front_ru.conf.j2
+      dest: /srv/gallery/{{ env }}/front/config_ru/{{ env }}.conf
+    tags:
+      - ru

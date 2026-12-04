@@ -6,7 +6,7 @@
 [subrepo]
 	remote = schwarzwald:/srv/git/gallery-playbooks.git
 	branch = master
-	commit = 4b89c55e8edaaa99553807f915f8a0bc36df4875
-	parent = 32cfd89266c12c9987165f94246ba3c7354eafaf
+	commit = 64d7310a7b6842a9b887ba0b2c6327e1e46c66a4
+	parent = 05e49d731b8a99c205bd840dc17c9075640309df
 	method = merge
 	cmdver = 0.4.9

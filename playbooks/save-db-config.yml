@@ -1,0 +1,16 @@
+---
+- name: Save db services config
+  hosts: hosts
+
+  tasks:
+  - name: Save db services json config
+    ansible.builtin.template:
+      src: templates/{{ item }}_db.json.j2
+      dest: /srv/gallery/prod/{{ item }}/config/db.json
+    loop:
+      - billing
+      - sessions
+      - users
+      - messages
+      - threads
+      - search

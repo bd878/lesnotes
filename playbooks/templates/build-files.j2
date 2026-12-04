@@ -34,17 +34,17 @@ go build -v  -buildvcs=false ./cmd/files/
 
 # stop
 set +e
-echo "*** stopping gallery-stage-files"
-ssh gallery-stage-files "sudo systemctl stop files"
-ssh gallery-stage-files "sudo systemctl stop files-db"
+echo "*** stopping gallery-$ENV-files"
+ssh "gallery-$ENV-files" "sudo systemctl stop files"
+ssh "gallery-$ENV-files" "sudo systemctl stop files-db"
 
 scp files_db "gallery-$ENV-files:/srv/gallery/$ENV/files/"
 scp files "gallery-$ENV-files:/srv/gallery/$ENV/files/"
 
 # start
-echo "*** starting gallery-stage-files"
-ssh gallery-stage-files "sudo systemctl start files"
-ssh gallery-stage-files "sudo systemctl start files-db"
+echo "*** starting gallery-$ENV-files"
+ssh "gallery-$ENV-files" "sudo systemctl start files"
+ssh "gallery-$ENV-files" "sudo systemctl start files-db"
 
 set -e
 

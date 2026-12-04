@@ -83,7 +83,7 @@ server {
                 proxy_pass http://{{ server_vars['addr'] }}:{{ server_vars['billing_http_port'] }};
         }
         location / {
-                proxy_pass http://{{ server_vars['addr'] }}:{{ server_vars['front_port'] }};
+                proxy_pass http://{{ server_vars['addr'] }}:{{ server_vars['front_ru_port'] }};
         }
 }
 

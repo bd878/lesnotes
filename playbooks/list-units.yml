@@ -1,6 +1,6 @@
 ---
 - name: List gallery systemd units
-  hosts: gallery-stage
+  hosts: gallery-stage-3
   become: Yes
 
   tasks:

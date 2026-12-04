@@ -2,6 +2,11 @@
 addr: "192.168.10.130"
 join_addr: "192.168.10.110" 
 front_port: "8080"
+node_name: "stage-3"
+
+backend_url: "stage.lesnotes.space"
+env: "stage"
+front_name: "front-3"
 
 messages_port: "9103"
 messages_serf_port: "8103"

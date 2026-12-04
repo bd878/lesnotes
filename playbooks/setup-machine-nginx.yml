@@ -1,26 +1,25 @@
 ---
 - name: Setup nginx server on a machine
   become: yes
-  hosts: kirschen
+  hosts: vichy
   
   tasks:
   - name: Download nginx
-    ansible.builtin.apt:  
+    ansible.builtin.dnf:
       name: nginx
       state: present
       allow_downgrade: yes
+
+  - name: Debug
+    debug:
+      msg: 
+        hostvars: "{{ hostvars }}"
+    tags: debug
 
   - name: Set servername
     set_fact:
       server_vars: "{{ hostvars[server_name] }}"
       public_addr: "{{ hostvars[inventory_hostname]['ansible_host'] }}"
-
-  - name: Debug values
-    debug:
-      msg:
-        domain: "{{ server_vars['domain'] }}"
-        addr: "{{ public_addr }}"
-    tags: debug
 
   - name: Setup config
     vars:
@@ -39,14 +38,14 @@
     copy:
       content: "{{ privkey }}"
       directory_mode: '0700'
-      dest: /etc/nginx/ssl/stage.lesnotes.space/privkey.pem
+      dest: /etc/nginx/ssl/{{ server_vars['domain'] }}/privkey.pem
       mode: '0600'
 
   - name: Copy fullchain cert
     copy:
       content: "{{ fullchain }}"
       directory_mode: '0700'
-      dest: /etc/nginx/ssl/stage.lesnotes.space/fullchain.pem
+      dest: /etc/nginx/ssl/{{ server_vars['domain'] }}/fullchain.pem
       mode: '0600'
 
   - name: Reload nginx
