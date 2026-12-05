@@ -10,8 +10,16 @@ function log(f) {
 }
 
 async function getMe(ctx, next) {
-	ctx.state.me = await api.getMeJson(ctx.cookies.get("token"))
-	ctx.state.me = ctx.state.me.user
+	const resp = await api.getMeJson(ctx.cookies.get("token"))
+
+	if (resp.error.error) {
+		ctx.log.error(resp.error)
+		ctx.body = "error"
+		ctx.status = 400;
+		return
+	}
+
+	ctx.state.me = resp.user
 
 	await next()
 }

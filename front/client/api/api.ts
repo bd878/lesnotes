@@ -50,6 +50,7 @@ function getOptions(props): any {
 		credentials,
 		referrer,
 		referrerPolicy,
+		timeout = 10000,
 	} = props;
 
 	return {
@@ -59,6 +60,7 @@ function getOptions(props): any {
 		credentials,
 		referrer,
 		referrerPolicy,
+		signal: AbortSignal.timeout(timeout),
 	};
 }
 
@@ -73,6 +75,16 @@ export default function api(url, props: any = {}): Promise<any> {
 
 	return fetch(fullUrl, options)
 		.then(res => {
+			if (!res.ok) {
+				return Promise.resolve([null, {
+					error: true,
+					status: res.status,
+					explain: 'HTTP error',
+					code: 996,
+					human: "",
+				}])
+			}
+
 			return res
 				.text()
 				.then(text => {
@@ -109,7 +121,7 @@ export default function api(url, props: any = {}): Promise<any> {
 				})
 				.catch(e => {
 					console.log(e)
-					return Promise.reject([null, {
+					return Promise.resolve([null, {
 						error:   true,
 						status:  500,
 						code:    992,
@@ -120,7 +132,17 @@ export default function api(url, props: any = {}): Promise<any> {
 		)
 		.catch(e => {
 			console.log(e)
-			return Promise.reject([null, {
+
+			if (e.name == 'TimeoutError') {
+				return Promise.resolve([null, {
+					error: true,
+					status: 500,
+					code: 995,
+					explain: "request timed out",
+				}])
+			}
+
+			return Promise.resolve([null, {
 				error:   true,
 				status:  500,
 				code:    991,
