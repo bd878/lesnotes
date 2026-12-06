@@ -76,10 +76,12 @@ export default function api(url, props: any = {}): Promise<any> {
 	return fetch(fullUrl, options)
 		.then(res => {
 			if (!res.ok) {
+				console.error(res)
+
 				return Promise.resolve([null, {
 					error: true,
 					status: res.status,
-					explain: 'HTTP error',
+					explain: 'HTTP error: ' + res.statusText,
 					code: 996,
 					human: "",
 				}])
