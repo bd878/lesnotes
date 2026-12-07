@@ -7,7 +7,6 @@ import (
 
 	"github.com/bd878/gallery/server/users/migrations"
 	_ "github.com/bd878/gallery/server/db/users/pkg/loadbalance"
-	_ "github.com/bd878/gallery/server/db/sessions/pkg/loadbalance"
 	_ "github.com/bd878/gallery/server/db/messages/pkg/loadbalance"
 
 	"github.com/bd878/gallery/server/internal/system"

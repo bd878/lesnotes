@@ -29,7 +29,6 @@ import (
 	httpmiddleware "github.com/bd878/gallery/server/internal/middleware/http"
 	httphandler "github.com/bd878/gallery/server/users/internal/handler/http"
 	sessionsgateway "github.com/bd878/gallery/server/users/internal/gateway/sessions/grpc"
-	sessionsloadbalance "github.com/bd878/gallery/server/db/sessions/pkg/loadbalance"
 	controller "github.com/bd878/gallery/server/users/internal/controller/service"
 )
 
@@ -48,11 +47,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	})
 	container.AddSingleton("sessionsConn", func(c di.Container) (any, error) {
 		return rpc.NewClient(
-			fmt.Sprintf(
-				"%s:///%s",
-				sessionsloadbalance.Name,
-				cfg.SessionsServiceAddr,
-			),
+			cfg.SessionsServiceAddr,
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
 		)
 	})

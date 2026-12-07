@@ -5,12 +5,9 @@ import (
 	"fmt"
 	"context"
 
-	"golang.org/x/sync/errgroup"
-
 	"github.com/bd878/gallery/server/api"
 	"github.com/bd878/gallery/server/api/sessions"
 	"github.com/bd878/gallery/server/internal/system"
-	"github.com/bd878/gallery/server/internal/discovery/serf"
 	"github.com/bd878/gallery/server/internal/consensus/raft"
 	"github.com/bd878/gallery/server/db/sessions/config"
 	"github.com/bd878/gallery/server/db/sessions/internal/repository/postgres"
@@ -28,54 +25,12 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 		return err
 	}
 
-	if err := setupSerf(svc, cfg, consensus); err != nil {
-		return err
-	}
-
 	controller := application.New(consensus, sessionsRepo)
 
 	handler := grpc.New(controller)
 
 	sessions.RegisterSessionsServer(svc.RPC(), handler)
 	api.RegisterDistributedServer(svc.RPC(), handler)
-
-	return nil
-}
-
-func setupSerf(svc system.Service, cfg config.Config, handler serf.Handler) error {
-	membership, err := serf.New(
-		serf.Config{
-			NodeName: cfg.NodeName,
-			BindAddr: cfg.SerfAddr,
-			LogLevel: cfg.SerfLogLevel,
-			Tags: map[string]string{
-				"raft_addr": cfg.RpcAddr,
-			},
-			SerfJoinAddrs: cfg.SerfJoinAddrs,
-		},
-		handler,
-	)
-	if err != nil {
-		return err
-	}
-
-	svc.Waiter().Add(func(ctx context.Context) (err error) {
-		group, gCtx := errgroup.WithContext(ctx)
-
-		group.Go(func() error {
-			fmt.Fprintln(os.Stdout, "membership run")
-			membership.Run(gCtx)
-			return nil
-		})
-
-		group.Go(func() error {
-			<-gCtx.Done()
-			fmt.Fprintln(os.Stdout, "membership is about to leave")
-			return membership.Leave()
-		})
-
-		return group.Wait()
-	})
 
 	return nil
 }

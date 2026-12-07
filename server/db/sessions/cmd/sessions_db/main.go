@@ -6,8 +6,6 @@ import (
 	"os"
 	"database/sql"
 
-	_ "github.com/bd878/gallery/server/db/sessions/pkg/loadbalance"
-
 	"github.com/bd878/gallery/server/db/sessions"
 	"github.com/bd878/gallery/server/db/sessions/migrations"
 	"github.com/bd878/gallery/server/db/sessions/config"

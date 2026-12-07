@@ -23,7 +23,6 @@ import (
 	"github.com/bd878/gallery/server/db/search/pkg/loadbalance"
 	"github.com/bd878/gallery/server/search/internal/handler/stream"
 
-	sessionsloadbalance "github.com/bd878/gallery/server/db/sessions/pkg/loadbalance"
 	usersloadbalance "github.com/bd878/gallery/server/db/users/pkg/loadbalance"
 	usermodel "github.com/bd878/gallery/server/users/pkg/model"
 	httpmiddleware "github.com/bd878/gallery/server/internal/middleware/http"
@@ -48,11 +47,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	})
 	container.AddSingleton("sessionsConn", func(c di.Container) (any, error) {
 		return rpc.NewClient(
-			fmt.Sprintf(
-				"%s:///%s",
-				sessionsloadbalance.Name,
-				cfg.SessionsServiceAddr,
-			),
+			cfg.SessionsServiceAddr,
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
 		)
 	})
