@@ -31,7 +31,6 @@ import (
 	"github.com/bd878/gallery/server/api/sessions"
 	"github.com/bd878/gallery/server/api/threads"
 	"github.com/bd878/gallery/server/api/files"
-	"github.com/bd878/gallery/server/db/messages/pkg/loadbalance"
 	"github.com/bd878/gallery/server/messages/internal/handler/stream"
 	"github.com/bd878/gallery/server/messages/internal/saga"
 	usersloadbalance "github.com/bd878/gallery/server/db/users/pkg/loadbalance"
@@ -50,11 +49,8 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 
 	container.AddSingleton("conn", func(c di.Container) (any, error) {
 		return rpc.NewClient(
-			fmt.Sprintf(
-				"%s:///%s",
-				loadbalance.Name,
-				cfg.MessagesServiceAddr,
-			),
+			cfg.MessagesServiceAddr,
+			grpc.WithTransportCredentials(insecure.NewCredentials()),
 		)
 	})
 	container.AddSingleton("sessionsConn", func(c di.Container) (any, error) {

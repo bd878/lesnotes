@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"database/sql"
 
 	"github.com/bd878/gallery/server/internal/system"
 	"github.com/bd878/gallery/server/db/messages"
@@ -38,6 +39,18 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+
+	defer func(db *sql.DB) {
+		err := s.ResetDB()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "failed to reset db", err)
+		}
+
+		err = db.Close()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "failed to close db", err)
+		}
+	}(s.DB())
 
 	err = s.MigrateDB(migrations.FS)
 	if err != nil {

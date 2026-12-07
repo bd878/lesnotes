@@ -14,16 +14,11 @@ import (
 	"github.com/bd878/gallery/server/api/search"
 	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/db/search/pkg/machine"
-	"github.com/bd878/gallery/server/db/search/pkg/loadbalance"
 )
 
 func main() {
 	conn, err := rpc.NewClient(
-		fmt.Sprintf(
-			"%s:///%s",
-			loadbalance.Name,
-			os.Getenv("SEARCH_ADDR"),
-		),
+		os.Getenv("SEARCH_ADDR"),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
 	if err != nil {

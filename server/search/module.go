@@ -20,7 +20,6 @@ import (
 	"github.com/bd878/gallery/server/api/sessions"
 	"github.com/bd878/gallery/server/search/config"
 	"github.com/bd878/gallery/server/internal/system"
-	"github.com/bd878/gallery/server/db/search/pkg/loadbalance"
 	"github.com/bd878/gallery/server/search/internal/handler/stream"
 
 	usersloadbalance "github.com/bd878/gallery/server/db/users/pkg/loadbalance"
@@ -37,11 +36,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 
 	container.AddSingleton("conn", func(c di.Container) (any, error) {
 		return rpc.NewClient(
-			fmt.Sprintf(
-				"%s:///%s",
-				loadbalance.Name,
-				cfg.SearchServiceAddr,
-			),
+			cfg.SearchServiceAddr,
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
 		)
 	})
