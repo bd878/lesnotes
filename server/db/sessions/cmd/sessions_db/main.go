@@ -45,11 +45,6 @@ func main() {
 	}
 
 	defer func(db *sql.DB) {
-		err := s.ResetDB()
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "failed to reset db", err)
-		}
-
 		err = db.Close()
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "failed to close db", err)
