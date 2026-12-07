@@ -6,7 +6,6 @@ import (
 	"os"
 
 	"github.com/bd878/gallery/server/search/migrations"
-	_ "github.com/bd878/gallery/server/db/search/pkg/loadbalance"
 
 	"github.com/bd878/gallery/server/search/config"
 	"github.com/bd878/gallery/server/internal/system"
