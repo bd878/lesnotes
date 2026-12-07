@@ -1,7 +1,6 @@
 package users
 
 import (
-	"fmt"
 	"context"
 	"log/slog"
 
@@ -24,7 +23,6 @@ import (
 	"github.com/bd878/gallery/server/api/sessions"
 	"github.com/bd878/gallery/server/users/internal/handler/stream"
 	"github.com/bd878/gallery/server/users/config"
-	"github.com/bd878/gallery/server/db/users/pkg/loadbalance"
 	usersmodel "github.com/bd878/gallery/server/users/pkg/model"
 	httpmiddleware "github.com/bd878/gallery/server/internal/middleware/http"
 	httphandler "github.com/bd878/gallery/server/users/internal/handler/http"
@@ -37,11 +35,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 
 	container.AddSingleton("conn", func(c di.Container) (any, error) {
 		return rpc.NewClient(
-			fmt.Sprintf(
-				"%s:///%s",
-				loadbalance.Name,
-				cfg.UsersServiceAddr,
-			),
+			cfg.UsersServiceAddr,
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
 		)
 	})

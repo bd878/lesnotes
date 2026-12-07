@@ -2,7 +2,6 @@ package threads
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 
 	"google.golang.org/grpc"
@@ -24,7 +23,6 @@ import (
 	"github.com/bd878/gallery/server/threads/config"
 	"github.com/bd878/gallery/server/threads/internal/handler/stream"
 	"github.com/bd878/gallery/server/threads/internal/controller/service"
-	usersloadbalance "github.com/bd878/gallery/server/db/users/pkg/loadbalance"
 	usermodel "github.com/bd878/gallery/server/users/pkg/model"
 	httpmiddleware "github.com/bd878/gallery/server/internal/middleware/http"
 	usersgateway "github.com/bd878/gallery/server/internal/gateway/users"
@@ -44,11 +42,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	})
 	container.AddSingleton("usersConn", func(c di.Container) (any, error) {
 		return rpc.NewClient(
-			fmt.Sprintf(
-				"%s:///%s",
-				usersloadbalance.Name,
-				cfg.UsersServiceAddr,
-			),
+			cfg.UsersServiceAddr,
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
 		)
 	})

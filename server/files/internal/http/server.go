@@ -16,7 +16,6 @@ import (
 	"github.com/bd878/gallery/server/internal/waiter"
 	"github.com/bd878/gallery/server/internal/di"
 	"github.com/bd878/gallery/server/internal/rpc"
-	usersloadbalance "github.com/bd878/gallery/server/db/users/pkg/loadbalance"
 	usermodel "github.com/bd878/gallery/server/users/pkg/model"
 	usersgateway "github.com/bd878/gallery/server/internal/gateway/users"
 	sessionsgateway "github.com/bd878/gallery/server/internal/gateway/sessions"
@@ -50,11 +49,7 @@ func New(cfg Config) *Server {
 	})
 	container.AddSingleton("usersConn", func(c di.Container) (any, error) {
 		return rpc.NewClient(
-			fmt.Sprintf(
-				"%s:///%s",
-				usersloadbalance.Name,
-				cfg.UsersServiceAddr,
-			),
+			cfg.UsersServiceAddr,
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
 		)
 	})

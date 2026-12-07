@@ -1,7 +1,6 @@
 package messages
 
 import (
-	"fmt"
 	"log/slog"
 	"context"
 
@@ -33,7 +32,6 @@ import (
 	"github.com/bd878/gallery/server/api/files"
 	"github.com/bd878/gallery/server/messages/internal/handler/stream"
 	"github.com/bd878/gallery/server/messages/internal/saga"
-	usersloadbalance "github.com/bd878/gallery/server/db/users/pkg/loadbalance"
 	sessionsgateway "github.com/bd878/gallery/server/internal/gateway/sessions"
 	usersgateway "github.com/bd878/gallery/server/internal/gateway/users"
 	httpmiddleware "github.com/bd878/gallery/server/internal/middleware/http"
@@ -73,11 +71,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	})
 	container.AddSingleton("usersConn", func(c di.Container) (any, error) {
 		return rpc.NewClient(
-			fmt.Sprintf(
-				"%s:///%s",
-				usersloadbalance.Name,
-				cfg.UsersServiceAddr,
-			),
+			cfg.UsersServiceAddr,
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
 		)
 	})
