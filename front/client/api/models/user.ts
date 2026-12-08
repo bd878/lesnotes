@@ -14,6 +14,14 @@ const empty: User = {
 	fontSize: "medium",
 }
 
+const PublicUser: User = Object.freeze({
+	ID: `${PUBLIC_USER_ID}`,
+	login: "",
+	theme: "",
+	lang: "",
+	fontSize: "",
+})
+
 export default function mapUserFromProto(user?: any): User {
 	if (!user) {
 		return empty
@@ -32,3 +40,5 @@ export default function mapUserFromProto(user?: any): User {
 		fontSize:  fontSize,
 	}
 }
+
+export { PublicUser }

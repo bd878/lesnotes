@@ -7,7 +7,7 @@ import searchMessagePath, { EmptySearchMessagePath } from './searchMessagePath'
 import threadMessages, { EmptyThreadMessages } from './threadMessages'
 import thread, { EmptyThread } from './thread'
 import paging, { EmptyPaging, unwrapPaging } from './paging'
-import user from './user'
+import user, { PublicUser } from './user'
 import file, { EmptyFile } from './file'
 import error from './error'
 
@@ -39,6 +39,7 @@ export default {
 	EmptySearchMessagePath,
 
 	unwrapPaging,
+	PublicUser,
 }
 
 export type { Thread } from './thread'

@@ -26,7 +26,6 @@ func (h *Handler) GetMe(w http.ResponseWriter, req *http.Request) (err error) {
 
 	if user != nil {
 		if user.ID == users.PublicUserID {
-			w.WriteHeader(http.StatusUnauthorized)
 			json.NewEncoder(w).Encode(server.ServerResponse{
 				Status:   "error",
 				Error:    &server.ErrorCode{
