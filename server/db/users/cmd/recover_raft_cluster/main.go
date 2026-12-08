@@ -26,23 +26,22 @@ import (
 
 func init() {
 	flag.Usage = func() {
-		fmt.Printf("Usage: %s myNodename myAddr:myPort nodename2 addr2:port2 nodename3 addr3:port3\n", os.Args[0])
+		fmt.Printf("Usage: %s myNodename myAddr:myPort\n", os.Args[0])
 	}
 }
 
 func main() {
 	flag.Parse()
 
-	if flag.NArg() != 6 {
+	if flag.NArg() != 2 {
 		flag.Usage()
 		os.Exit(1)
 	}
 
-	fmt.Fprintf(os.Stdout, "myNodename = %s, myAddr:myPort = %s, nodename2 = %s, addr2:port2 = %s, nodename3 = %s, addr3:port3 = %s\n",
-		flag.Arg(0), flag.Arg(1), flag.Arg(2), flag.Arg(3), flag.Arg(4), flag.Arg(5))
+	fmt.Fprintf(os.Stdout, "myNodename = %s, myAddr:myPort = %s\n",
+		flag.Arg(0), flag.Arg(1))
 
 	myAddr := flag.Arg(1)
-	addrs := [][]string{[]string{flag.Arg(2), flag.Arg(3)}, []string{flag.Arg(4), flag.Arg(5)}}
 
 	config := raft.DefaultConfig()
 	config.LocalID = raft.ServerID(flag.Arg(0))
@@ -53,14 +52,6 @@ func main() {
 		ID:      raft.ServerID(flag.Arg(0)),
 		Address: raft.ServerAddress(myAddr),
 	}}
-	for _, pair := range addrs {
-		nodename, addr := pair[0], pair[1]
-		configuration.Servers = append(configuration.Servers, raft.Server{
-			ID:      raft.ServerID(nodename),
-			Address: raft.ServerAddress(addr),
-			Suffrage: raft.Voter,
-		})
-	}
 
 	// transport
 	listener, err := net.Listen("tcp4", myAddr)
