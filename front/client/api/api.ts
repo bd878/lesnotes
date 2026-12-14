@@ -50,7 +50,7 @@ function getOptions(props): any {
 		credentials,
 		referrer,
 		referrerPolicy,
-		timeout = 10000,
+		timeout = 100000,
 	} = props;
 
 	return {
