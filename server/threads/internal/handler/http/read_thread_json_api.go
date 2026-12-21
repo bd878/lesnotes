@@ -4,6 +4,9 @@ import (
 	"net/http"
 	"encoding/json"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	middleware "github.com/bd878/gallery/server/internal/middleware/http"
 	usersmodel "github.com/bd878/gallery/server/users/pkg/model"
 	threadsmodel "github.com/bd878/gallery/server/threads/pkg/model"
@@ -101,14 +104,25 @@ func (h *Handler) ReadThreadJsonAPI(w http.ResponseWriter, req *http.Request) (e
 
 	thread, err := h.controller.ReadThread(req.Context(), request.ID, userID, request.Name)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    server.CodeWrongFormat,
-				Explain: "failed to read thread",
-			},
-		})
+		if status.Code(err) == codes.NotFound {
+			w.WriteHeader(http.StatusNotFound)
+			json.NewEncoder(w).Encode(server.ServerResponse{
+				Status: "error",
+				Error:  &server.ErrorCode{
+					Code:    server.CodeReadFailed,
+					Explain: "thread not found",
+				},
+			})
+		} else {
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(server.ServerResponse{
+				Status: "error",
+				Error:  &server.ErrorCode{
+					Code:    server.CodeWrongFormat,
+					Explain: "failed to read thread",
+				},
+			})
+		}
 
 		return err
 	}

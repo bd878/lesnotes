@@ -4,6 +4,10 @@ import (
 	"time"
 	"errors"
 	"context"
+	"database/sql"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/bd878/gallery/server/api"
 	"github.com/bd878/gallery/server/api/threads"
@@ -50,6 +54,9 @@ func (h *Handler) Apply(ctx context.Context, req *api.Command) (resp *api.Comman
 
 func (h *Handler) Read(ctx context.Context, req *threads.ReadRequest) (resp *threads.Thread, err error) {
 	resp, err = h.controller.ReadThread(ctx, req.Id, req.UserId, req.Name)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, status.Error(codes.NotFound, "thread not found")
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -3,6 +3,7 @@ package service
 import (
 	"fmt"
 	"context"
+	"errors"
 	"log/slog"
 	"github.com/jackc/pgx/v5"
 	"github.com/bd878/gallery/server/internal/di"
@@ -101,7 +102,8 @@ func (s messagesControllerTx) closeTx(tx pgx.Tx, err error) error {
 		panic(p)
 	case err != nil:
 		slog.Error("rollback with error", slog.String("error", err.Error()))
-		err = tx.Rollback(ctx)
+		rollbackErr := tx.Rollback(ctx)
+		err = errors.Join(err, fmt.Errorf("rollback: %w", rollbackErr))
 		return err
 	default:
 		return tx.Commit(ctx)

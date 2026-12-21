@@ -125,6 +125,7 @@ func (h *Handler) updateMessage(ctx context.Context, w http.ResponseWriter, mess
 	}
 
 	response, err := json.Marshal(messages.UpdateResponse{
+		ID: messageID,
 		Description: "updated",
 	})
 	if err != nil {

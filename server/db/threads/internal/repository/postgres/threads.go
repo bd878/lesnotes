@@ -485,7 +485,7 @@ WHERE user_id = $1 AND id = $2 AND deleted = false
 	threadID := parentID
 	for threadID != 0 {
 		if id == threadID {
-			return fmt.Errorf("new parent %s is a relative of thread %s", parentID, id)
+			return fmt.Errorf("new parent %d is a relative of thread %d", parentID, id)
 		}
 
 		err = tx.QueryRow(ctx, r.table(parentQuery), userID, threadID).Scan(&threadID)
@@ -584,50 +584,27 @@ WHERE user_id = $1 AND id = $2 AND deleted = false
 	return
 }
 
-func (r *ThreadsRepository) AppendThread(ctx context.Context, id, userID, parentID int64, name, description, title string, private bool, createdAt, updatedAt string) (err error) {
-	var tx pgx.Tx
-	tx, err = r.pool.BeginTx(ctx, pgx.TxOptions{})
-	if err != nil {
-		return err
-	}
-	defer func() {
-		p := recover()
-		switch {
-		case p != nil:
-			_ = tx.Rollback(ctx)
-			panic(p)
-		case err != nil:
-			fmt.Fprintf(os.Stderr, "[CreateThread]: rollback with error: %v\n", err)
-			err = tx.Rollback(ctx)
-		default:
-			err = tx.Commit(ctx)
-		}
-	}()
-
+func (r *ThreadsRepository) AppendThread(ctx context.Context, id, userID, parentID int64, name, description, title string, private bool, createdAt, updatedAt string) error {
 	const insert = "INSERT INTO %s(id, user_id, parent_id, name, description, title, private, next_id, prev_id, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"
 	const selectLastThread = "SELECT id FROM %s WHERE user_id = $1 AND parent_id = $2 AND next_id = 0 AND deleted = false"
 	const updateLastThread = "UPDATE %s SET next_id = $4 WHERE user_id = $1 AND id = $2 AND parent_id = $3 AND deleted = false"
 
-	var lastThreadID int64
-	err = tx.QueryRow(ctx, r.table(selectLastThread), userID, parentID).Scan(&lastThreadID)
-	if err != nil && err != pgx.ErrNoRows {
-		return
-	}
-
-	if err == pgx.ErrNoRows {
-		// new thread
-		_, err = tx.Exec(ctx, r.table(insert), id, userID, parentID, name, description, title, private, 0, 0, createdAt, updatedAt)
-		return
-	}
-
-	_, err = tx.Exec(ctx, r.table(updateLastThread), userID, lastThreadID, parentID, id)
-	if err != nil {
-		return
-	}
-
-	_, err = tx.Exec(ctx, r.table(insert), id, userID, parentID, name, description, title, private, 0 /* next_id */, lastThreadID, createdAt, updatedAt)
-
-	return
+	return pgx.BeginTxFunc(ctx, r.pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
+		var lastThreadID int64
+		err := tx.QueryRow(ctx, r.table(selectLastThread), userID, parentID).Scan(&lastThreadID)
+		switch err {
+		case nil:
+			if _, err := tx.Exec(ctx, r.table(updateLastThread), userID, lastThreadID, parentID, id); err != nil {
+				return err
+			}
+		case pgx.ErrNoRows:
+			// first thread nad no predecessor
+		default:
+			return err
+		}
+		_, err = tx.Exec(ctx, r.table(insert), id, userID, parentID, name, description, title, private, 0, lastThreadID, createdAt, updatedAt)
+		return err
+	})
 }
 
 func (r *ThreadsRepository) UpdateThread(ctx context.Context, id, userID int64, name, description, title *string, updatedAt string) (err error) {
