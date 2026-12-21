@@ -102,8 +102,9 @@ func (s messagesControllerTx) closeTx(tx pgx.Tx, err error) error {
 		panic(p)
 	case err != nil:
 		slog.Error("rollback with error", slog.String("error", err.Error()))
-		rollbackErr := tx.Rollback(ctx)
-		err = errors.Join(err, fmt.Errorf("rollback: %w", rollbackErr))
+		if rollbackErr := tx.Rollback(ctx); rollbackErr != nil {
+			return errors.Join(err, fmt.Errorf("rollback: %w", rollbackErr))
+		}
 		return err
 	default:
 		return tx.Commit(ctx)

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"errors"
 	"log/slog"
 
 	"github.com/jackc/pgx/v5"
@@ -122,7 +123,9 @@ func (s *threadsControllerTx) closeTx(tx pgx.Tx, err error) error {
 		panic(p)
 	case err != nil:
 		slog.Error("rollback with error", slog.String("error", err.Error()))
-		err = tx.Rollback(ctx)
+		if rollbackErr := tx.Rollback(ctx); rollbackErr != nil {
+			return errors.Join(err, fmt.Errorf("rollback: %w", rollbackErr))
+		}
 		return err
 	default:
 		return tx.Commit(ctx)
