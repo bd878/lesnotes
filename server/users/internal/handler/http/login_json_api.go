@@ -137,6 +137,4 @@ func (h *Handler) LoginJsonAPI(w http.ResponseWriter, req *http.Request) (err er
 
 		return err
 	}
-
-	return nil
 }

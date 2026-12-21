@@ -247,14 +247,14 @@ func (r *Dumper) Restore(ctx context.Context, snapshot *messages.MessagesSnapsho
 	}
 }
 
-func (r Dumper) messagesTable(query string) string {
+func (r *Dumper) messagesTable(query string) string {
 	return fmt.Sprintf(query, r.messagesTableName)
 }
 
-func (r Dumper) translationsTable(query string) string {
+func (r *Dumper) translationsTable(query string) string {
 	return fmt.Sprintf(query, r.translationsTableName)
 }
 
-func (r Dumper) commentsTable(query string) string {
+func (r *Dumper) commentsTable(query string) string {
 	return fmt.Sprintf(query, r.commentsTableName)
 }

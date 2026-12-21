@@ -108,7 +108,7 @@ func (f *Machine) Apply(record *raft.Log) interface{} {
 	case machine.UpdateTranslationRequest:
 		return f.applyUpdateTranslation(buf[1:])
 	default:
-		slog.Error("unknown request type", slog.String("type", string(reqType)))
+		slog.Error("unknown request type", slog.Int("type", int(reqType)))
 	}
 	return nil
 }

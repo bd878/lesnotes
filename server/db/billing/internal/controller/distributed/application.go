@@ -80,6 +80,6 @@ func (m *Distributed) GetServers(ctx context.Context) ([]*api.Server, error) {
 		return nil, err
 	}
 
-	slog.Debug("servers", string(out))
+	slog.Debug("servers", "data", string(out))
 	return servers, nil
 }

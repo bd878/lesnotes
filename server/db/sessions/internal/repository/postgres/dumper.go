@@ -116,7 +116,7 @@ func (r *Dumper) Restore(ctx context.Context, snapshot *sessions.SessionsSnapsho
 	}
 }
 
-func (r Dumper) sessionsTable(query string) string {
+func (r *Dumper) sessionsTable(query string) string {
 	return fmt.Sprintf(query, r.sessionsTableName)
 }
 

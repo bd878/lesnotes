@@ -118,6 +118,6 @@ func (r *Dumper) Restore(ctx context.Context, snapshot *threads.ThreadsSnapshot)
 	}
 }
 
-func (r Dumper) threadsTable(query string) string {
+func (r *Dumper) threadsTable(query string) string {
 	return fmt.Sprintf(query, r.threadsTableName)
 }

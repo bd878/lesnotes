@@ -177,10 +177,10 @@ func (r *UsersDumper) Restore(ctx context.Context, snapshot *users.UsersSnapshot
 	}
 }
 
-func (r UsersDumper) usersTable(query string) string {
+func (r *UsersDumper) usersTable(query string) string {
 	return fmt.Sprintf(query, r.usersTableName)
 }
 
-func (r UsersDumper) premiumsTable(query string) string {
+func (r *UsersDumper) premiumsTable(query string) string {
 	return fmt.Sprintf(query, r.premiumsTableName)
 }

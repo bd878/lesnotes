@@ -181,10 +181,10 @@ func (r *Dumper) Restore(ctx context.Context, snapshot *billing.BillingSnapshot)
 	}
 }
 
-func (r Dumper) invoicesTable(query string) string {
+func (r *Dumper) invoicesTable(query string) string {
 	return fmt.Sprintf(query, r.invoicesTableName)
 }
 
-func (r Dumper) paymentsTable(query string) string {
+func (r *Dumper) paymentsTable(query string) string {
 	return fmt.Sprintf(query, r.paymentsTableName)
 }
