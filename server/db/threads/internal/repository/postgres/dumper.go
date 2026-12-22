@@ -4,120 +4,99 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
-	"sync"
+	"io"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/bd878/gallery/server/api/threads"
 )
 
-type Dumper struct {
-	pool             *pgxpool.Pool
-	threadsTableName string
-	ctx              context.Context
-	cancel           context.CancelCauseFunc
-	ch               chan *threads.ThreadsSnapshot
-	wg               sync.WaitGroup
+type dumperPool interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	Begin(ctx context.Context) (pgx.Tx, error)
 }
 
-func NewDumper(pool *pgxpool.Pool, threadsTableName string) *Dumper {
+type Dumper struct {
+	pool             dumperPool
+	threadsTableName string
+	rows             pgx.Rows
+}
+
+func NewDumper(pool dumperPool, threadsTableName string) *Dumper {
 	return &Dumper{
 		pool:             pool,
 		threadsTableName: threadsTableName,
 	}
 }
 
-func (r *Dumper) Open(ctx context.Context) (ch chan *threads.ThreadsSnapshot, err error) {
-	r.ctx, r.cancel = context.WithCancelCause(ctx)
-	ch = make(chan *threads.ThreadsSnapshot, 100)
-	r.ch = ch
-
-	r.wg.Add(1)
-	go r.runThreads()
-
-	go func() {
-		r.wg.Wait()
-		close(r.ch)
-	}()
-
-	return
-}
-
-func (r *Dumper) runThreads() {
-	query := "SELECT id, name, private, user_id, parent_id, next_id, prev_id, created_at, updated_at, description, title, private_message FROM %s"
-
-	defer r.wg.Done()
-	defer slog.Debug("threads dump finished")
-
-	rows, err := r.pool.Query(r.ctx, r.threadsTable(query))
+func (r *Dumper) Open(ctx context.Context) error {
+	const query = "SELECT id, name, private, user_id, parent_id, next_id, prev_id, " +
+		"created_at, updated_at, description, title, private_message, deleted FROM %s"
+	rows, err := r.pool.Query(ctx, fmt.Sprintf(query, r.threadsTableName))
 	if err != nil {
-		slog.Error(err.Error())
-		r.cancel(err)
-		return
+		return fmt.Errorf("query threads for snapshot: %w", err)
 	}
-
-	defer rows.Close()
-
-	for rows.Next() {
-		thread := &threads.ThreadSnapshotItem{}
-
-		var createdAt, updatedAt *time.Time
-		err = rows.Scan(&thread.Id, &thread.Name, &thread.Private, &thread.UserId, &thread.ParentId,
-			&thread.NextId, &thread.PrevId, &createdAt, &updatedAt, &thread.Description, &thread.Title, &thread.PrivateMessage)
-		if err != nil {
-			slog.Error(err.Error())
-			r.cancel(err)
-			return
-		}
-
-		thread.CreatedAt = createdAt.Format(time.RFC3339)
-		thread.UpdatedAt = updatedAt.Format(time.RFC3339)
-
-		select {
-		case <-r.ctx.Done():
-			return
-		default:
-		}
-
-		r.ch <- &threads.ThreadsSnapshot{
-			Item: &threads.ThreadsSnapshot_Thread{
-				Thread: thread,
-			},
-		}
-	}
-
-	if err := rows.Err(); err != nil {
-		slog.Error(err.Error())
-		r.cancel(err)
-		return
-	}
-}
-
-func (r *Dumper) Close() (err error) {
-	slog.Debug("close dumper")
-	r.cancel(nil)
-	r.wg.Wait()
+	r.rows = rows
 	return nil
 }
 
-func (r *Dumper) Restore(ctx context.Context, snapshot *threads.ThreadsSnapshot) (err error) {
-	switch v := snapshot.Item.(type) {
-	case *threads.ThreadsSnapshot_Thread:
-
-		query := "INSERT INTO %s(id, name, private, user_id, parent_id, next_id, prev_id, created_at, updated_at, description, title, private_message) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)"
-
-		_, err = r.pool.Exec(ctx, r.threadsTable(query), v.Thread.Id, v.Thread.Name, v.Thread.Private, v.Thread.UserId, v.Thread.ParentId,
-			v.Thread.NextId, v.Thread.PrevId, v.Thread.CreatedAt, v.Thread.UpdatedAt, v.Thread.Description, v.Thread.Title, v.Thread.PrivateMessage)
-
-		return
-
-	default:
-		return errors.New("unknown snapshot item")
+func (r *Dumper) Read() (*threads.ThreadsSnapshot, error) {
+	if !r.rows.Next() {
+		if err := r.rows.Err(); err != nil {
+			return nil, fmt.Errorf("read thread snapshot: %w", err)
+		}
+		return nil, io.EOF
 	}
+
+	thread := &threads.ThreadSnapshotItem{}
+	var createdAt, updatedAt time.Time
+	err := r.rows.Scan(&thread.Id, &thread.Name, &thread.Private, &thread.UserId,
+		&thread.ParentId, &thread.NextId, &thread.PrevId, &createdAt, &updatedAt,
+		&thread.Description, &thread.Title, &thread.PrivateMessage, &thread.Deleted)
+	if err != nil {
+		return nil, fmt.Errorf("scan thread snapshot: %w", err)
+	}
+	thread.CreatedAt = createdAt.Format(time.RFC3339Nano)
+	thread.UpdatedAt = updatedAt.Format(time.RFC3339Nano)
+
+	return &threads.ThreadsSnapshot{
+		Item: &threads.ThreadsSnapshot_Thread{Thread: thread},
+	}, nil
 }
 
-func (r *Dumper) threadsTable(query string) string {
-	return fmt.Sprintf(query, r.threadsTableName)
+func (r *Dumper) Close() error {
+	r.rows.Close()
+	return nil
+}
+
+type restoreTxKey struct{}
+
+// WithRestoreTx replaces all threads together so a failed restore preserves the previous list.
+func (r *Dumper) WithRestoreTx(ctx context.Context, restore func(context.Context) error) error {
+	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, fmt.Sprintf("TRUNCATE TABLE %s", r.threadsTableName)); err != nil {
+			return fmt.Errorf("clear threads for snapshot restore: %w", err)
+		}
+		return restore(context.WithValue(ctx, restoreTxKey{}, tx))
+	})
+}
+
+func (r *Dumper) Restore(ctx context.Context, snapshot *threads.ThreadsSnapshot) error {
+	tx, ok := ctx.Value(restoreTxKey{}).(pgx.Tx)
+	if !ok {
+		return errors.New("thread snapshot restore requires a transaction")
+	}
+	thread := snapshot.GetThread()
+	if thread == nil {
+		return errors.New("missing thread in snapshot record")
+	}
+
+	const query = "INSERT INTO %s(id, name, private, user_id, parent_id, next_id, prev_id, " +
+		"created_at, updated_at, description, title, private_message, deleted) " +
+		"VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)"
+	_, err := tx.Exec(ctx, fmt.Sprintf(query, r.threadsTableName), thread.Id, thread.Name, thread.Private,
+		thread.UserId, thread.ParentId, thread.NextId, thread.PrevId, thread.CreatedAt, thread.UpdatedAt,
+		thread.Description, thread.Title, thread.PrivateMessage, thread.Deleted)
+	return err
 }

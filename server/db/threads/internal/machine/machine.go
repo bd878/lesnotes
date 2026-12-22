@@ -23,9 +23,12 @@ type ThreadsRepository interface {
 }
 
 type Dumper interface {
-	Open(ctx context.Context) (ch chan *threads.ThreadsSnapshot, err error)
-	Restore(ctx context.Context, thread *threads.ThreadsSnapshot) (err error)
-	Close() (err error)
+	Open(ctx context.Context) error
+	Read() (*threads.ThreadsSnapshot, error)
+	Close() error
+
+	WithRestoreTx(ctx context.Context, restore func(context.Context) error) error
+	Restore(ctx context.Context, snapshot *threads.ThreadsSnapshot) error
 }
 
 var _ raft.FSM = (*Machine)(nil)
