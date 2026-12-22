@@ -42,13 +42,7 @@ func main() {
 	}
 
 	defer func(db *sql.DB) {
-		err := s.ResetDB()
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "failed to reset db", err)
-		}
-
-		err = db.Close()
-		if err != nil {
+		if err := db.Close(); err != nil {
 			fmt.Fprintln(os.Stderr, "failed to close db", err)
 		}
 	}(s.DB())
@@ -61,6 +55,13 @@ func main() {
 		fmt.Fprintf(os.Stderr, "server exited %v\n", err)
 		panic(err)
 	}
+
+	// Preserve the existing schema if Raft could not restore its snapshot.
+	defer func() {
+		if err := s.ResetDB(); err != nil {
+			fmt.Fprintln(os.Stderr, "failed to reset db", err)
+		}
+	}()
 
 	fmt.Println("starting search db")
 	defer fmt.Println("stopped search db")

@@ -79,6 +79,8 @@ func main() {
 		panic(err)
 	}
 
+	defer pool.Close()
+
 	messagesRepo := postgres.NewMessagesRepository(pool, "search.messages")
 	filesRepo := postgres.NewFilesRepository(pool, "search.files")
 	threadsRepo := postgres.NewThreadsRepository(pool, "search.threads")
@@ -92,31 +94,28 @@ func main() {
 	// migrate
 
 	goose.SetVerbose(true)
-	goose.SetTableName("threads_goose_db_version")
+	goose.SetTableName("search_goose_db_version")
 
 	db, err := sql.Open("pgx", os.Getenv("PG_CONN"))
 	if err != nil {
 		panic(err)
 	}
 
+	defer func() {
+		if err := db.Close(); err != nil {
+			fmt.Fprintln(os.Stderr, "failed to close db", err)
+		}
+	}()
+
 	goose.SetBaseFS(migrations.FS)
+
 	if err := goose.SetDialect("postgres"); err != nil {
 		panic(err)
 	}
+
 	if err := goose.Up(db, "."); err != nil {
 		panic(err)
 	}
-	defer func(db *sql.DB) {
-		err := goose.Reset(db, ".")
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "failed to reset db", err)
-		}
-
-		err = db.Close()
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "failed to close db", err)
-		}
-	}(db)
 
 	// END migrate
 
@@ -138,8 +137,19 @@ func main() {
 
 	// END store
 
+	// RecoverCluster can exit without calling the snapshot's Release method.
+	defer func() {
+		if err := dumper.Close(); err != nil {
+			fmt.Fprintln(os.Stderr, "failed to close search dumper", err)
+		}
+	}()
+
 	err = raft.RecoverCluster(config, fsm, logStore, stableStore, snapshotStore, transport, configuration)
 	if err != nil {
 		panic(err)
+	}
+
+	if err := goose.Reset(db, "."); err != nil {
+		fmt.Fprintln(os.Stderr, "failed to reset db", err)
 	}
 }

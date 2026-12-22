@@ -1,150 +1,149 @@
 package machine
 
 import (
-	"io"
-	"os"
 	"context"
+	"fmt"
+	"io"
+	"log/slog"
+	"math"
+	"os"
 
 	"github.com/hashicorp/raft"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/bd878/gallery/server/api/search"
-	"log/slog"
 	"github.com/bd878/gallery/server/internal/store"
 )
 
 type snapshot struct {
-	store         *store.Store
-	dumper        Dumper
-	ctx           context.Context
-	ch            <-chan *search.SearchSnapshot
+	dumper Dumper
 }
 
 func (f *Machine) Snapshot() (raft.FSMSnapshot, error) {
 	slog.Debug("snapshotting search")
 
-	s := &snapshot{}
-
-	file, err := os.CreateTemp("", "search_*.bin")
-	if err != nil {
+	// Establish the database snapshot before Raft resumes applying commands.
+	if err := f.dumper.Open(context.Background()); err != nil {
 		return nil, err
 	}
 
-	s.store, err = store.NewStore(file)
-	if err != nil {
-		return nil, err
-	}
-
-	s.dumper = f.dumper
-	s.ctx = context.TODO()
-	s.ch, err = f.dumper.Open(s.ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	return s, nil
+	return &snapshot{dumper: f.dumper}, nil
 }
 
-func (f *Machine) Restore(reader io.ReadCloser) (err error) {
-	slog.Debug("restoring fsm from snapshot")
+func (f *Machine) Restore(reader io.ReadCloser) error {
+	slog.Debug("restoring search from snapshot")
 
 	s := store.NewReader(reader)
 	defer s.Close()
 
-	for {
-		size, err := s.ReadSize()
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return err
-		}
-
-		data := make([]byte, size)
-		n, err := s.Read(data)
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return err
-		}
-
-		if uint64(n) < size {
-			_, err := s.Read(data[n:])
-			if err != nil {
-				return err
-			}
-		}
-
-		var snapshot search.SearchSnapshot
-		if err = proto.Unmarshal(data, &snapshot); err != nil {
-			slog.Error("error", slog.String("data", string(data)), slog.String("error", err.Error()))
-			continue
-		}
-
-		err = f.dumper.Restore(context.TODO(), &snapshot)
-		if err != nil {
-			slog.Error("error", slog.String("data", string(data)), slog.String("error", err.Error()))
-			continue
-		}
-	}
-
-	return
+	return f.dumper.WithRestoreTx(context.Background(), func(ctx context.Context) error {
+		return f.restoreRecords(ctx, s)
+	})
 }
 
-func (s *snapshot) Persist(sink raft.SnapshotSink) (err error) {
-	slog.Debug("persisting snapshot")
-
-	for snapshot := range s.ch {
-		switch snapshot.Item.(type) {
-		case *search.SearchSnapshot_Message:
-		case *search.SearchSnapshot_File:
-		case *search.SearchSnapshot_Translation:
-		case *search.SearchSnapshot_Thread:
-		default:
-			slog.Error("unknown snapshot")
-			continue
+func (f *Machine) restoreRecords(ctx context.Context, s *store.Reader) error {
+	for record := 1; ; record++ {
+		size, err := s.ReadSize()
+		if err == io.EOF {
+			return nil
 		}
 
-		data, err := proto.Marshal(snapshot)
 		if err != nil {
-			return err
+			return fmt.Errorf("read search snapshot record %d size: %w", record, err)
 		}
 
-		_, err = s.store.Append(data)
+		if size == 0 || size > math.MaxInt32 {
+			return fmt.Errorf("invalid search snapshot record %d size: %d", record, size)
+		}
+
+		// Grow with the bytes received instead of trusting the declared size.
+		data, err := io.ReadAll(io.LimitReader(s, int64(size)))
 		if err != nil {
-			return err
+			return fmt.Errorf("read search snapshot record %d: %w", record, err)
 		}
 
-		select {
-		case <-s.ctx.Done():
-			return context.Cause(s.ctx)
-		default:
+		if uint64(len(data)) != size {
+			return fmt.Errorf("read search snapshot record %d (%d of %d bytes): %w", record, len(data), size, io.ErrUnexpectedEOF)
+		}
+
+		var item search.SearchSnapshot
+		if err := proto.Unmarshal(data, &item); err != nil {
+			return fmt.Errorf("decode search snapshot record %d: %w", record, err)
+		}
+
+		if item.GetItem() == nil {
+			return fmt.Errorf("search snapshot record %d has no recognized item", record)
+		}
+
+		if err := f.dumper.Restore(ctx, &item); err != nil {
+			return fmt.Errorf("restore search snapshot record %d: %w", record, err)
 		}
 	}
+}
 
-	err = s.store.Seek()
-	if err != nil {
-		return
-	}
+func (s *snapshot) Persist(sink raft.SnapshotSink) error {
+	slog.Debug("persisting search snapshot")
 
-	n, err := io.Copy(sink, s.store.File)
+	// Finish reading all four tables before writing any records to Raft.
+	file, err := os.CreateTemp("", "search_*.bin")
 	if err != nil {
 		return err
 	}
 
-	slog.Debug("store persisted", slog.Int64("n", n))
+	defer os.Remove(file.Name())
+	defer file.Close()
 
-	return
+	staged, err := store.NewStore(file)
+	if err != nil {
+		return err
+	}
+
+	for {
+		item, err := s.dumper.Read()
+		if err == io.EOF {
+			break
+		}
+
+		if err != nil {
+			return err
+		}
+
+		if item.GetItem() == nil {
+			return fmt.Errorf("cannot persist search snapshot without an item")
+		}
+
+		data, err := proto.Marshal(item)
+		if err != nil {
+			return err
+		}
+
+		if len(data) > math.MaxInt32 {
+			return fmt.Errorf("invalid search snapshot record size: %d", len(data))
+		}
+
+		if _, err := staged.Append(data); err != nil {
+			return err
+		}
+	}
+
+	if err := staged.Seek(); err != nil {
+		return err
+	}
+
+	n, err := io.Copy(sink, file)
+	if err != nil {
+		return fmt.Errorf("write search snapshot: %w", err)
+	}
+
+	slog.Debug("search snapshot persisted", slog.Int64("bytes", n))
+
+	return nil
 }
 
 func (s *snapshot) Release() {
-	slog.Debug("release snapshot")
-	if err := s.store.Close(); err != nil {
-		slog.Error("cannot close store file", slog.String("error", err.Error()))
-	}
+	slog.Debug("release search snapshot")
 
 	if err := s.dumper.Close(); err != nil {
-		slog.Error("cannot close db connection", slog.String("error", err.Error()))
+		slog.Error("cannot close search dumper", slog.String("error", err.Error()))
 	}
 }

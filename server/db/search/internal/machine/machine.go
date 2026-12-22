@@ -41,9 +41,12 @@ type TranslationsRepository interface {
 }
 
 type Dumper interface {
-	Open(ctx context.Context) (ch chan *search.SearchSnapshot, err error)
-	Restore(ctx context.Context, user *search.SearchSnapshot) (err error)
-	Close() (err error)
+	Open(ctx context.Context) error
+	Read() (*search.SearchSnapshot, error)
+	Close() error
+
+	WithRestoreTx(ctx context.Context, restore func(context.Context) error) error
+	Restore(ctx context.Context, snapshot *search.SearchSnapshot) error
 }
 
 var _ raft.FSM = (*Machine)(nil)
