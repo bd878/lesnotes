@@ -39,9 +39,12 @@ type CommentsRepository interface {
 }
 
 type Dumper interface {
-	Open(ctx context.Context) (ch chan *messages.MessagesSnapshot, err error)
-	Restore(ctx context.Context, user *messages.MessagesSnapshot) (err error)
-	Close() (err error)
+	Open(ctx context.Context)
+	Read() (*messages.MessagesSnapshot, error)
+	Close() error
+
+	WithRestoreTx(ctx context.Context, restore func(context.Context) error) error
+	Restore(ctx context.Context, snapshot *messages.MessagesSnapshot) error
 }
 
 var _ raft.FSM = (*Machine)(nil)

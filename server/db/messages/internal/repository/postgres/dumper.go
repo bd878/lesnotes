@@ -4,20 +4,25 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/bd878/gallery/server/api/comments"
 	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/translations"
 )
 
+type dumperPool interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	Begin(ctx context.Context) (pgx.Tx, error)
+}
+
 type Dumper struct {
-	pool                  *pgxpool.Pool
+	pool                  dumperPool
 	messagesTableName     string
 	translationsTableName string
 	commentsTableName     string
@@ -27,7 +32,7 @@ type Dumper struct {
 	wg                    sync.WaitGroup
 }
 
-func NewDumper(pool *pgxpool.Pool, messagesTableName,
+func NewDumper(pool dumperPool, messagesTableName,
 	translationsTableName, commentsTableName string) *Dumper {
 	return &Dumper{
 		pool:                  pool,
@@ -37,10 +42,9 @@ func NewDumper(pool *pgxpool.Pool, messagesTableName,
 	}
 }
 
-func (r *Dumper) Open(ctx context.Context) (ch chan *messages.MessagesSnapshot, err error) {
+func (r *Dumper) Open(ctx context.Context) {
 	r.ctx, r.cancel = context.WithCancelCause(ctx)
-	ch = make(chan *messages.MessagesSnapshot, 100)
-	r.ch = ch
+	r.ch = make(chan *messages.MessagesSnapshot, 100)
 
 	r.wg.Add(1)
 	go r.runMessages()
@@ -53,8 +57,22 @@ func (r *Dumper) Open(ctx context.Context) (ch chan *messages.MessagesSnapshot, 
 		r.wg.Wait()
 		close(r.ch)
 	}()
+}
 
-	return
+func (r *Dumper) Read() (*messages.MessagesSnapshot, error) {
+	select {
+	case snapshot, ok := <-r.ch:
+		if ok {
+			return snapshot, nil
+		}
+	case <-r.ctx.Done():
+	}
+
+	// A failed query also closes the channel. Only a clean close is EOF.
+	if err := context.Cause(r.ctx); err != nil {
+		return nil, fmt.Errorf("dump message snapshot: %w", err)
+	}
+	return nil, io.EOF
 }
 
 func (r *Dumper) runMessages() {
@@ -87,14 +105,16 @@ func (r *Dumper) runMessages() {
 		message.CreatedAt = createdAt.Format(time.RFC3339)
 		message.UpdatedAt = updatedAt.Format(time.RFC3339)
 
-		select {
-		case <-r.ctx.Done():
-			return
-		case r.ch <- &messages.MessagesSnapshot{
+		snapshot := &messages.MessagesSnapshot{
 			Item: &messages.MessagesSnapshot_Message{
 				Message: message,
 			},
-		}:
+		}
+
+		select {
+		case <-r.ctx.Done():
+			return
+		case r.ch <- snapshot:
 		}
 	}
 
@@ -135,14 +155,16 @@ func (r *Dumper) runTranslations() {
 		translation.CreatedAt = createdAt.Format(time.RFC3339)
 		translation.UpdatedAt = updatedAt.Format(time.RFC3339)
 
-		select {
-		case <-r.ctx.Done():
-			return
-		case r.ch <- &messages.MessagesSnapshot{
+		snapshot := &messages.MessagesSnapshot{
 			Item: &messages.MessagesSnapshot_Translation{
 				Translation: translation,
 			},
-		}:
+		}
+
+		select {
+		case <-r.ctx.Done():
+			return
+		case r.ch <- snapshot:
 		}
 	}
 
@@ -183,14 +205,16 @@ func (r *Dumper) runComments() {
 		comment.CreatedAt = createdAt.Format(time.RFC3339)
 		comment.UpdatedAt = updatedAt.Format(time.RFC3339)
 
-		select {
-		case <-r.ctx.Done():
-			return
-		case r.ch <- &messages.MessagesSnapshot{
+		snapshot := &messages.MessagesSnapshot{
 			Item: &messages.MessagesSnapshot_Comment{
 				Comment: comment,
 			},
-		}:
+		}
+
+		select {
+		case <-r.ctx.Done():
+			return
+		case r.ch <- snapshot:
 		}
 	}
 
@@ -203,12 +227,11 @@ func (r *Dumper) runComments() {
 
 func (r *Dumper) Close() error {
 	slog.Debug("close dumper")
-	err := context.Cause(r.ctx)
 	r.cancel(nil)
 	// Wait for the producers to exit even if Persist stopped reading early.
 	for range r.ch {
 	}
-	return err
+	return nil
 }
 
 type restoreTxKey struct{}

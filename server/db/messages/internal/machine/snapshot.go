@@ -18,11 +18,6 @@ import (
 type snapshot struct {
 	store  *store.Store
 	dumper Dumper
-	ch     <-chan *messages.MessagesSnapshot
-}
-
-type transactionalDumper interface {
-	WithRestoreTx(ctx context.Context, restore func(context.Context) error) error
 }
 
 func (f *Machine) Snapshot() (raft.FSMSnapshot, error) {
@@ -41,10 +36,7 @@ func (f *Machine) Snapshot() (raft.FSMSnapshot, error) {
 	}
 
 	s.dumper = f.dumper
-	s.ch, err = f.dumper.Open(context.Background())
-	if err != nil {
-		return nil, err
-	}
+	s.dumper.Open(context.Background())
 
 	return s, nil
 }
@@ -55,13 +47,9 @@ func (f *Machine) Restore(reader io.ReadCloser) error {
 	s := store.NewReader(reader)
 	defer s.Close()
 
-	ctx := context.Background()
-	if d, ok := f.dumper.(transactionalDumper); ok {
-		return d.WithRestoreTx(ctx, func(ctx context.Context) error {
-			return f.restoreRecords(ctx, s)
-		})
-	}
-	return f.restoreRecords(ctx, s)
+	return f.dumper.WithRestoreTx(context.Background(), func(ctx context.Context) error {
+		return f.restoreRecords(ctx, s)
+	})
 }
 
 func (f *Machine) restoreRecords(ctx context.Context, s *store.Reader) error {
@@ -102,8 +90,15 @@ func (f *Machine) restoreRecords(ctx context.Context, s *store.Reader) error {
 func (s *snapshot) Persist(sink raft.SnapshotSink) error {
 	slog.Debug("persisting snapshot")
 
-	for snapshot := range s.ch {
-		if snapshot == nil || snapshot.Item == nil {
+	for {
+		snapshot, err := s.dumper.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		if snapshot.Item == nil {
 			return fmt.Errorf("cannot persist message snapshot without an item")
 		}
 
@@ -112,17 +107,12 @@ func (s *snapshot) Persist(sink raft.SnapshotSink) error {
 			return err
 		}
 
-		if len(data) == 0 || len(data) > math.MaxInt32 {
+		if len(data) > math.MaxInt32 {
 			return fmt.Errorf("invalid message snapshot record size: %d", len(data))
 		}
 		if _, err := s.store.Append(data); err != nil {
 			return err
 		}
-	}
-
-	// A failed query also closes the channel. Check it before publishing any rows.
-	if err := s.closeDumper(); err != nil {
-		return fmt.Errorf("dump message snapshot: %w", err)
 	}
 
 	if err := s.store.Seek(); err != nil {
@@ -139,22 +129,13 @@ func (s *snapshot) Persist(sink raft.SnapshotSink) error {
 	return nil
 }
 
-func (s *snapshot) closeDumper() error {
-	if s.dumper == nil {
-		return nil
-	}
-	dumper := s.dumper
-	s.dumper = nil
-	return dumper.Close()
-}
-
 func (s *snapshot) Release() {
 	slog.Debug("release snapshot")
 	if err := s.store.Close(); err != nil {
 		slog.Error("cannot close store file", slog.String("error", err.Error()))
 	}
 
-	if err := s.closeDumper(); err != nil {
-		slog.Error("cannot close db connection", slog.String("error", err.Error()))
+	if err := s.dumper.Close(); err != nil {
+		slog.Error("cannot close message dumper", slog.String("error", err.Error()))
 	}
 }
