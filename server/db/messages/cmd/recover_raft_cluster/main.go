@@ -97,6 +97,11 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+	defer func(db *sql.DB) {
+		if err := db.Close(); err != nil {
+			fmt.Fprintln(os.Stderr, "failed to close db", err)
+		}
+	}(db)
 
 	goose.SetBaseFS(migrations.FS)
 	if err := goose.SetDialect("postgres"); err != nil {
@@ -105,17 +110,6 @@ func main() {
 	if err := goose.Up(db, "."); err != nil {
 		panic(err)
 	}
-	defer func(db *sql.DB) {
-		err := goose.Reset(db, ".")
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "failed to reset db", err)
-		}
-
-		err = db.Close()
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "failed to close db", err)
-		}
-	}(db)
 
 	// END migrate
 
@@ -140,5 +134,9 @@ func main() {
 	err = raft.RecoverCluster(config, fsm, logStore, stableStore, snapshotStore, transport, configuration)
 	if err != nil {
 		panic(err)
+	}
+
+	if err := goose.Reset(db, "."); err != nil {
+		fmt.Fprintln(os.Stderr, "failed to reset db", err)
 	}
 }

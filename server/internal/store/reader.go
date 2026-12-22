@@ -16,24 +16,20 @@ func NewReader(reader io.ReadCloser) *Reader {
 	}
 }
 
-func (s *Reader) ReadSize() (size uint64, err error) {
+func (s *Reader) ReadSize() (uint64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	buf := make([]byte, lenWidth)
-	if _, err = s.ReadCloser.Read(buf); err != nil {
+	var buf [lenWidth]byte
+	if _, err := io.ReadFull(s.ReadCloser, buf[:]); err != nil {
 		return 0, err
 	}
-	size = enc.Uint64(buf)
-	return
+	return enc.Uint64(buf[:]), nil
 }
 
-func (s *Reader) Read(p []byte) (n int, err error) {
+func (s *Reader) Read(p []byte) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if n, err = s.ReadCloser.Read(p); err != nil {
-		return 0, err
-	}
-	return
+	return s.ReadCloser.Read(p)
 }
 
 func (s *Reader) Close() (err error) {

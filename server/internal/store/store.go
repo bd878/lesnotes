@@ -65,7 +65,9 @@ func (s *Store) Seek() (err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.buf.Flush()
+	if err := s.buf.Flush(); err != nil {
+		return err
+	}
 	s.pos = 0
 	_, err = s.File.Seek(0, os.SEEK_SET)
 

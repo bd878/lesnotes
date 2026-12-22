@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/bd878/gallery/server/api/comments"
@@ -89,13 +90,11 @@ func (r *Dumper) runMessages() {
 		select {
 		case <-r.ctx.Done():
 			return
-		default:
-		}
-
-		r.ch <- &messages.MessagesSnapshot{
+		case r.ch <- &messages.MessagesSnapshot{
 			Item: &messages.MessagesSnapshot_Message{
 				Message: message,
 			},
+		}:
 		}
 	}
 
@@ -139,13 +138,11 @@ func (r *Dumper) runTranslations() {
 		select {
 		case <-r.ctx.Done():
 			return
-		default:
-		}
-
-		r.ch <- &messages.MessagesSnapshot{
+		case r.ch <- &messages.MessagesSnapshot{
 			Item: &messages.MessagesSnapshot_Translation{
 				Translation: translation,
 			},
+		}:
 		}
 	}
 
@@ -189,13 +186,11 @@ func (r *Dumper) runComments() {
 		select {
 		case <-r.ctx.Done():
 			return
-		default:
-		}
-
-		r.ch <- &messages.MessagesSnapshot{
+		case r.ch <- &messages.MessagesSnapshot{
 			Item: &messages.MessagesSnapshot_Comment{
 				Comment: comment,
 			},
+		}:
 		}
 	}
 
@@ -206,20 +201,41 @@ func (r *Dumper) runComments() {
 	}
 }
 
-func (r *Dumper) Close() (err error) {
+func (r *Dumper) Close() error {
 	slog.Debug("close dumper")
+	err := context.Cause(r.ctx)
 	r.cancel(nil)
-	r.wg.Wait()
-	return nil
+	// Wait for the producers to exit even if Persist stopped reading early.
+	for range r.ch {
+	}
+	return err
+}
+
+type restoreTxKey struct{}
+
+// WithRestoreTx replaces the entire Raft state or leaves the previous state intact.
+func (r *Dumper) WithRestoreTx(ctx context.Context, restore func(context.Context) error) error {
+	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		query := fmt.Sprintf("TRUNCATE TABLE %s, %s, %s", r.messagesTableName, r.translationsTableName, r.commentsTableName)
+		if _, err := tx.Exec(ctx, query); err != nil {
+			return fmt.Errorf("clear message snapshot tables: %w", err)
+		}
+		return restore(context.WithValue(ctx, restoreTxKey{}, tx))
+	})
 }
 
 func (r *Dumper) Restore(ctx context.Context, snapshot *messages.MessagesSnapshot) (err error) {
+	tx, ok := ctx.Value(restoreTxKey{}).(pgx.Tx)
+	if !ok {
+		return errors.New("message snapshot restore requires a transaction")
+	}
+
 	switch v := snapshot.Item.(type) {
 	case *messages.MessagesSnapshot_Message:
 
 		query := "INSERT INTO %s(id, text, private, name, user_id, title, created_at, updated_at, deleted) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)"
 
-		_, err = r.pool.Exec(ctx, r.messagesTable(query), v.Message.Id, v.Message.Text, v.Message.Private,
+		_, err = tx.Exec(ctx, r.messagesTable(query), v.Message.Id, v.Message.Text, v.Message.Private,
 			v.Message.Name, v.Message.UserId, v.Message.Title, v.Message.CreatedAt, v.Message.UpdatedAt, v.Message.Deleted)
 
 		return
@@ -228,7 +244,7 @@ func (r *Dumper) Restore(ctx context.Context, snapshot *messages.MessagesSnapsho
 
 		query := "INSERT INTO %s(message_id, lang, text, title, created_at, updated_at, deleted) VALUES ($1,$2,$3,$4,$5,$6,$7)"
 
-		_, err = r.pool.Exec(ctx, r.translationsTable(query), v.Translation.Id, v.Translation.Lang, v.Translation.Text,
+		_, err = tx.Exec(ctx, r.translationsTable(query), v.Translation.Id, v.Translation.Lang, v.Translation.Text,
 			v.Translation.Title, v.Translation.CreatedAt, v.Translation.UpdatedAt, v.Translation.Deleted)
 
 		return
@@ -237,7 +253,7 @@ func (r *Dumper) Restore(ctx context.Context, snapshot *messages.MessagesSnapsho
 
 		query := "INSERT INTO %s(id, message_id, user_id, text, metadata, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7)"
 
-		_, err = r.pool.Exec(ctx, r.commentsTable(query), v.Comment.Id, v.Comment.MessageId, v.Comment.UserId, v.Comment.Text,
+		_, err = tx.Exec(ctx, r.commentsTable(query), v.Comment.Id, v.Comment.MessageId, v.Comment.UserId, v.Comment.Text,
 			v.Comment.Metadata, v.Comment.CreatedAt, v.Comment.UpdatedAt)
 
 		return
