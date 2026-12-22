@@ -1,27 +1,28 @@
 package main
 
 import (
-	"context"
-	"fmt"
-	"flag"
-	"time"
-	"net"
-	"io"
-	"os"
 	"bytes"
+	"context"
 	"database/sql"
+	"flag"
+	"fmt"
+	"io"
+	"net"
+	"os"
 	"path/filepath"
-	"github.com/soheilhy/cmux"
-	"github.com/pressly/goose/v3"
-	raftboltdb "github.com/hashicorp/raft-boltdb"
+	"time"
+
 	hclog "github.com/hashicorp/go-hclog"
 	"github.com/hashicorp/raft"
+	raftboltdb "github.com/hashicorp/raft-boltdb"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+	"github.com/soheilhy/cmux"
 
-	"github.com/bd878/gallery/server/db/users/migrations"
 	"github.com/bd878/gallery/server/db/users/internal/machine"
 	"github.com/bd878/gallery/server/db/users/internal/repository/postgres"
+	"github.com/bd878/gallery/server/db/users/migrations"
 )
 
 func init() {
@@ -56,8 +57,8 @@ func main() {
 	for _, pair := range addrs {
 		nodename, addr := pair[0], pair[1]
 		configuration.Servers = append(configuration.Servers, raft.Server{
-			ID:      raft.ServerID(nodename),
-			Address: raft.ServerAddress(addr),
+			ID:       raft.ServerID(nodename),
+			Address:  raft.ServerAddress(addr),
 			Suffrage: raft.Voter,
 		})
 	}
@@ -78,7 +79,7 @@ func main() {
 		return bytes.Compare(b, []byte{byte(RaftRPC)}) == 0
 	})
 
-	transport := raft.NewNetworkTransport(NewStreamLayer(raftListener), 5, 10 * time.Second, os.Stderr)
+	transport := raft.NewNetworkTransport(NewStreamLayer(raftListener), 5, 10*time.Second, os.Stderr)
 	// END transport
 
 	// fsm
@@ -87,6 +88,8 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+
+	defer pool.Close()
 
 	usersRepo := postgres.NewUsersRepository(pool, "users.users", "users.premiums")
 	usersDumper := postgres.NewUsersDumper(pool, "users.users", "users.premiums")
@@ -105,24 +108,21 @@ func main() {
 		panic(err)
 	}
 
+	defer func() {
+		if err := db.Close(); err != nil {
+			fmt.Fprintln(os.Stderr, "failed to close db", err)
+		}
+	}()
+
 	goose.SetBaseFS(migrations.FS)
+
 	if err := goose.SetDialect("postgres"); err != nil {
 		panic(err)
 	}
+
 	if err := goose.Up(db, "."); err != nil {
 		panic(err)
 	}
-	defer func(db *sql.DB) {
-		err := goose.Reset(db, ".")
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "failed to reset db", err)
-		}
-
-		err = db.Close()
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "failed to close db", err)
-		}
-	}(db)
 
 	// END migrate
 
@@ -132,6 +132,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+
 	stableStore, err := raftboltdb.NewBoltStore(filepath.Join("./data.users/raft", "stable"))
 	if err != nil {
 		panic(err)
@@ -144,8 +145,19 @@ func main() {
 
 	// END store
 
+	// RecoverCluster can exit without calling the snapshot's Release method.
+	defer func() {
+		if err := usersDumper.Close(); err != nil {
+			fmt.Fprintln(os.Stderr, "failed to close users dumper", err)
+		}
+	}()
+
 	err = raft.RecoverCluster(config, fsm, logStore, stableStore, snapshotStore, transport, configuration)
 	if err != nil {
 		panic(err)
+	}
+
+	if err := goose.Reset(db, "."); err != nil {
+		fmt.Fprintln(os.Stderr, "failed to reset db", err)
 	}
 }

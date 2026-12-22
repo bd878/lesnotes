@@ -36,6 +36,7 @@ message UserSnapshotItem {
 	string created_at = 4;
 	string updated_at = 5;
 	optional bytes metadata = 6;
+	bool blocked = 7;
 }
 
 message PremiumSnapshotItem {

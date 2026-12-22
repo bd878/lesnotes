@@ -204,6 +204,7 @@ type UserSnapshotItem struct {
 	CreatedAt      string                 `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt      string                 `protobuf:"bytes,5,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	Metadata       []byte                 `protobuf:"bytes,6,opt,name=metadata,proto3,oneof" json:"metadata,omitempty"`
+	Blocked        bool                   `protobuf:"varint,7,opt,name=blocked,proto3" json:"blocked,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -278,6 +279,13 @@ func (x *UserSnapshotItem) GetMetadata() []byte {
 		return x.Metadata
 	}
 	return nil
+}
+
+func (x *UserSnapshotItem) GetBlocked() bool {
+	if x != nil {
+		return x.Blocked
+	}
+	return false
 }
 
 type PremiumSnapshotItem struct {
@@ -456,7 +464,7 @@ const file_protos_users_proto_rawDesc = "" +
 	"\rUsersSnapshot\x120\n" +
 	"\x04user\x18\x01 \x01(\v2\x1a.users.v1.UserSnapshotItemH\x00R\x04user\x129\n" +
 	"\apremium\x18\x02 \x01(\v2\x1d.users.v1.PremiumSnapshotItemH\x00R\apremiumB\x06\n" +
-	"\x04Item\"\xcd\x01\n" +
+	"\x04Item\"\xe7\x01\n" +
 	"\x10UserSnapshotItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x14\n" +
 	"\x05login\x18\x02 \x01(\tR\x05login\x12'\n" +
@@ -465,7 +473,8 @@ const file_protos_users_proto_rawDesc = "" +
 	"created_at\x18\x04 \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
 	"updated_at\x18\x05 \x01(\tR\tupdatedAt\x12\x1f\n" +
-	"\bmetadata\x18\x06 \x01(\fH\x00R\bmetadata\x88\x01\x01B\v\n" +
+	"\bmetadata\x18\x06 \x01(\fH\x00R\bmetadata\x88\x01\x01\x12\x18\n" +
+	"\ablocked\x18\a \x01(\bR\ablockedB\v\n" +
 	"\t_metadata\"\x82\x01\n" +
 	"\x13PremiumSnapshotItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +

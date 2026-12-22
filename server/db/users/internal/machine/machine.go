@@ -19,9 +19,12 @@ type UsersRepository interface {
 }
 
 type UsersDumper interface {
-	Open(ctx context.Context) (ch chan *users.UsersSnapshot, err error)
-	Restore(ctx context.Context, user *users.UsersSnapshot) (err error)
-	Close() (err error)
+	Open(ctx context.Context) error
+	Read() (*users.UsersSnapshot, error)
+	Close() error
+
+	WithRestoreTx(ctx context.Context, restore func(context.Context) error) error
+	Restore(ctx context.Context, snapshot *users.UsersSnapshot) error
 }
 
 var _ raft.FSM = (*Machine)(nil)
