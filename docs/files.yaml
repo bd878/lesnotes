@@ -1,442 +1,556 @@
-openapi: 3.0.0
+openapi: 3.1.0
 info:
   title: API Specification for files service
   description: |
-    This API handles files requests.
+    Upload and stream files and manage their visibility. The v1 routes use the
+    token cookie. JSON requests use a token and req object with a public fallback.
+    The multipart v2 upload requires a session token in the query string.
+
+    The handlers write JSON without setting Content-Type. Clients may receive
+    JSON responses with a text/plain media type.
   version: 1.0.0
 paths:
-# READ META
   /files/v2/read_meta:
     post:
-      summary: Get file metadata
-      description: |
-        Read file metadata with permissions
+      summary: Read file metadata
       operationId: readFileMetaJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/readFileMetaJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/comopnents/schemas/readFileMetaOK'
-        "4XX":
-          description: Error response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END READ META
+                oneOf:
+                  - $ref: '#/components/schemas/readFileMetaOK'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# LIST
   /files/v2/list:
     post:
-      summary: Get user files
+      summary: List files visible to the caller
       description: |
-        Read user files with pagination
+        Signed-in callers list their own files. Public callers can supply user to
+        list that account’s public files.
       operationId: listFilesJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/listJson'
+            example:
+              token: session-token
+              req:
+                limit: 20
+                offset: 0
+                asc: 1
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/comopnents/schemas/listOK'
-        "4XX":
-          description: Error response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END LIST
+                oneOf:
+                  - $ref: '#/components/schemas/listOK'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# DELETE
   /files/v2/delete:
     delete:
-      summary: Delete file
-      description: |
-        Delete file
+      summary: Delete a file
+      description: Requires a valid session and a nonzero file ID.
       operationId: deleteFileJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/deleteJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/comopnents/schemas/deleteOK'
-        "4XX":
-          description: Error response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END DELETE
+                oneOf:
+                  - $ref: '#/components/schemas/deleteOK'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# PRIVATE
   /files/v2/private:
     post:
-      summary: Private file
-      description: |
-        Private one user file
+      summary: Make a file private
+      description: Requires a valid session and a nonzero file ID.
       operationId: privateFileJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/privateJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/privateOK'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END PRIVATE
+                oneOf:
+                  - $ref: '#/components/schemas/privateOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# PUBLISH
   /files/v2/publish:
     post:
-      summary: Publish file
-      description: |
-        Publish one user file
+      summary: Publish a file
+      description: Requires a valid session and a nonzero file ID.
       operationId: publishFileJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/publishJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/publishOK'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END PUBLISH
+                oneOf:
+                  - $ref: '#/components/schemas/publishOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# UPLOAD
   /files/v1/upload:
-    security:
-      - apiKey: []
     post:
+      summary: Upload a file with cookie authentication
+      description: Uploads are private for signed-in users and public for the public user.
       operationId: uploadFile
-      summary: Uploads a file
-      description: |
-        Uploads a file on server
+      security:
+        - cookieAuth: []
+        - {}
+      parameters:
+        - name: Referer
+          in: header
+          description: Omit this header to receive the JSON upload result.
+          schema:
+            type: string
       requestBody:
+        required: true
         content:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/uploadForm'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: File saved. No Referer header was supplied.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/uploadOk'
-        "4XX":
-          description: Error response
-          content:
-            application/json:
+        '301':
+          description: The upload succeeded. The server redirects to the supplied Referer.
+          headers:
+            Location:
+              description: Redirect target.
               schema:
-                $ref: '#/components/schemas/serverError'
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /files/v2/upload:
-    parameters:
-      token:
-        in: query
-        type: string
-        required: true
-      public:
-        name: public
-        in: query
-        required: false
-        schema:
-          type: integer
-          example: 1
     post:
-      operationId: uploadFileV2
-      summary: Upload a file
+      summary: Upload a file with a session token
       description: |
-        Upload a file on server with a token given in path
+        Send multipart form data. A missing or invalid token produces a JSON error
+        with HTTP 200.
+      operationId: uploadFileV2
+      parameters:
+        - name: token
+          in: query
+          required: true
+          description: Session token.
+          schema:
+            type: string
+            minLength: 1
+        - name: public
+          in: query
+          description: A positive value publishes the file. Other values keep it private.
+          schema:
+            type: integer
+            format: int32
+            default: -1
+        - name: Referer
+          in: header
+          description: Omit this header to receive the JSON upload result.
+          schema:
+            type: string
       requestBody:
+        required: true
         content:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/uploadForm'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Upload result or token error.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/uploadOk'
-        "4XX":
-          description: Error response
-          content:
-            application/json:
+                oneOf:
+                  - $ref: '#/components/schemas/uploadOk'
+                  - $ref: '#/components/schemas/serverError'
+        '301':
+          description: The upload succeeded. The server redirects to the supplied Referer.
+          headers:
+            Location:
+              description: Redirect target.
               schema:
-                $ref: '#/components/schemas/serverError'              
-# END UPLOAD
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# DOWNLOAD
   /files/v1/download:
-    security:
-      - apiKey: []
-    parameters:
-      id:
-        in: query
-        required: true
-        type: integer
     get:
       summary: Download a file
-      description: |
-        Download a file for a provided user or public file
       operationId: downloadFile
-# END DOWNLOAD
-
-# READ
-  /files/v1/read/{id}:
-    parameters:
-      id:
-        in: path
-        required: true
-        type: integer
-    get:
-      summary: Read file by link
-      description: |
-        Read public or private file by link. Private file requires credentials
-      operationID: readFile
-# END READ
-
-# STATUS
-  /files/v1/status:
-    get:
-      operationId: getStatus
-      summary: Shows server status
+      security:
+        - cookieAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: File ID.
+          schema:
+            type: integer
+            format: int64
       responses:
-        "200":
-          description: ok
+        '200':
+          description: Raw file bytes. The media type depends on the file.
+          headers:
+            Content-Disposition:
+              description: The server sends the file as an attachment with its original filename.
+              schema:
+                type: string
+              example: attachment; filename*=UTF-8''notes.txt
+            Content-Length:
+              description: Number of bytes in the file.
+              schema:
+                type: integer
+                format: int64
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /files/v1/read/{id}:
+    get:
+      summary: Open a file inline
+      operationId: readFile
+      security:
+        - cookieAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: File ID.
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Raw file bytes. The media type depends on the file.
+          headers:
+            Content-Disposition:
+              description: The server sends the file inline with its original filename.
+              schema:
+                type: string
+              example: inline; filename*=UTF-8''notes.txt
+            Content-Length:
+              description: Number of bytes in the file.
+              schema:
+                type: integer
+                format: int64
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /liveness:
+    get:
+      summary: Check that the service is running
+      operationId: filesLiveness
+      responses:
+        '200':
+          description: The service is running.
           content:
             text/plain:
-              content:
-                default: "ok"
-# END STATUS
+              schema:
+                type: string
+                example: |
+                  ok
+        '500':
+          description: The service could not write the health response.
 
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+  responses:
+    BadRequest:
+      description: Invalid parameters, request body or user context.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
+    InternalError:
+      description: The service could not complete the request. The body may be empty if encoding failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
   schemas:
-
-# READ META
     readFileMetaJson:
       type: object
+      required: [req]
       properties:
         token:
           type: string
-          default: ""
-          required: true
+          description: Session token. A missing or invalid token selects the public user.
         req:
           type: object
+          required: [id]
           properties:
             id:
               type: integer
-              required: true
+              format: int64
+              not:
+                const: 0
 
     readFileMetaOK:
       type: object
+      required: [status, response]
       properties:
         status:
-          type: string 
-          default: "ok"
+          type: string
+          enum: [ok]
         response:
           type: object
+          required: [file]
           properties:
             file:
-              schema:
-                $ref: '#/components/schemas/file'
+              $ref: '#/components/schemas/file'
 
-# END READ META
-
-# PUBLISH
-    publishJson:
-      type: object
-      properties:
-        token:
-          type: string
-          default: ""
-          required: true
-        req:
-          type: object
-          properties:
-            id:
-              type: integer
-              required: true
-
-    publishOk:
-      type: object
-      properties:
-        status:
-          type: string 
-          default: "ok"
-        response:
-          type: object
-          properties:
-            description:
-              type: string 
-              default: ""
-            id:
-              type: integer
-# END PUBLISH
-
-# PRIVATE
-    privateJson:
-      type: object
-      properties:
-        token:
-          type: string
-          default: ""
-          required: true
-        req:
-          type: object
-          properties:
-            id:
-              type: integer
-              required: true
-
-    privateOk:
-      type: object
-      properties:
-        status:
-          type: string 
-          default: "ok"
-        response:
-          type: object
-          properties:
-            description:
-              type: string 
-              default: ""
-            id:
-              type: integer
-# END PRIVATE
-
-# DELETE
-    deleteJson:
-      type: object
-      properties:
-        token:
-          type: string
-          default: ""
-          required: false
-        req:
-          type: object
-          properties:
-            id:
-              type: integer
-              required: true
-
-    deleteOK:
-      type: object
-      properties:
-        status:
-          type: string
-          default: "ok"
-        response:
-          type: object
-          properties:
-            description:
-              type: string
-              default: ""
-            id:
-              type: integer
-# END DELETE
-
-# LIST
     listJson:
       type: object
+      required: [req]
       properties:
         token:
           type: string
-          default: ""
-          required: false
+          description: Session token. A missing or invalid token selects the public user.
         req:
           type: object
           properties:
             user:
               type: integer
-              required: false
+              format: int64
             limit:
               type: integer
-              required: false
+              format: int32
+              minimum: 0
+              default: 0
             offset:
               type: integer
-              required: false
+              format: int32
+              minimum: 0
+              default: 0
             asc:
               type: integer
-              required: false
-              exmaple: 0
+              format: int32
+              default: 0
+              description: Ignored by the database. Files are listed newest first.
 
     listOK:
       type: object
+      required: [status, response]
       properties:
         status:
           type: string
-          default: "ok"
+          enum: [ok]
         response:
           type: object
+          required: [files, is_last_page, is_first_page, count, total, offset, description]
           properties:
-            description:
-              type: string
-              default: ""
+            files:
+              type: array
+              items:
+                $ref: '#/components/schemas/file'
             is_last_page:
               type: boolean
             is_first_page:
               type: boolean
-              required: false
-            offset:
-              type: integer
-              required: false
             count:
               type: integer
-              required: false
+              format: int32
             total:
               type: integer
-              required: false
-            files:
-              type: array
-              items:
-                allOf:
-                  - $ref: '#/components/schemas/file'
-# END LIST
+              format: int32
+            offset:
+              type: integer
+              format: int32
+            description:
+              type: string
 
-# UPLOAD
+    deleteJson:
+      type: object
+      required: [token, req]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          description: Session token returned by login or signup.
+        req:
+          type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+              format: int64
+              not:
+                const: 0
+
+    deleteOK:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [id, description]
+          properties:
+            id:
+              type: integer
+              format: int64
+            description:
+              type: string
+              enum: [deleted]
+
+    privateJson:
+      type: object
+      required: [token, req]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          description: Session token returned by login or signup.
+        req:
+          type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+              format: int64
+              not:
+                const: 0
+
+    privateOk:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [id, description]
+          properties:
+            id:
+              type: integer
+              format: int64
+            description:
+              type: string
+              enum: [private]
+
+    publishJson:
+      type: object
+      required: [token, req]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          description: Session token returned by login or signup.
+        req:
+          type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+              format: int64
+              not:
+                const: 0
+
+    publishOk:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [id, description]
+          properties:
+            id:
+              type: integer
+              format: int64
+            description:
+              type: string
+              enum: [public]
+
     uploadForm:
       type: object
+      required: [file]
       properties:
         file:
           type: string
@@ -444,57 +558,71 @@ components:
 
     uploadOk:
       type: object
+      required: [status, response]
       properties:
         status:
           type: string
-          default: "ok"
-        description:
-          type: string
-          default: "saved"
-        id:
-          type: integer
-          required: true
-        name:
-          type: string
-          required: true
-# END UPLOAD
+          enum: [ok]
+        response:
+          type: object
+          required: [id, name, description]
+          properties:
+            id:
+              type: integer
+              format: int64
+            name:
+              type: string
+            description:
+              type: string
+              enum: [saved]
 
     file:
       type: object
+      required: [id, user_id, name, created_at, updated_at, error, size, mime, private, description]
       properties:
         id:
           type: integer
-          example: 1
+          format: int64
+        user_id:
+          type: integer
+          format: int64
         name:
           type: string
-          example: "file.txt"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        error:
+          type: string
         size:
           type: integer
-          example: 1024
+          format: int64
+          description: Size in bytes.
         mime:
           type: string
-          example: "text/plain"
         private:
           type: boolean
+        description:
+          type: string
 
     serverError:
       type: object
-      status:
-        type: string
-        default: "error"
-      error:
-        type: object
-        properties:
-          code:
-            type: integer
-          explain:
-            type: string
-          human:
-            type: string
-
-  securitySchemes:
-    apiKey:
-      description: Cookie-based api authorization key
-      type: API key
-      name: api-key
-      in: header
+      required: [status, error]
+      properties:
+        status:
+          type: string
+          enum: [error]
+        error:
+          type: object
+          required: [code, explain, human]
+          properties:
+            code:
+              type: integer
+              format: int32
+            explain:
+              type: string
+            human:
+              type: string
+              description: Localized message when available, otherwise an empty string.

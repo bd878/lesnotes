@@ -1,525 +1,449 @@
-openapi: "3.0.0"
+openapi: 3.1.0
 info:
   title: API Specification for translations
   description: |
-    This API allows saving translations for the
-    same user messages
+    The messages service stores one translation per message and language.
+    Send the session token and req in the JSON body. Read and list accept
+    the public user. A valid session is required for changes.
+
+    The handlers write JSON without setting Content-Type. Clients may receive
+    JSON responses with a text/plain media type.
   version: 1.0.0
 paths:
-# SEND
-  /translations/v1/send:
-    parametres:
-      - $ref: '#/components/parametres/token'
-    post:
-      summary: Send a translation for a message
-      description: |
-        Send a translation
-      operationId: sendTranslation
-      requestBody:
-        content:
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/sendTranslation'
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/sendTranslationOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-
   /translations/v2/send:
     post:
-      summary: Send a translation public API
-      description: |
-        Send a translation via json api
+      summary: Save a message translation
       operationId: sendTranslationJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/sendTranslationJson'
+            example:
+              token: session-token
+              req:
+                message: 42
+                lang: fr
+                title: Voyage
+                text: À bientôt.
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/sendTranslationOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END SEND
-
-# UPDATE
-  /translations/v1/update:
-    parameters:
-      - $ref: '#/components/parameters/token'
-    put:
-      summary: Update a translation
-      description: |
-        Update a translation
-      operationId: updateTranslation
-      requestBody:
-        content:
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/updateTranslation'
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/updateTranslationOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/sendTranslationOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /translations/v2/update:
     put:
-      summary: Update a translation
-      description: |
-        Update a translation
+      summary: Edit a translation
+      description: Supply both title and text. Either value may be an empty string.
       operationId: updateTranslationJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/updateTranslationJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/updateTranslationOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END UPDATE
-
-# READ
-  /translations/v1/read:
-    parameters:
-      - $ref: '#/components/parameters/token'
-      - $ref: '#/components/parameters/message'
-      - $ref: '#/components/parameters/lang'
-    get:
-      summary: Get message translation
-      description: |
-        Read a message translation
-      operationId: readTranslation
+                oneOf:
+                  - $ref: '#/components/schemas/updateTranslationOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      summary: Edit a translation
+      description: Supply both title and text. Either value may be an empty string.
+      operationId: updateTranslationJsonPost
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/updateTranslationJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/readTranslationOk'
-        "4XX":
-          description: error 
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/updateTranslationOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /translations/v2/read:
     post:
-      summary: Get a message translation
-      description: |
-        Read messages translation for a specific lang
+      summary: Read a translation by message ID or name
+      description: Specify the language and a message ID or name. A nonempty name takes precedence.
       operationId: readTranslationJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/readTranslationJson'
+            example:
+              req:
+                name: travel-notes
+                lang: fr
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/readTranslationOk'
+                oneOf:
+                  - $ref: '#/components/schemas/readTranslationOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-        "4XX":
-          description: error 
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
-# END READ
-
-# LIST
   /translations/v2/list:
     post:
-      summary: List message translations
-      description: |
-        List all available message translations
+      summary: List translations for a message
+      description: This handler requires a nonzero message ID and rejects a nonempty name.
       operationId: listTranslationsJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/listTranslationsJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/commponents/schmas/listTranslationsOK'
-
-        "4XX":
-          description: error 
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
-# END LIST
-
-# DELETE
-  /translations/v1/delete:
-    parameters:
-      - $ref: '#/components/parameters/message'
-      - $ref: '#/components/parameters/lang'
-    delete:
-      operationId: deleteTranslation
-      summary: Delete translation
-      description: |
-        Deletes a message translation
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/deleteTranslationOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/listTranslationsOK'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /translations/v2/delete:
     delete:
-      operationId: deleteTranslationJson
       summary: Delete a translation
-      description: |
-        Deletes a message translation
+      description: Send the message ID and language in the JSON body.
+      operationId: deleteTranslationJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/deleteTranslationJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/deleteTranslationOk'
-        "4XX":
-          description: error
+                oneOf:
+                  - $ref: '#/components/schemas/deleteTranslationOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      summary: Delete a translation
+      description: Send the message ID and language in the JSON body.
+      operationId: deleteTranslationJsonPost
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/deleteTranslationJson'
+      responses:
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/serverError'
-# END DELETE
+                oneOf:
+                  - $ref: '#/components/schemas/deleteTranslationOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
 components:
-  parametres:
-    token:
-      name: Cookie
-      in: header
-      schema:
-        type: string
-        example: token=AAAAAA
-    message:
-      name: id
-      in: query
-      required: true
-      schema:
-        type: integer
-        example: 1
-    lang:
-      name: lang
-      in: query
-      required: true
-      schema:
-        type: integer
-        example: 1
-
+  responses:
+    BadRequest:
+      description: Invalid parameters, request body or user context.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
+    InternalError:
+      description: The service could not complete the request. The body may be empty if encoding failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
   schemas:
-    serverError:
-      type: object
-      status:
-        type: string
-        default: "error"
-      error:
-        type: object
-        properties:
-          code:
-            type: integer
-          explain:
-            type: string
-          human:
-            type: string
-
-# READ
-    readTranslationJson:
-      type: object
-      properties:
-        token:
-          type: string
-          default: ""
-          required: false
-        req:
-          type: object
-          properties:
-            lang:
-              type: string
-              required: true
-              example: "de"
-            message:
-              type: integer
-              required: true
-              example: 123
-
-    readTranslationOk:
-      type: object
-      properties:
-        status:
-          type: string
-          default: "ok"
-        response:
-          - $ref: '#/components/schemas/translation'
-# END READ
-
-# LIST
-    listTranslationsJson:
-      type: object
-      properties:
-        token:
-          type: string
-          default: ""
-          required: true
-        req:
-          type: object
-          properties:
-            message:
-              type: integer
-              required: true
-              example: 123
-            name:
-              type: string
-              required: false
-
-    listTranslationsOK:
-      type: object
-      properties:
-        status:
-          type: string
-          default: "ok"
-        translations:
-          type: object
-          properties:
-            message:
-              type: integer
-              required: true
-            lang:
-              type: string
-              required: true
-            title:
-              type: string
-              required: false
-            text:
-              type: string
-              required: false
-            created_at:
-              type: number
-            updated_at:
-              type: number
-# END LIST
-
-# SEND
-    sendTranslation:
-      type: object
-      properties:
-        message:
-          type: integer
-          required: true
-        lang:
-          type: string
-          required: true
-          default: ""
-        title:
-          type: string
-          required: true
-          default: ""
-        text:
-          type: string
-          default: ""
-          required: true
-
     sendTranslationJson:
       type: object
+      required: [token, req]
       properties:
         token:
           type: string
-          default: ""
-          required: true
+          minLength: 1
+          description: Session token returned by login or signup.
         req:
           type: object
+          required: [message, lang]
           properties:
             message:
               type: integer
-              required: true
+              format: int64
+              not:
+                const: 0
             lang:
               type: string
-              required: true
-              default: ""
+              minLength: 1
             title:
               type: string
-              required: true
-              default: ""
             text:
               type: string
-              default: ""
-              required: true
 
     sendTranslationOk:
       type: object
-      status:
-        type: string
-      response:
-        type: object
-        properties:
-          description:
-            type: string
-# END SEND
-
-# UPDATE
-    updateTranslation:
-      type: object
+      required: [status, response]
       properties:
-        message:
-          type: integer
-          required: true
-        lang:
+        status:
           type: string
-          required: true
-          default: ""
-        title:
-          type: string
-          required: true
-          default: ""
-        text:
-          type: string
-          default: ""
-          required: true
+          enum: [ok]
+        response:
+          type: object
+          required: [description]
+          properties:
+            description:
+              type: string
+              enum: [saved]
 
     updateTranslationJson:
       type: object
+      required: [token, req]
       properties:
         token:
           type: string
-          default: ""
-          required: true
+          minLength: 1
+          description: Session token returned by login or signup.
         req:
           type: object
+          required: [message, lang, title, text]
           properties:
             message:
               type: integer
-              required: true
+              format: int64
+              not:
+                const: 0
             lang:
               type: string
-              required: true
-              default: ""
+              minLength: 1
             title:
               type: string
-              required: true
-              default: ""
             text:
               type: string
-              default: ""
-              required: true
 
     updateTranslationOk:
       type: object
+      required: [status, response]
       properties:
         status:
-          type: string 
-          default: "ok"
+          type: string
+          enum: [ok]
         response:
           type: object
+          required: [description]
           properties:
             description:
-              type: string 
-              default: ""
-# END UPDATE
+              type: string
+              enum: [updated]
 
-# DELETE
-    deleteTranslationJson:
+    readTranslationJson:
       type: object
+      required: [req]
       properties:
         token:
           type: string
-          default: ""
-          required: true
+          description: Session token. A missing or invalid token selects the public user.
         req:
           type: object
+          required: [lang]
           properties:
             message:
               type: integer
-              required: true
+              format: int64
+            name:
+              type: string
             lang:
               type: string
-              required: true
+              minLength: 1
+          anyOf:
+            - type: object
+              required: [message]
+              properties:
+                message:
+                  type: integer
+                  format: int64
+                  not:
+                    const: 0
+            - type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
 
-    deleteTranslationOk:
+    readTranslationOk:
       type: object
+      required: [status, response]
       properties:
         status:
           type: string
-          default: "ok"
+          enum: [ok]
         response:
           type: object
+          required: [translation]
+          properties:
+            translation:
+              $ref: '#/components/schemas/translation'
+
+    listTranslationsJson:
+      type: object
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          required: [message]
+          properties:
+            message:
+              type: integer
+              format: int64
+              not:
+                const: 0
+            name:
+              type: string
+              maxLength: 0
+              description: Omit this field or leave it empty.
+
+    listTranslationsOK:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [translations]
+          properties:
+            translations:
+              type: array
+              items:
+                $ref: '#/components/schemas/translation'
+
+    deleteTranslationJson:
+      type: object
+      required: [token, req]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          description: Session token returned by login or signup.
+        req:
+          type: object
+          required: [message, lang]
+          properties:
+            message:
+              type: integer
+              format: int64
+              not:
+                const: 0
+            lang:
+              type: string
+              minLength: 1
+
+    deleteTranslationOk:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [description]
           properties:
             description:
-              type: string 
-              default: ""
-# END DELETE
+              type: string
+              enum: [deleted]
 
     translation:
       type: object
+      required: [message, lang, title, text, created_at, updated_at]
       properties:
+        message:
+          type: integer
+          format: int64
         lang:
           type: string
-          example: "de"
         title:
           type: string
-          example: "title"
         text:
           type: string
         created_at:
           type: string
+          format: date-time
         updated_at:
           type: string
+          format: date-time
+
+    serverError:
+      type: object
+      required: [status, error]
+      properties:
+        status:
+          type: string
+          enum: [error]
+        error:
+          type: object
+          required: [code, explain, human]
+          properties:
+            code:
+              type: integer
+              format: int32
+            explain:
+              type: string
+            human:
+              type: string
+              description: Localized message when available, otherwise an empty string.

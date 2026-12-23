@@ -1,228 +1,281 @@
-openapi: "3.0.0"
+openapi: 3.1.0
 info:
   title: API Specification for search service
   description: |
-    This API allows searching through various messages and files
+    Search messages by name, title or text. The v1 routes use the token cookie
+    and v2 reads the token from the JSON body. Missing or invalid sessions fall
+    back to the public account. File search currently returns HTTP 501.
+
+    The handlers write JSON without setting Content-Type. Clients may receive
+    JSON responses with a text/plain media type.
   version: 1.0.0
 paths:
-  # SEARCH MESSAGES
   /search/v1/messages:
     get:
-      summary: Search messages by text
-      description: |
-        It searches in a user's messages, both public and private,
-        for a substring of a given string.
-        Search is case insensitive
+      summary: Search messages
+      description: The search is case insensitive. Omit public to search both public and private messages.
       operationId: searchMessages
+      security:
+        - cookieAuth: []
+        - {}
       parameters:
-        - $ref: '#/components/parameters/token'
-        - $ref: '#/components/parameters/user'
         - name: query
           in: query
-          type: string
           required: true
+          description: Text to find.
+          schema:
+            type: string
+          allowEmptyValue: true
         - name: thread
           in: query
-          type: integer
-          required: false
+          description: Scope the search to this thread and its direct children.
+          schema:
+            type: integer
+            format: int64
         - name: public
           in: query
-          type: integer
-          required: false
+          description: |
+            Use -1 for all messages, 0 for private messages and 1 for public messages.
+            Thread searches ignore this filter.
+          schema:
+            type: integer
+            format: int32
+            default: -1
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/searchOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /search/v2/messages:
     post:
-      summary: Search messages by text
+      summary: Search messages by text or within a thread
       description: |
-        It searches in a user's messages, both public and private,
-        for a substring of a given string.
-        Search is case insensitive. Searches via json api
+        A nonzero thread ID takes precedence over the thread name. Outside a thread,
+        omitting public selects private messages.
       operationId: searchMessagesJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/searchMessagesJson'
+            example:
+              token: session-token
+              req:
+                query: meeting
+                public: -1
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/searchOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/searchOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-  # SEARCH FILES
   /search/v1/files:
     get:
-      summary: Search files by text
-      description: |
-        Searches user files, both public and private,
-        by given substring in file name
+      summary: Search files (unavailable)
       operationId: searchFiles
-      parameters:
-        - $ref: '#/components/parameters/token'
-        - $ref: '#/components/parameters/user'
-        - name: query
-          in: query
-          type: string
-          required: true
+      security:
+        - cookieAuth: []
+        - {}
       responses:
-        "200":
-          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '501':
+          description: File search is not implemented.
           content:
-            application/json:
+            text/plain:
               schema:
-                $ref: "#/components/schemas/searchOk"
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+                type: string
+                example: not implemented
 
   /search/v2/files:
     post:
-      summary: Search files by text
+      summary: Search files (unavailable)
       description: |
-        Searches user files, both public and private,
-        by given substring in file name. Searches via json api
+        The middleware reads the JSON body before the handler returns HTTP 501. No
+        search parameters are processed.
       operationId: searchFilesJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/searchFilesJson'
+            example: {}
       responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/searchOk"
-        "4XX":
-          description: error
+        '200':
+          description: The middleware could not load a session or the public account.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '501':
+          description: File search is not implemented.
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: not implemented
+
+  /liveness:
+    get:
+      summary: Check that the service is running
+      operationId: searchLiveness
+      responses:
+        '200':
+          description: The service is running.
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: |
+                  ok
+        '500':
+          description: The service could not write the health response.
 
 components:
-  parameters:
-    token:
-      name: Cookie
-      in: header
-      schema:
-        type: string
-        example: token=AAAAAA
-    user:
-      name: user
-      in: query
-      required: false
-      schema:
-        type: integer
-        example: 1
-
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+  responses:
+    BadRequest:
+      description: Invalid parameters, request body or user context.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
+    InternalError:
+      description: The service could not complete the request. The body may be empty if encoding failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
   schemas:
-    serverError:
-      type: object
-      properties:
-        status:
-          type: string
-          default: "error"
-        error:
-          type: object
-          properties:
-            code:
-              type: integer
-            explain:
-              type: string
-            human:
-              type: string
-
     searchMessagesJson:
       type: object
+      required: [req]
       properties:
         token:
           type: string
-          example: "AAAAAA"
-        request:
+          description: Session token. A missing or invalid token selects the public user.
+        req:
           type: object
           properties:
             query:
               type: string
-            thread:
-              type: integer
             public:
               type: integer
+              format: int32
+              default: 0
+              description: |
+                Use -1 for all messages, 0 for private messages and 1 for public messages.
+                Thread searches ignore this filter.
+            thread:
+              type: integer
+              format: int64
+              description: Thread ID.
+            name:
+              type: string
+              description: Thread name.
 
     searchFilesJson:
       type: object
       properties:
         token:
           type: string
-          example: "AAAAAA"
-        request:
-          type: object
-          properties:
-            user:
-              type: integer
+          description: Session token. A missing or invalid token selects the public user.
 
     searchOk:
       type: object
+      required: [status, response]
       properties:
         status:
           type: string
+          enum: [ok]
         response:
           type: object
+          required: [list, is_last_page, is_first_page, total, count, offset]
           properties:
-            count:
-              type: integer
             list:
               type: array
               items:
-                oneOf:
-                  - $ref: '#/components/schemas/message'
-                  - $ref: '#/components/schemas/file'
+                $ref: '#/components/schemas/message'
+            is_last_page:
+              type: boolean
+              description: Always false. Search results are not paginated.
+            is_first_page:
+              type: boolean
+            total:
+              type: integer
+              format: int32
+              description: Always zero. Use count for the number of matches.
+            count:
+              type: integer
+              format: int32
+            offset:
+              type: integer
+              format: int32
 
     message:
       type: object
+      required: [id, user_id, text, title, name, private, created_at, updated_at]
       properties:
         id:
           type: integer
+          format: int64
         user_id:
           type: integer
-        name:
+          format: int64
+        text:
           type: string
         title:
           type: string
-        text:
-          type: string
-
-    file:
-      type: object
-      properties:
-        id:
-          type: integer
-        user_id:
-          type: integer
         name:
           type: string
+        private:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    serverError:
+      type: object
+      required: [status, error]
+      properties:
+        status:
+          type: string
+          enum: [error]
+        error:
+          type: object
+          required: [code, explain, human]
+          properties:
+            code:
+              type: integer
+              format: int32
+            explain:
+              type: string
+            human:
+              type: string
+              description: Localized message when available, otherwise an empty string.

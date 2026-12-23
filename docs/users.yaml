@@ -1,597 +1,702 @@
-openapi: 3.0.0
+openapi: 3.1.0
 info:
   title: API Specification for users service
   description: |
-    This API allows authenticating requests.
+    The v1 login and signup routes set a token cookie. Their v2 counterparts
+    accept credentials at the top level and return a session token in JSON.
+    Check the status field even on HTTP 200. Some validation and authentication
+    failures are reported in the error object.
+
+    The handlers write JSON without setting Content-Type. Clients may receive
+    JSON responses with a text/plain media type.
   version: 1.0.0
 paths:
-# ME
   /users/v1/me:
-    parameters:
-      - in: header
-        name: Cookie
-        schema:
-          type: string
-          example: token=AAAAAA
     get:
-      summary: Get this user's data
-      description: |
-        Returns authorized user's data
+      summary: Read the signed-in user
       operationId: getMe
+      security:
+        - cookieAuth: []
       responses:
-        "200":
-          description: OK
+        '200':
+          description: |
+            Returns the current user or an error object if the session falls back to the
+            public account.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/meOk'
-        "4XX":
-          description: error
-          content:
-            application:
-              schema:
-                $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/meOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /users/v2/me:
     post:
-      summary: Get this user's data via json api
-      description: |
-        Returns authorized user's data via json api
+      summary: Read the signed-in user by token
       operationId: getMeJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/getMeJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: |
+            Returns the current user or an error object if the session falls back to the
+            public account.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/meOk'
-        "4XX":
-          description: error
-          content:
-            application:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END ME
+                oneOf:
+                  - $ref: '#/components/schemas/meOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# AUTH
   /users/v1/auth:
-    parameters:
-      - in: header
-        name: Cookie
-        schema:
-          type: string
-          example: token=AAAAAA
-      - in: header
-        name: X-Locale
-        schema:
-          type: string
     get:
-      summary: Check if token is still valid
-      description: |
-        Finds user with given token,
-        is token valid, returns associated user
+      summary: Check the session cookie
       operationId: authUser
+      security:
+        - cookieAuth: []
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Valid session or an error if the user was not found.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/authOk'
-        "401":
-          description: error
+                oneOf:
+                  - $ref: '#/components/schemas/authOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      summary: Check the session cookie
+      operationId: authUserPost
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Valid session or an error if the user was not found.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/authOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /users/v2/auth:
     post:
-      summary: Check if token is still valid
-      description: |
-        Finds user with given token,
-        is token valid, returns associated user
+      summary: Check a session token
       operationId: authUserJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/authJson'
-      parameters:
-        - in: header
-          name: X-Locale
-          schema:
-            type: string
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/authOk'
-        "401":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END AUTH
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# UPDATE
   /users/v1/update:
-    parameters:
-      - in: header
-        name: Cookie
-        schema:
-          type: string
-          example: token=AAAAAA
     post:
-      summary: Update user info
-      description: |
-        Update user's login and metadata
+      summary: Update the signed-in user
       operationId: updateUser
+      security:
+        - cookieAuth: []
       requestBody:
+        required: true
         content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/updateForm'
           application/x-www-form-urlencoded:
             schema:
               $ref: '#/components/schemas/updateForm'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/updateOk'
-        "401":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /users/v2/update:
     post:
-      summary: Update user info
-      description: |
-        Update user's info
+      summary: Update a user by session token
       operationId: updateUserJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/updateUserJson'
+              $ref: '#/components/schemas/updateJson'
+            example:
+              token: session-token
+              req:
+                login: new-login
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/updateOk'
-        "401":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/updateOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# END UPDATE
-
-# SIGNUP
   /users/v1/signup:
     post:
-      summary: Signes up user
-      description: |
-        Records user & password in database
+      summary: Create an account and set a session cookie
+      description: Both login and password must contain at least five bytes.
       operationId: signupUser
+      parameters:
+        - $ref: '#/components/parameters/language'
+        - $ref: '#/components/parameters/acceptLanguage'
       requestBody:
+        required: true
         content:
-          application/x-www-form-urlencoded:
+          multipart/form-data:
             schema:
               $ref: '#/components/schemas/signupForm'
-      parameters:
-        - in: header
-          name: X-Locale
-          schema:
-            type: string
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: Sets the HttpOnly token cookie with the session expiry.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/signupOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /users/v2/signup:
     post:
-      summary: Signes up user
-      description: |
-        Records user & password in database
+      summary: Create an account and return a session token
+      description: Send a nonempty login and a password of at least five bytes as JSON.
       operationId: signupUserJson
       parameters:
-        - in: header
-          name: X-Locale
-          schema:
-            type: string
+        - $ref: '#/components/parameters/language'
+        - $ref: '#/components/parameters/acceptLanguage'
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/signupJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Signup result or a validation error if either credential is empty.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/signupOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END SIGNUP
+                oneOf:
+                  - $ref: '#/components/schemas/signupOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# LOGIN
   /users/v1/login:
     post:
-      summary: Logs in user
-      description: |
-        Verifies that user is valid with given user & password
+      summary: Sign in and set a session cookie
       operationId: loginUser
+      parameters:
+        - $ref: '#/components/parameters/language'
+        - $ref: '#/components/parameters/acceptLanguage'
       requestBody:
+        required: true
         content:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/loginForm'
-      parameters:
-        - in: header
-          name: X-Locale
-          schema:
-            type: string
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: Sets the HttpOnly token cookie with the session expiry.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/loginOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /users/v2/login:
     post:
-      summary: Logs in user via json api
-      description: |
-        Verifies that user is valid with given user & password
+      summary: Sign in and return a session token
       operationId: loginUserJson
+      parameters:
+        - $ref: '#/components/parameters/language'
+        - $ref: '#/components/parameters/acceptLanguage'
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/loginJson'
-      parameters:
-        - in: header
-          name: X-Locale
-          schema:
-            type: string
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Login result or a validation error if either credential is empty.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/loginOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END LOGIN
+                oneOf:
+                  - $ref: '#/components/schemas/loginOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# LOGOUT
   /users/v1/logout:
-    parameters:
-      - in: header
-        name: Cookie
-        schema:
-          type: string
-          example: token=AAAAAA
     post:
-      summary: Logs out user
-      description: |
-        Logs user out, makes Cookie token expired
+      summary: End the current session
       operationId: logoutUser
+      security:
+        - cookieAuth: []
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: Expires the token cookie.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/logoutOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END LOGOUT
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# DELETE
   /users/v2/delete:
     post:
-      summary: Deletes this user via json api
-      description: |
-        Deletes user and all releated notes, public and private
+      summary: Delete the signed-in account
+      description: The token identifies the account to delete. The handler also requires a nonempty login.
       operationId: deleteUser
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/deleteJson'
       responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              $ref: '#/components/schemas/deleteOk'
-        "4XX":
-          description: error
+        '200':
+          description: Deletion result or an error if the login is empty or the user cannot be loaded.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/serverError'
-# END DELETE
+                oneOf:
+                  - $ref: '#/components/schemas/deleteOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# STATUS
-  /users/v1/status:
+  /liveness:
     get:
-      summary: Returns operational status
-      operationId: status
+      summary: Check that the service is running
+      operationId: usersLiveness
       responses:
-        "200":
-          description: ok
+        '200':
+          description: The service is running.
           content:
             text/plain:
-              content:
-                default: "ok"
-# END STATUS
+              schema:
+                type: string
+                example: |
+                  ok
+        '500':
+          description: The service could not write the health response.
+
+  /metrics:
+    get:
+      summary: Read Prometheus metrics
+      operationId: usersMetrics
+      responses:
+        '200':
+          description: Prometheus exposition text.
+          content:
+            text/plain:
+              schema:
+                type: string
+        '500':
+          description: Metrics collection failed.
+          content:
+            text/plain:
+              schema:
+                type: string
 
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+  parameters:
+    language:
+      name: X-Language
+      in: header
+      description: Preferred language for errors. Supported values include en, ru, de and fr.
+      schema:
+        type: string
+    acceptLanguage:
+      name: Accept-Language
+      in: header
+      description: Used when X-Language is missing or unsupported.
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: Invalid parameters, request body or user context.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
+    InternalError:
+      description: The service could not complete the request. The body may be empty if encoding failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
+    Unauthorized:
+      description: A valid session is required.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
+    NotFound:
+      description: The requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
   schemas:
-# ERROR
-    serverError:
-      type: object
-      status:
-        type: string
-        default: "error"
-      error:
-        type: object
-        properties:
-          code:
-            type: integer
-          explain:
-            type: string
-          human:
-            type: string
-            default: ""
-# END ERROR
-
-# LOGIN
-    loginOk:
-      type: object
-      status:
-        type: string
-        default: "ok"
-      response:
-        type: object
-        properties:
-          token:
-            type: string
-          expires_at:
-            type: string
-
     loginForm:
       type: object
-      login:
-        type: string
-        example: test
-      password:
-        type: string
-        example: "12345"
+      required: [login, password]
+      properties:
+        login:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+          format: password
+          writeOnly: true
 
     loginJson:
       type: object
-      token:
-        type: string
-        example: "AAAAAA"
-      request:
-        type: object
-        properties:
-          login:
-            type: string
-            example: test
-          password:
-            type: string
-            example: "12345"
-# END LOGIN
+      required: [login, password]
+      properties:
+        login:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+          format: password
+          writeOnly: true
 
-# LOGOUT
+    loginOk:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [token, expires_at]
+          properties:
+            token:
+              type: string
+              minLength: 1
+            expires_at:
+              type: string
+              format: date-time
+
     logoutOk:
       type: object
-      status:
-        type: string
-        default: "ok"
-      response:
-        type: object
-        properties:
-          description:
-            type: string
-# END LOGOUT
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [description]
+          properties:
+            description:
+              type: string
+              enum: [ok]
 
-# DELETE
     deleteJson:
       type: object
-      token:
-        type: string
-        example: "AAAAAA"
-      request:
-        type: object
-        properties:
-          login:
-            type: string
-            example: "abc"
-
-    deleteOk:
-      type: object
-      status:
-        type: string
-        default: "ok"
-      response:
-        type: object
-        properties:
-          description:
-            type: string
-# END DELETE
-
-# AUTH
-    authJson:
-      type: object
+      required: [token, req]
       properties:
         token:
           type: string
-          default: ""
-          required: true
-
-    authOk:
-      type: object
-      status:
-        type: string
-        default: "ok"
-      response:
-        type: object
-        properties:
-          expired:
-            type: boolean
-            default: false
-# END AUTH
-
-# SIGNUP
-    signupJson:
-      type: object
-      properties:
-        token:
-          type: string
-        request:
+          minLength: 1
+          description: Session token returned by login or signup.
+        req:
           type: object
+          required: [login]
           properties:
             login:
               type: string
-              example: text
-            password:
+              minLength: 1
+
+    deleteOk:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [description]
+          properties:
+            description:
               type: string
-              example: "12345"
+              enum: [deleted]
 
-    signupForm:
+    authJson:
       type: object
-      login:
-        type: string
-        example: test
-      password:
-        type: string
-        example: "12345"
-
-    signupOk:
-      type: object
-      status:
-        type: string
-        default: "ok"
-      response:
-        type: object
-        properties:
-          description:
-            type: string
-          id:
-            type: integer
-          token:
-            type: string
-          expires_at:
-            type: string
-# END SIGNUP
-
-# ME
-    getMeJson:
-      type: object
+      required: [token]
       properties:
         token:
           type: string
+          minLength: 1
+          description: Session token returned by login or signup.
+
+    authOk:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [expired]
+          properties:
+            expired:
+              type: boolean
+              const: false
+
+    signupForm:
+      type: object
+      required: [login, password]
+      properties:
+        login:
+          type: string
+          minLength: 1
+          description: At least five UTF-8 bytes.
+        password:
+          type: string
+          minLength: 1
+          format: password
+          writeOnly: true
+          description: At least five UTF-8 bytes.
+
+    signupJson:
+      type: object
+      required: [login, password]
+      properties:
+        login:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+          format: password
+          writeOnly: true
+          description: At least five UTF-8 bytes.
+
+    signupOk:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [description, id, token, expires_at]
+          properties:
+            description:
+              type: string
+              enum: [user signed up]
+            id:
+              type: integer
+              format: int64
+            token:
+              type: string
+              minLength: 1
+            expires_at:
+              type: string
+              format: date-time
+
+    getMeJson:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          description: Session token returned by login or signup.
 
     meOk:
       type: object
-      status:
-        type: string
-        default: "ok"
-      response:
-        type: object
-        properties:
-          id:
-            type: integer
-          login:
-            type: string
-# END ME
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [id, login, is_premium, created_at, updated_at]
+          properties:
+            id:
+              type: integer
+              format: int64
+            login:
+              type: string
+            is_premium:
+              type: boolean
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+            metadata:
+              type: string
+              format: byte
+              contentEncoding: base64
 
-# UPDATE
     updateForm:
       type: object
       properties:
         login:
           type: string
-          example: "new-login"
         metadata:
           type: string
-          format: binary
+          description: Raw metadata text.
 
     updateJson:
       type: object
+      required: [token, req]
       properties:
         token:
           type: string
+          minLength: 1
+          description: Session token returned by login or signup.
         req:
           type: object
           properties:
             login:
               type: string
-              required: false
-              example: "abc"
             metadata:
               type: string
-              format: binary
+              format: byte
+              contentEncoding: base64
+              description: Base64-encoded user metadata.
 
     updateOk:
       type: object
-      status:
-        type: string
-        default: "ok"
-      response:
-        type: object
-        properties:
-          description:
-            type: string
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [description]
+          properties:
+            description:
+              type: string
+              enum: [updated]
 
-# END UPDATE
+    serverError:
+      type: object
+      required: [status, error]
+      properties:
+        status:
+          type: string
+          enum: [error]
+        error:
+          type: object
+          required: [code, explain, human]
+          properties:
+            code:
+              type: integer
+              format: int32
+            explain:
+              type: string
+            human:
+              type: string
+              description: Localized message when available, otherwise an empty string.

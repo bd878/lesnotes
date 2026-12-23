@@ -1,396 +1,479 @@
-openapi: 3.0.0
+openapi: 3.1.0
 info:
   title: API Specification for billing service
   description: |
-    This API keeps payments and invoices
+    Create and retrieve invoices and manage payments.
+    The v1 lookups use the token cookie. The v2 operations take a JSON body with
+    a session token and a req object. The service uses the public account when
+    it cannot resolve a session.
+
+    The handlers write JSON without setting Content-Type. Clients may receive
+    JSON responses with a text/plain media type.
   version: 1.0.0
 paths:
-# INVOICE
   /billing/v2/invoices:
     post:
-      summary: Create invoice via json api
-      description: |
-        Creates invoice and returns its id
+      summary: Create an invoice
+      description: Supply the invoice ID and cart. The response confirms creation.
       operationId: createInvoice
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/createInvoiceJson'
+            example:
+              token: session-token
+              req:
+                id: inv-42
+                total: 1000
+                cart:
+                  items:
+                    - type: premium
+                      item:
+                        expires_at: '2027-01-01T00:00:00Z'
+                        cost: 1000
+                        currency: xtr
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/createInvoiceOK'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/createInvoiceOK'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /billing/v1/invoices:
-    parameters:
-      - $ref: '#/components/parameters/token'
-      - name: id
-        description: Invoice id
-        in: query
-        required: true
     get:
-      summary: Get invoice by id
-      description: |
-        Get invoice by id
+      summary: Get an invoice
       operationId: getInvoice
+      security:
+        - cookieAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: Invoice ID.
+          schema:
+            type: string
+            minLength: 1
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success.
           content:
             application/json:
               schema:
-                - $ref: "#/components/schemas/getInvoiceOK"
-        "4XX":
-          description: error
+                $ref: '#/components/schemas/getInvoiceOK'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /billing/v2/payments:
+    post:
+      summary: Start a payment
+      operationId: startPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/startPaymentJson'
+            example:
+              token: session-token
+              req:
+                id: 18
+                invoice_id: inv-42
+                total: 1000
+                currency: xtr
+      responses:
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/startPaymentOK'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# END INVOICE
+  /billing/v1/payments:
+    get:
+      summary: Get a payment
+      operationId: getPayment
+      security:
+        - cookieAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: Payment ID.
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/getPaymentOK'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# CANCEL PAYMENT
   /billing/v2/cancel:
     post:
-      summary: Cancel payment
-      description: |
-        Cancel payment with given id. Cancels invoice also
+      summary: Cancel a payment
       operationId: cancelPayment
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/cancelPaymentJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/cancelPaymentOK'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/cancelPaymentOK'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# END CANCEL PAYMENT
-
-# PROCEED PAYMENT
   /billing/v2/proceed:
     post:
-      summary: Proceed payment
-      description: |
-        Proceed payment with given id. Proceedes invoice also
+      summary: Process a payment
       operationId: proceedPayment
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/proceedPaymentJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/proceedPaymentOK'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/proceedPaymentOK'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# END PROCEED PAYMENT
-
-# REFUND PAYMENT
-  /billing/v2/proceed:
+  /billing/v2/refund:
     post:
-      summary: Refund payment
-      description: |
-        Refund payment with given id
+      summary: Refund a payment
       operationId: refundPayment
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/refundPaymentJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/refundPaymentOK'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/refundPaymentOK'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# END REFUND PAYMENT
-
-# PAYMENT
-  /billing/v2/payments:
-    post:
-      summary: Start payment
-      description: |
-        Start payment with given invoice. Creates new payment
-      operationId: startPayment
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/startPaymentJson'
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/startPaymentOK'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
-
-  /billing/v1/payments:
-    parameters:
-      - $ref: '#/components/parameters/token'
-      - name: id
-        description: Payment id
-        in: query
-        required: true
+  /liveness:
     get:
-      summary: Get payment
-      description: |
-        Get payment with given payment id
+      summary: Check that the service is running
+      operationId: billingLiveness
       responses:
-        "200":
-          description: OK
+        '200':
+          description: The service is running.
           content:
-            application/json:
+            text/plain:
               schema:
-                - $ref: "#/components/schemas/getPaymentOK"
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
+                type: string
+                example: |
+                  ok
+        '500':
+          description: The service could not write the health response.
 
-# END PAYMENT
 components:
-  parameters:
-    token:
-      name: Cookie
-      in: header
-      schema:
-        type: string
-        example: token=AAAAAA
-
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+  responses:
+    BadRequest:
+      description: Invalid parameters, request body or user context.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
+    InternalError:
+      description: The service could not complete the request. The body may be empty if encoding failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
   schemas:
-# ERROR
-    serverError:
-      type: object
-      status:
-        type: string
-        default: "error"
-      error:
-        type: object
-        properties:
-          code:
-            type: integer
-          explain:
-            type: string
-# END ERROR
-
-# INVOICE
     createInvoiceJson:
       type: object
-      token:
-        type: string
-        example: "AAAAAA"
-      request:
-        type: object
-        properties:
-          id:
-            type: string
-            required: true
-          currency:
-            type: string
-            required: true
-          total:
-            type: integer
-            required: true
-          cart:
-            schema:
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          required: [id, total, cart]
+          properties:
+            id:
+              type: string
+            total:
+              type: integer
+              format: int64
+            cart:
               $ref: '#/components/schemas/cart'
-          metadata:
-            type: string
-            format: binary
+            metadata:
+              description: Optional JSON data stored with the record.
 
     createInvoiceOK:
       type: object
-      status:
-        type: string
-      response:
-        type: object
-        properties:
-          description:
-            type: string
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [description]
+          properties:
+            description:
+              type: string
+              enum: [created]
 
     getInvoiceOK:
       type: object
+      required: [status, response]
       properties:
-        invoice:
-          schema:
-            $ref: '#/components/schemas/invoice'
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [invoice]
+          properties:
+            invoice:
+              $ref: '#/components/schemas/invoice'
 
-# END INVOICE
-
-# PAYMENT
     startPaymentJson:
       type: object
-      token:
-        type: string
-        example: "AAAAAA"
-      request:
-        type: object
-        properties:
-          id:
-            type: string
-            required: true
-          invoice_id:
-            type: string
-            required: true
-          total:
-            type: integer
-            required: true
-          currency:
-            type: string
-            required: true
-          metadata:
-            type: string
-            format: binary
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          required: [id, invoice_id, total, currency]
+          properties:
+            id:
+              type: integer
+              format: int64
+            invoice_id:
+              type: string
+            total:
+              type: integer
+              format: int64
+            currency:
+              type: string
+            metadata:
+              description: Optional JSON data stored with the record.
+
+    startPaymentOK:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [description]
+          properties:
+            description:
+              type: string
+              enum: [started]
 
     getPaymentOK:
       type: object
+      required: [status, response]
       properties:
-        payment:
-          schema:
-            $ref: '#/components/schemas/payment'
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [payment]
+          properties:
+            payment:
+              $ref: '#/components/schemas/payment'
 
     cancelPaymentJson:
       type: object
-      token:
-        type: string
-        example: "AAAAAA"
-      request:
-        type: object
-        properties:
-          id:
-            type: integer
-            required: true
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+              format: int64
+              description: Payment ID.
 
     cancelPaymentOK:
       type: object
-      status:
-        type: string
-      response:
-        type: object
-        properties:
-          description:
-            type: string
-
-    refundPaymentJson:
-      type: object
-      token:
-        type: string
-        example: "AAAAAA"
-      request:
-        type: object
-        properties:
-          id:
-            type: integer
-            required: true
-
-    refundPaymentOK:
-      type: object
-      status:
-        type: string
-      response:
-        type: object
-        properties:
-          description:
-            type: string
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [description]
+          properties:
+            description:
+              type: string
+              enum: [cancelled]
 
     proceedPaymentJson:
       type: object
-      token:
-        type: string
-        example: "AAAAAA"
-      request:
-        type: object
-        properties:
-          id:
-            type: integer
-            required: true
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+              format: int64
+              description: Payment ID.
 
     proceedPaymentOK:
       type: object
-      status:
-        type: string
-      response:
-        type: object
-        properties:
-          description:
-            type: string
-# END PAYMENT
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [description]
+          properties:
+            description:
+              type: string
+              enum: [proceeded]
+
+    refundPaymentJson:
+      type: object
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+              format: int64
+              description: Payment ID.
+
+    refundPaymentOK:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [description]
+          properties:
+            description:
+              type: string
+              enum: [refunded]
 
     invoice:
       type: object
+      required: [id, user_id, status, currency, total, created_at, updated_at, cart]
       properties:
         id:
           type: string
         user_id:
           type: integer
+          format: int64
         status:
           type: string
         currency:
           type: string
         total:
           type: integer
+          format: int64
         created_at:
           type: string
+          format: date-time
         updated_at:
           type: string
+          format: date-time
+        cart:
+          $ref: '#/components/schemas/cart'
         metadata:
-          type: string
-          format: binary
+          description: Optional JSON data stored with the record.
 
     payment:
       type: object
+      required: [id, user_id, invoice_id, status, currency, total, created_at, updated_at]
       properties:
         id:
           type: integer
+          format: int64
         user_id:
           type: integer
+          format: int64
         invoice_id:
           type: string
         status:
@@ -399,43 +482,68 @@ components:
           type: string
         total:
           type: integer
+          format: int64
         created_at:
           type: string
+          format: date-time
         updated_at:
           type: string
+          format: date-time
         metadata:
-          type: string
-          format: binary
+          description: Optional JSON data stored with the record.
 
     cart:
       type: object
+      required: [items]
       properties:
         items:
           type: array
           items:
-            schema:
-              $ref: '#/components/schemas/cartItem'
+            $ref: '#/components/schemas/cartItem'
 
     cartItem:
       type: object
+      required: [type, item]
       properties:
         type:
           type: string
-          enum:
-            - premium
+          enum: [premium]
         item:
-          allOf:
-            - $ref: '#/components/schemas/premiumItem'
+          $ref: '#/components/schemas/premiumItem'
 
     premiumItem:
       type: object
+      required: [expires_at, cost, currency]
       properties:
         expires_at:
           type: string
+          format: date-time
         cost:
           type: integer
+          format: int64
         discount:
           type: integer
-          required: false
+          format: int64
+          default: 0
         currency:
           type: string
+
+    serverError:
+      type: object
+      required: [status, error]
+      properties:
+        status:
+          type: string
+          enum: [error]
+        error:
+          type: object
+          required: [code, explain, human]
+          properties:
+            code:
+              type: integer
+              format: int32
+            explain:
+              type: string
+            human:
+              type: string
+              description: Localized message when available, otherwise an empty string.

@@ -1,1044 +1,1346 @@
-openapi: "3.0.0"
+openapi: 3.1.0
 info:
   title: API Specification for messages service
   description: |
-    This API allows sending and reading user texts
-    from messages service.
+    Create and read notes, follow their parent paths and expand a tree of notes.
+    The v1 operations use the token cookie and v2 takes a JSON object with token
+    and req. Missing or invalid sessions fall back to the public user. Check the
+    status field before reading response, including on HTTP 200.
+
+    The handlers write JSON without setting Content-Type. Clients may receive
+    JSON responses with a text/plain media type.
   version: 1.0.0
 paths:
-# SEND
   /messages/v1/send:
-    parameters:
-      - $ref: '#/components/parameters/token'
     post:
-      summary: Send a message
+      summary: Send a message from a multipart form
       description: |
-        Send a message in a thread, may contain file_ids or entire file.
-        If thread is omit, sends on the root thread
+        Provide text, a title or a JSON array in file_ids. Upload files first
+        through the files service.
       operationId: sendMessage
+      security:
+        - cookieAuth: []
+        - {}
       requestBody:
+        required: true
         content:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/sendForm'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/sendOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /messages/v2/send:
     post:
-      summary: Send a message public API
+      summary: Send a message using JSON
       description: |
-        Send a message via json api, must contain file_ids,
-        entire file is prohibited
+        Provide text, a title or file_ids. Signed-in users create private messages.
+        The public user creates public messages.
       operationId: sendMessageJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/sendJson'
+            example:
+              token: session-token
+              req:
+                thread: 42
+                title: Packing list
+                text: Notebook
+                file_ids:
+                  - 73
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/sendOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END SEND
+                oneOf:
+                  - $ref: '#/components/schemas/sendOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# PUBLISH
   /messages/v1/publish:
-    parameters:
-      - $ref: '#/components/parameters/messages'
-      - $ref: '#/components/parameters/token'
     put:
       summary: Make messages public
-      description: |
-        Update private field of a messages to make it public
       operationId: publishMessages
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              nullable: true
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/messages'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Updated message IDs or an error if ids contains malformed JSON.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/publishOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/publishOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /messages/v2/publish:
     put:
       summary: Make messages public
-      description: |
-        Update private field of a messages to make it public
       operationId: publishMessagesJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/publishJson'
+            example:
+              token: session-token
+              req:
+                ids:
+                  - 42
+                  - 43
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/publishOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END PUBLISH
+                oneOf:
+                  - $ref: '#/components/schemas/publishOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# PRIVATE
   /messages/v1/private:
-    parameters:
-      - $ref: '#/components/parameters/messages'
-      - $ref: '#/components/parameters/token'
     put:
       summary: Make messages private
-      description: |
-        Update private field of a messages to make it private
       operationId: privateMessages
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              nullable: true
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/messages'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Updated message IDs or an error if ids contains malformed JSON.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/privateOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/privateOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /messages/v2/private:
     put:
-      summary: Make message private public API
-      description: |
-        Update private field of a message or messages to make it private
+      summary: Make messages private
       operationId: privateMessageOrMessagesJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/privateJson'
+            example:
+              token: session-token
+              req:
+                ids:
+                  - 42
+                  - 43
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/privateOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END PRIVATE
+                oneOf:
+                  - $ref: '#/components/schemas/privateOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# UPDATE
-  /messages/v1/update:
-    parameters:
-      - $ref: '#/components/parameters/token'
-    put:
-      summary: Update a message
-      description: |
-        Update a message text, title, name or file
-      operationId: updateMessage
-      requestBody:
-        content:
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/updateForm'
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/updateOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-
-  /messages/v2/update:
-    put:
-      summary: Update a message
-      description: |
-        Update a message text, title, name or file
-      operationId: updateMessageJson
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/updateJson'
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/updateOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END UPDATE
-
-# DELETE
   /messages/v1/delete:
-    parameters:
-      - $ref: '#/components/parameters/messages'
-      - $ref: '#/components/parameters/token'
     delete:
-      operationId: deleteMessages
       summary: Delete messages
-      description: |
-        Deletes a user's messages and attached files.
-        Thread messages becomes root thread messages, i.e. thread_id = 0
+      operationId: deleteMessages
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/messages'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Updated message IDs or an error if ids contains malformed JSON.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/deleteOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/deleteOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /messages/v2/delete:
     delete:
+      summary: Delete messages
       operationId: deleteMessagesJson
-      summary: Delete a messages
-      description: |
-        Deletes a user's message and attached file.
-        Thread messages becomes root thread messages, i.e. thread_id = 0
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/deleteJson'
+            example:
+              token: session-token
+              req:
+                ids:
+                  - 42
+                  - 43
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/deleteOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END DELETE
+                oneOf:
+                  - $ref: '#/components/schemas/deleteOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# READ
-  /messages/v1/read:
-    parameters:
-      - $ref: '#/components/parameters/token'
-      - $ref: '#/components/parameters/message'
-      - $ref: '#/components/parameters/name'
-      - $ref: '#/components/parameters/user'
-      - $ref: '#/components/parameters/thread'
-      - $ref: '#/components/parameters/limit'
-      - $ref: '#/components/parameters/offset'
-      - $ref: '#/components/parameters/asc'
-      - $ref: '#/components/parameters/messages'
-    get:
-      summary: Get user messages
-      description: |
-        Read messages for a given user, a single message, or a specific thread,
-        or public messages for a user by id or name.
-        If a message, thread_id, and limit given, it reads a message, limit messages before and
-        limit messages after it
-      operationId: readMessages
+  /messages/v1/update:
+    post:
+      summary: Update a message using form fields
+      description: Omitted text, title and name fields are passed as empty strings.
+      operationId: updateMessagePost
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/updateForm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/updateForm'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/readOk'
-        "4XX":
-          description: error 
+                $ref: '#/components/schemas/updateOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      summary: Update a message using form fields
+      description: Omitted text, title and name fields are passed as empty strings.
+      operationId: updateMessage
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/updateForm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/updateForm'
+      responses:
+        '200':
+          description: Success.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/updateOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /messages/v2/update:
+    post:
+      summary: Update a message using JSON
+      description: Supply an ID and at least one of text, title or a nonempty file_ids array.
+      operationId: updateMessageJsonPost
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/updateJson'
+            example:
+              token: session-token
+              req:
+                id: 42
+                title: Shopping list
+                text: Coffee
+      responses:
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/updateOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      summary: Update a message using JSON
+      description: Supply an ID and at least one of text, title or a nonempty file_ids array.
+      operationId: updateMessageJson
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/updateJson'
+            example:
+              token: session-token
+              req:
+                id: 42
+                title: Shopping list
+                text: Coffee
+      responses:
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/updateOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /messages/v1/read:
+    get:
+      summary: Read a message, batch or page
+      description: |
+        Use id or name with no limit to read one note. Use thread and a limit to
+        page through siblings, or a limit alone to page through all messages.
+        A nonempty ids array selects a batch in the requested order unless user
+        selects a public account view. A name cannot be combined with a nonzero
+        id, a thread or positive pagination values. A single ID with no limit
+        cannot be combined with a thread. The public user cannot list the root
+        thread without selecting an account.
+      operationId: readMessages
+      security:
+        - cookieAuth: []
+        - {}
+      parameters:
+        - $ref: '#/components/parameters/message'
+        - name: name
+          in: query
+          schema:
+            type: string
+        - name: ids
+          in: query
+          description: One JSON array of message IDs in the query string.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: integer
+                  format: int64
+              example:
+                - 42
+                - 43
+        - name: user
+          in: query
+          description: Select the public view for this user.
+          schema:
+            type: integer
+            format: int64
+        - name: thread
+          in: query
+          description: Use 0 for the root and omit for an unscoped read.
+          schema:
+            type: integer
+            format: int64
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            default: 0
+        - name: offset
+          in: query
+          description: Only read when limit is supplied.
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            default: 0
+        - name: asc
+          in: query
+          schema:
+            type: integer
+            format: int32
+            default: 0
+            description: Ignored. Messages are newest first. Thread pages start at the last sibling.
+      responses:
+        '200':
+          description: Message results or an error if ids contains malformed JSON.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/readOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /messages/v2/read:
     post:
-      summary: Get user messages or message
+      summary: Read a message, batch or page using JSON
       description: |
-        Read messages for a given user, a single message, or a specific thread,
-        or public messages for a user.
-        If a message, thread_id, and limit given, it reads a message, limit messages before and
-        limit messages after it
+        Use id or name with no limit to read one note. Use thread and a limit to
+        page through siblings, or a limit alone to page through all messages.
+        A nonempty ids array selects a batch in the requested order unless user
+        selects a public account view. A name cannot be combined with a nonzero
+        id, a thread or positive pagination values. A single ID with no limit
+        cannot be combined with a thread. The public user cannot list the root
+        thread without selecting an account.
       operationId: readMessagesJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/readJson'
+            example:
+              token: session-token
+              req:
+                thread: 0
+                limit: 20
+                offset: 0
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/readOk'
+                oneOf:
+                  - $ref: '#/components/schemas/readOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-        "4XX":
-          description: error 
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
-# END READ
-
-# READ PATH
   /messages/v1/read_path:
-    parameters:
-      - $ref: '#/components/parameters/message'
     get:
-      summary: Get message path
-      description: |
-        Read path for given message id, returns a list of message threads
+      summary: Read the path from a message to its ancestors
       operationId: readMessagePath
+      security:
+        - cookieAuth: []
+        - {}
+      parameters:
+        - $ref: '#/components/parameters/message'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/readPathOk'
-
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/readPathOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /messages/v2/read_path:
     post:
-      summary: Get thread messages of a message
+      summary: Read the path by message ID or name
       description: |
-        Read path for given path id, returns a list of message threads
+        A nonzero id takes precedence over name. The path starts at the selected
+        message and omits the root placeholder.
       operationId: readMessagePathJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
-              - $ref: '#/components/schemas/readPathJson'
+              $ref: '#/components/schemas/readPathJson'
+            example:
+              token: session-token
+              req:
+                name: travel-notes
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/readPathOk'
+                oneOf:
+                  - $ref: '#/components/schemas/readPathOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
-
-# END READ PATH
-
-# READ TREE
   /messages/v2/read_tree:
     post:
-      summary: Read tree of messages with pagination
+      summary: Read a page of notes and expand selected branches
       description: |
-        Read a page of notes and expand the branches requested in leaves.
-        Each branch has its own nonnegative limit and offset. A request can
-        expand up to 256 levels below the root. Deleted notes are excluded.
-        The tree includes the note text only when its title is empty. Use
+        Set a positive limit for each page, including the root. A zero or omitted
+        limit returns an empty page. Each entry in leaves requests a separate
+        page of children, starting at the last sibling. If an ID appears more than
+        once, only its first entry applies. Limits and offsets must be nonnegative.
+        The tree excludes deleted notes and expands up to 256 levels below the root.
+        The tree returns the body of a note only when its title is empty. Use
         /messages/v2/read for full text, timestamps, files and translations.
       operationId: readMessageTreeJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
-              - $ref: '#/components/schemas/readTreeJson'
+              $ref: '#/components/schemas/readTreeJson'
+            example:
+              token: session-token
+              req:
+                root: 0
+                limit: 20
+                offset: 0
+                highlight: 43
+                leaves:
+                  - id: 42
+                    limit: 10
+                    offset: 0
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/readTreeOk'
+                oneOf:
+                  - $ref: '#/components/schemas/readTreeOk'
+                  - $ref: '#/components/schemas/serverError'
+              example:
+                status: ok
+                response:
+                  list:
+                    id: 0
+                    name: ''
+                    is_first_page: true
+                    is_last_page: true
+                    total: 1
+                    count: 1
+                    offset: 0
+                    messages:
+                      - id: 42
+                        user_id: 12
+                        name: travel-notes
+                        title: Travel notes
+                        text: ''
+                        private: true
+                        highlight: true
+                        count: 1
+                        files: []
+                        translations: []
+                        thread:
+                          id: 42
+                          name: travel-notes
+                          title: Travel notes
+                          private: true
+                        messages:
+                          id: 42
+                          name: travel-notes
+                          is_first_page: true
+                          is_last_page: true
+                          total: 1
+                          count: 1
+                          offset: 0
+                          messages:
+                            - id: 43
+                              user_id: 12
+                              name: packing-list
+                              title: ''
+                              text: Pack a notebook.
+                              private: true
+                              highlight: true
+                              count: 0
+                              files: []
+                              translations: []
+                              thread:
+                                id: 43
+                                name: packing-list
+                                title: ''
+                                private: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
-
-# END READ TREE
-
-# STATUS
-  /messages/v1/status:
+  /liveness:
     get:
-      operationId: status
-      summary: Show server status
+      summary: Check that the service is running
+      operationId: messagesLiveness
       responses:
-        "200":
-          description: ok
+        '200':
+          description: The service is running.
           content:
             text/plain:
-              content:
-                default: "ok"
-# END STATUS
-
-# TODO: delete
-  /messages/v1/read_file:
-    parameters:
-      - $ref: '#/components/parameters/file'
-    get:
-      operationId: readFile
-      summary: Read attached file
-      description: |
-        Read file attached to message
-      responses:
-        "2XX":
-          description: |
-            Success response. Returns an octet stream.
-            Content-Type is a mime-type of a given file,
-            or application/octet-stream
-          content:
-            application/octet-stream:
               schema:
                 type: string
-                format: binary
+                example: |
+                  ok
+        '500':
+          description: The service could not write the health response.
+
+  /metrics:
+    get:
+      summary: Read Prometheus metrics
+      operationId: messagesMetrics
+      responses:
+        '200':
+          description: Prometheus exposition text.
+          content:
+            text/plain:
+              schema:
+                type: string
+        '500':
+          description: Metrics collection failed.
+          content:
+            text/plain:
+              schema:
+                type: string
 
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
   parameters:
-    token:
-      name: Cookie
-      in: header
-      schema:
-        type: string
-        example: token=AAAAAA
-    file:
-      name: file
-      in: query
-      required: true
-      schema:
-        type: integer
-        example: 1
-    user:
-      name: user
-      in: query
-      required: false
-      schema:
-        type: integer
-        example: 1
-    message:
-      name: id
-      in: query
-      required: false
-      schema:
-        type: integer
-        example: 1
-    name:
-      name: name
-      in: query
-      required: false
-      schema:
-        type: string
-        example: "aaa-bbb-ccc"
     messages:
       name: ids
       in: query
-      required: false
-      schema:
-        type: array
-        items:
-          type: integer
-    thread:
-      name: thread
-      in: query
-      required: false
-      schema:
-        type: integer
-        example: 1
-    limit:
-      name: limit
-      in: query
-      required: false
-      schema:
-        type: integer
-        example: 1
-    offset:
-      name: offset
-      in: query
-      required: false
-      schema:
-        type: integer
-        example: 1
-    asc:
-      name: asc
-      in: query
-      required: false
-      schema:
-        enum: [1, 0]
-        type: integer
+      description: One JSON array of message IDs in the query string.
+      required: true
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              type: integer
+              format: int64
+          example:
+            - 42
+            - 43
 
+    message:
+      name: id
+      in: query
+      description: Message ID.
+      schema:
+        type: integer
+        format: int64
+  responses:
+    BadRequest:
+      description: Invalid parameters, request body or user context.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
+    InternalError:
+      description: The service could not complete the request. The body may be empty if encoding failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
+    NotFound:
+      description: The requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
   schemas:
-# ERROR
-    serverError:
-      type: object
-      status:
-        type: string
-        default: "error"
-      error:
-        type: object
-        properties:
-          code:
-            type: integer
-          explain:
-            type: string
-          human:
-            type: string
-# END ERROR
-
-# SEND
     sendForm:
-      oneOf:
+      type: object
+      properties:
+        text:
+          type: string
+        title:
+          type: string
+        file_ids:
+          type: string
+          example: '[12,34]'
+          contentMediaType: application/json
+          contentSchema:
+            type: array
+            items:
+              type: integer
+              format: int64
+          description: A JSON array of uploaded file IDs encoded as a single form field.
+          minLength: 1
+        thread:
+          type: integer
+          format: int64
+          default: 0
+        public:
+          type: integer
+          format: int32
+          default: 0
+          description: |
+            A positive value publishes the message. Messages from the public user are
+            always public.
+      anyOf:
         - type: object
+          required: [text]
           properties:
-            thread:
-              type: integer
-              default: 0
-            public:
-              type: integer
-              default: false
-            title:
-              type: string
-              required: false
-              default: ""
             text:
               type: string
-              default: ""
-              required: false
-            file_ids:
-              type: array
-              items:
-                type: integer
+              minLength: 1
         - type: object
+          required: [title]
           properties:
-            thread:
-              type: integer
-              default: 0
-            public:
-              type: integer
-              default: false
             title:
               type: string
-              required: false
-              default: ""
-            text:
-              type: string
-              default: ""
-              required: false
-            file:
-              type: string
-              format: binary
-              required: false
+              minLength: 1
+        - required: [file_ids]
 
     sendJson:
       type: object
+      required: [req]
       properties:
         token:
           type: string
-          default: ""
-          required: true
+          description: Session token. A missing or invalid token selects the public user.
         req:
           type: object
           properties:
-            title:
-              type: string
-              required: false
-              default: ""
             text:
               type: string
-              default: ""
-              required: true
+            title:
+              type: string
             file_ids:
               type: array
               items:
                 type: integer
-            private:
-              type: boolean
-              required: false
-              example: 0
+                format: int64
             thread:
               type: integer
-              required: false
+              format: int64
+              default: 0
+            private:
+              type: boolean
+              description: Accepted but ignored. The handler sets privacy from the current user.
+          anyOf:
+            - type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+            - type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+            - required: [file_ids]
 
     sendOk:
       type: object
-      status:
-        type: string
-      response:
-        type: object
-        properties:
-          message:
-            schema:
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [message]
+          properties:
+            message:
               $ref: '#/components/schemas/message'
-# END SEND
-
-# READ
-    readJson:
-      type: object
-      properties:
-        token:
-          type: string
-          default: ""
-          required: false
-        req:
-          type: object
-          properties:
-            name:
-              type: string
-              required: false
-            user:
-              type: integer
-              required: false
-            ids:
-              type: array
-              required: false
-              items:
-                type: integer
-            id:
-              type: integer
-              required: false
-            thread:
-              type: integer
-              required: false
-            limit:
-              type: integer
-              required: false
-            offset:
-              type: integer
-              required: False
-            asc:
-              type: integer
-              required: false
-              example: 0
-
-    readOk:
-      type: object
-      properties:
-        status:
-          type: string
-          default: "ok"
-        response:
-          - $ref: "#/components/schemas/list"
-
-# END READ
-
-# READ PATH
-    readPathJson:
-      type: object
-      properties:
-        token:
-          type: string
-          required: true
-        req:
-          type: object
-          properties:
-            id:
-              type: integer
-              required: true
-
-    readPathOk:
-      type: object
-      properties:
-        status:
-          type: string
-          default: "ok"
-        response:
-          type: object
-          properties:
-            thread:
-              type: integer
-            path:
-              type: array
-              items:
-                allOf:
-                  - $ref: '#/components/schemas/message'
-
-# END READ PATH
-
-# READ TREE
-    readTreeJson:
-      type: object
-      properties:
-        token:
-          type: string
-          required: true
-        req:
-          type: object
-          properties:
-            # one of
-            root:
-              type: integer
-              required: false
-            name:
-              type: string
-              required: false
-            limit:
-              type: integer
-            offset:
-              type: integer
-            highlight:
-              type: integer
-              required: false
-            highlight_name:
-              type: string
-              required: false
-            leaves:
-              type: array
-              items:
-                allOf:
-                  type: object
-                  properties:
-                    id:
-                      type: integer
-                      requried: true
-                    offset:
-                      type: integer
-                      required: true
-                    limit:
-                      type: integer
-                      required: true
-
-    readTreeOk:
-      type: object
-      properties:
-        status:
-          type: string
-          default: "ok"
-        response:
-          type: object
-          properties:
-            list:
-              - $ref: '#/components/schemas/list'
-
-# END READ TREE
-
-# UPDATE
-    updateJson:
-      type: object
-      properties:
-        token:
-          type: string
-          default: ""
-          required: true
-        req:
-          type: object
-          properties:
-            id:
-              type: integer
-              example: 1
-              required: true
-            title:
-              type: string
-              required: false
-            name:
-              type: string
-              required: false
-            text:
-              type: string
-              example: "test message"
-            file_ids:
-              type: string
-              example: ""
-
-    updateForm:
-      type: object
-      properties:
-        id:
-          type: integer
-          required: true
-        name:
-          type: string
-          required: false
-        title:
-          type: string
-          required: false
-        text:
-          type: string
-          example: "test message"
-        file_ids:
-          type: string
-          example: ""
-
-    updateOk:
-      type: object
-      properties:
-        status:
-          type: string 
-          default: "ok"
-        response:
-          type: object
-          properties:
-            description:
-              type: string 
-              default: ""
-            id:
-              type: integer
-              example: 1
-            updated_at:
-              type: integer
-              example: "2020-03-15T09:45:51Z"
-# END UPDATE
-
-# DELETE
-    deleteJson:
-      type: object
-      properties:
-        token:
-          type: string
-          default: ""
-          required: true
-        req:
-          type: object
-          properties:
-            ids:
-              type: array
-              required: false
-              items:
-                type: integer
-
-    deleteOk:
-      type: object
-      properties:
-        status:
-          type: string
-          default: "ok"
-        response:
-          type: object
-          properties:
-            ids:
-              type: array
-              items:
-                type: integer
-            description:
-              type: string
-
-# DELETE JSON
-
-# PUBLISH
-    publishOk:
-      type: object
-      properties:
-        status:
-          type: string 
-          default: "ok"
-        response:
-          type: object
-          properties:
-            description:
-              type: string 
-              default: ""
-            ids:
-              type: array
-              items:
-                type: integer
 
     publishJson:
       type: object
+      required: [req]
       properties:
         token:
           type: string
-          default: ""
-          required: true
+          description: Session token. A missing or invalid token selects the public user.
         req:
           type: object
+          required: [ids]
           properties:
             ids:
               type: array
-              required: false
               items:
                 type: integer
-# END PUBLISH
+                format: int64
 
-# PRIVATE
-    privateOk:
+    publishOk:
       type: object
+      required: [status, response]
       properties:
         status:
-          type: string 
-          default: "ok"
+          type: string
+          enum: [ok]
         response:
           type: object
+          required: [ids, description]
           properties:
-            description:
-              type: string 
-              default: ""
             ids:
               type: array
               items:
                 type: integer
+                format: int64
+            description:
+              type: string
+              enum: [published]
 
     privateJson:
       type: object
+      required: [req]
       properties:
         token:
           type: string
-          default: ""
-          required: true
+          description: Session token. A missing or invalid token selects the public user.
         req:
           type: object
+          required: [ids]
           properties:
             ids:
               type: array
-              required: false
               items:
                 type: integer
-# END PRIVATE
+                format: int64
 
-    file:
+    privateOk:
       type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [ids, description]
+          properties:
+            ids:
+              type: array
+              items:
+                type: integer
+                format: int64
+            description:
+              type: string
+              enum: [private]
+
+    deleteJson:
+      type: object
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          required: [ids]
+          properties:
+            ids:
+              type: array
+              items:
+                type: integer
+                format: int64
+
+    deleteOk:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [ids, description]
+          properties:
+            ids:
+              type: array
+              items:
+                type: integer
+                format: int64
+            description:
+              type: string
+              enum: [deleted]
+
+    updateForm:
+      type: object
+      required: [id]
       properties:
         id:
           type: integer
-          example: 1
-        name:
+          format: int64
+          not:
+            const: 0
+        text:
           type: string
-          example: "file"
-
-    translationPreview:
-      type: object
-      properties:
-        lang:
-          type: string
-          example: "de"
         title:
           type: string
-          example: "title"
-        message:
+        name:
+          type: string
+        file_ids:
+          type: string
+          example: '[12,34]'
+          contentMediaType: application/json
+          contentSchema:
+            type: array
+            items:
+              type: integer
+              format: int64
+          description: A JSON array of uploaded file IDs encoded as a single form field.
+
+    updateJson:
+      type: object
+      required: [token, req]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          description: Session token returned by login or signup.
+        req:
+          type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+              format: int64
+              not:
+                const: 0
+            text:
+              type: string
+            title:
+              type: string
+            name:
+              type: string
+            file_ids:
+              type: array
+              items:
+                type: integer
+                format: int64
+          anyOf:
+            - required: [text]
+            - required: [title]
+            - type: object
+              required: [file_ids]
+              properties:
+                file_ids:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                  minItems: 1
+
+    updateOk:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [id, updated_at, description]
+          properties:
+            id:
+              type: integer
+              format: int64
+            updated_at:
+              type: integer
+              format: int64
+              description: The handler currently returns zero.
+            description:
+              type: string
+              enum: [updated]
+
+    readJson:
+      type: object
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          properties:
+            user:
+              type: integer
+              format: int64
+              description: A nonzero ID selects the public view for that user.
+            id:
+              type: integer
+              format: int64
+            name:
+              type: string
+            ids:
+              type: array
+              items:
+                type: integer
+                format: int64
+            thread:
+              type: integer
+              format: int64
+              description: Use 0 for the root. Omit for an unscoped read.
+            limit:
+              type: integer
+              format: int32
+              minimum: 0
+              default: 0
+            offset:
+              type: integer
+              format: int32
+              minimum: 0
+              default: 0
+            asc:
+              type: integer
+              format: int32
+              default: 0
+              description: Ignored. Messages are newest first. Thread pages start at the last sibling.
+
+    readOk:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [messages, is_last_page, description]
+          properties:
+            thread:
+              type: integer
+              format: int64
+            messages:
+              type: array
+              items:
+                $ref: '#/components/schemas/message'
+            is_last_page:
+              type: [boolean, 'null']
+              description: Null for single-message and batch reads.
+            is_first_page:
+              type: boolean
+            count:
+              type: integer
+              format: int32
+            total:
+              type: integer
+              format: int32
+            offset:
+              type: integer
+              format: int32
+            description:
+              type: string
+
+    readPathJson:
+      type: object
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          properties:
+            id:
+              type: integer
+              format: int64
+            name:
+              type: string
+
+    readPathOk:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [path, thread]
+          properties:
+            path:
+              type: array
+              items:
+                $ref: '#/components/schemas/message'
+            thread:
+              type: integer
+              format: int64
+              description: Immediate parent ID of the selected message, or 0 at the root.
+
+    readTreeJson:
+      type: object
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          properties:
+            root:
+              type: integer
+              format: int64
+              default: 0
+              description: Parent ID of the page to read. Zero selects the root.
+            name:
+              type: string
+              description: Select a parent thread by name. A nonempty name takes precedence over root.
+            limit:
+              type: integer
+              format: int32
+              minimum: 0
+              default: 0
+            offset:
+              type: integer
+              format: int32
+              minimum: 0
+              default: 0
+            highlight:
+              type: integer
+              format: int64
+              description: Highlight this note and its ancestors.
+            highlight_name:
+              type: string
+              description: Used when highlight is zero or absent.
+            leaves:
+              type: array
+              items:
+                $ref: '#/components/schemas/branchPage'
+
+    branchPage:
+      type: object
+      required: [id]
+      properties:
+        id:
           type: integer
-        created_at:
+          format: int64
+          description: ID of the branch to expand.
+        limit:
           type: integer
-        updated_at:
+          format: int32
+          minimum: 0
+          default: 0
+        offset:
           type: integer
+          format: int32
+          minimum: 0
+          default: 0
+
+    readTreeOk:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [list]
+          properties:
+            list:
+              $ref: '#/components/schemas/list'
 
     list:
       type: object
+      required: [messages, name, id, is_last_page, is_first_page, total, count, offset]
       properties:
-        description:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/message'
+        name:
           type: string
-          default: ""
+        id:
+          type: integer
+          format: int64
+          description: Parent ID of this page.
         is_last_page:
           type: boolean
         is_first_page:
           type: boolean
-          required: false
-        offset:
-          type: integer
-          required: false
-        count:
-          type: integer
-          required: false
         total:
           type: integer
-          required: false
-        messages:
-          type: array
-          items:
-            allOf:
-              - $ref: '#/components/schemas/message'
+          format: int32
+          description: Total siblings in this view.
+        count:
+          type: integer
+          format: int32
+          description: Number of notes returned on this page.
+        offset:
+          type: integer
+          format: int32
 
     message:
       type: object
+      required: [id, user_id, name, count, title, text, private, highlight, files, translations]
       properties:
         id:
           type: integer
+          format: int64
         user_id:
           type: integer
-        count:
-          type: integer
+          format: int64
         name:
           type: string
+        count:
+          type: integer
+          format: int32
+          description: Child count on a thread page or tree. Zero when no count was loaded.
         title:
           type: string
         text:
           type: string
+        private:
+          type: boolean
+        highlight:
+          type: boolean
+          description: True for the highlighted note and its ancestors in a tree.
         created_at:
           type: string
+          format: date-time
         updated_at:
+          type: string
+          format: date-time
+        files:
+          type: [array, 'null']
+          items:
+            $ref: '#/components/schemas/file'
+        translations:
+          type: [array, 'null']
+          items:
+            $ref: '#/components/schemas/translationPreview'
+        messages:
+          $ref: '#/components/schemas/list'
+          description: Child page returned for an expanded tree branch.
+        thread:
+          $ref: '#/components/schemas/identity'
+        parent_thread:
+          $ref: '#/components/schemas/identity'
+        parent_message:
+          $ref: '#/components/schemas/identity'
+
+    identity:
+      type: object
+      required: [id, title, private, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
           type: string
         private:
           type: boolean
-        messages:
-          type: array
-          required: false
-          items:
-            schema:
-              $ref: '#/components/schemas/list'
-        files:
-          type: array
-          items:
-            schema:
-              $ref: '#/components/schemas/file'
-        translations:
-          type: array
-          items:
-            schema:
-              $ref: '#/components/schemas/translationPreview'
+        name:
+          type: string
+
+    file:
+      type: object
+      required: [id, user_id, name, created_at, updated_at, error, size, mime, private, description]
+      properties:
+        id:
+          type: integer
+          format: int64
+        user_id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        error:
+          type: string
+        size:
+          type: integer
+          format: int64
+          description: Size in bytes.
+        mime:
+          type: string
+        private:
+          type: boolean
+        description:
+          type: string
+
+    translationPreview:
+      type: object
+      required: [message, lang, title, created_at, updated_at]
+      properties:
+        message:
+          type: integer
+          format: int64
+        lang:
+          type: string
+        title:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    serverError:
+      type: object
+      required: [status, error]
+      properties:
+        status:
+          type: string
+          enum: [error]
+        error:
+          type: object
+          required: [code, explain, human]
+          properties:
+            code:
+              type: integer
+              format: int32
+            explain:
+              type: string
+            human:
+              type: string
+              description: Localized message when available, otherwise an empty string.

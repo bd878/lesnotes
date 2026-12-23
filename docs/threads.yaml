@@ -1,772 +1,1030 @@
-openapi: "3.0.0"
+openapi: 3.1.0
 info:
   title: API Specification for threads service
   description: |
-    This API allows publishing, making private
-    threads, resolving paths with related messages
+    Read, arrange and publish threads. The v1 operations use the token cookie.
+    The v2 operations take a JSON body containing token and req. If the session
+    is missing or invalid, the service uses the public account. A parent of zero
+    denotes the root. Thread visibility and message visibility are independent.
+
+    The handlers write JSON without setting Content-Type. Clients may receive
+    JSON responses with a text/plain media type.
   version: 1.0.0
 paths:
-# READ
   /threads/v2/read:
     post:
-      summary: Get thread or threads
+      summary: Read one thread by ID or name
       description: |
-        Read a private thread or threads by id or public thread by name
+        Supply a nonzero id or a nonempty name. Signed-in users can only specify
+        their own user_id. Public callers can read public threads.
       operationId: readThreadJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/readThreadJson'
+            example:
+              token: session-token
+              req:
+                id: 42
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/readOK'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/readOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# END READ
-
-# LIST
   /threads/v2/list:
     post:
-      summary: List threads
+      summary: List the children of a thread
       description: |
-        List and paginate threads in a given thread
+        Supply user_id to select the owner and a positive limit to return results.
+        The list starts at the last sibling and follows prev_id. Deleted threads are
+        excluded.
       operationId: listThreadsJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/listThreadsJson'
+            example:
+              token: session-token
+              req:
+                user_id: 12
+                parent: 42
+                limit: 20
+                offset: 0
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/listOK'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/listOK'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# END LIST
-
-# RESOLVE
   /threads/v2/resolve:
     post:
-      summary: Resolve thread path by given id
+      summary: Resolve the path from a thread to its ancestors
       description: |
-        It searches this thread id and returns array
-        of ids, that is a path
+        The path starts at id and stops at the root or the first missing or
+        inaccessible ancestor.
       operationId: resolveThreadJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/resolveThreadJson'
+            example:
+              token: session-token
+              req:
+                id: 42
+                user_id: 12
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/resolveOK'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/resolveOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# END RESOLVE
-
-# REORDER
   /threads/v2/reorder:
     post:
-      summary: Reorder thread to other parent or between children
+      summary: Move a thread next to a sibling
       description: |
-        Reorders thread between parents or between
-        its siblings in a list
+        Set exactly one of next and prev to a nonzero sibling ID. Set parent to -1
+        to use that sibling’s parent.
       operationId: reorderThreadJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
-              - $ref: '#/components/schemas/reorderThreadJson'
+              $ref: '#/components/schemas/reorderThreadJson'
+            example:
+              token: session-token
+              req:
+                id: 43
+                parent: -1
+                prev: 42
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/reorderOK'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/reorderOK'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /threads/v1/reorder:
-    parameters:
-      - $ref: "#/components/parameters/token"
     post:
-      summary: Reorder thread to other parent or between children
+      summary: Move a thread using form fields
       description: |
-        Reorder thread via form api
+        Set exactly one of next and prev to a nonzero sibling ID. Set parent to -1
+        to use that sibling’s parent.
       operationId: reorderThread
+      security:
+        - cookieAuth: []
       requestBody:
+        required: true
         content:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/reorderThreadForm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/reorderThreadForm'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/reorderOK'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/reorderOK'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# END REORDER
-
-# CREATE
   /threads/v2/create:
     post:
-      summary: Create thread
-      description: |
-        Create thread and append it in a list of threads
+      summary: Append a thread under a parent
+      description: The caller supplies the new thread ID. The session determines the owner.
       operationId: createThreadJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
-              - $ref: '#/components/schemas/createThreadJson'
+              $ref: '#/components/schemas/createThreadJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/createOK'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/createOK'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# END CREATE
-
-# UPDATE
   /threads/v1/update:
-    parameters:
-      - $ref: '#/components/parameters/token'
     put:
-      summary: Update a thread
+      summary: Update thread details using form fields
       description: |
-        Update a thread text, title, name or file
+        Omitted name, description and title fields are passed to the controller as
+        empty strings.
       operationId: updateThread
+      security:
+        - cookieAuth: []
       requestBody:
+        required: true
         content:
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/updateForm'
+              $ref: '#/components/schemas/updateThreadForm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/updateThreadForm'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/updateOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/updateOK'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /threads/v2/update:
-    post:
-      summary: Update thread
+    put:
+      summary: Update thread details using JSON
       description: |
-        Update thread name and description
+        The session identifies the owner. Supply name, description and title
+        together. The database writes all three fields on every update.
+      operationId: updateThreadJsonPut
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/updateThreadJson'
+      responses:
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/updateOK'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      summary: Update thread details using JSON
+      description: |
+        The session identifies the owner. Supply name, description and title
+        together. The database writes all three fields on every update.
       operationId: updateThreadJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
-              - $ref: '#/components/schemas/updateThreadJson'
+              $ref: '#/components/schemas/updateThreadJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/updateOK'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/updateOK'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# END UPDATE
-
-# DELETE
   /threads/v2/delete:
     post:
-      summary: Delete thread
-      description: |
-        Delete thread from parent thread and move all its children
-        on top list of parent thread
+      summary: Delete a thread and promote its children
+      description: The children move to the deleted thread’s parent and keep their relative order.
       operationId: deleteThreadJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
-              - $ref: '#/components/schemas/deleteThreadJson'
+              $ref: '#/components/schemas/deleteThreadJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                - $ref: '#/components/schemas/deleteOK'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                - $ref: '#/components/schemas/serverError'
+                oneOf:
+                  - $ref: '#/components/schemas/deleteOK'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# END DELETE
-
-# PUBLISH
   /threads/v1/publish:
-    parameters:
-      - $ref: "#/components/parameters/thread"
-      - $ref: "#/components/parameters/token"
     put:
-      summary: Make thread public
-      description: |
-        Makes given thread public and all it's messages that exist.
-        It does not enforce public visibility to all new messages.
-        To make message public, one must make it public explicitly
+      summary: Make a thread public
       operationId: publishThread
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              nullable: true
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/thread'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/publishOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /threads/v2/publish:
     put:
-      summary: Make thread public
-      description: |
-        Update private field of a thread to make it public
-        TODO: update thread messages recursively
+      summary: Make a thread public
+      description: A valid session is required.
       operationId: publishThreadJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/publishJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/publishOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
-# END PUBLISH
+                oneOf:
+                  - $ref: '#/components/schemas/publishOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
-# PRIVATE
   /threads/v1/private:
-    parameters:
-      - $ref: "#/components/parameters/thread"
-      - $ref: "#/components/parameters/token"
     put:
-      summary: Make thread private
-      description: |
-        Makes given thread private and all it's messages that exist.
-        To make message public in a private thread, one must make it public explicitly
+      summary: Make a thread private
       operationId: privateThread
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              nullable: true
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/thread'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/privateOk'
-        "4XX":
-          description: error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /threads/v2/private:
     put:
-      summary: Make thread private public API
-      description: |
-        Update private field of a thread to make it private
+      summary: Make a thread private
+      description: A valid session is required.
       operationId: privateThreadJson
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/privateJson'
       responses:
-        "200":
-          description: OK
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/privateOk'
-        "4XX":
-          description: error
+                oneOf:
+                  - $ref: '#/components/schemas/privateOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      summary: Make a thread private
+      description: A valid session is required.
+      operationId: privateThreadJsonPost
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/privateJson'
+      responses:
+        '200':
+          description: Success or an error if the session and public account are both unavailable.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/serverError'
-# END PRIVATE
+                oneOf:
+                  - $ref: '#/components/schemas/privateOk'
+                  - $ref: '#/components/schemas/serverError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /liveness:
+    get:
+      summary: Check that the service is running
+      operationId: threadsLiveness
+      responses:
+        '200':
+          description: The service is running.
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: |
+                  ok
+        '500':
+          description: The service could not write the health response.
+
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
   parameters:
-    token:
-      name: Cookie
-      in: header
-      schema:
-        type: string
-        example: token=AAAAAA
+
     thread:
       name: id
       in: query
-      required: false
+      required: true
+      description: Thread ID.
       schema:
         type: integer
-        example: 1
-
+        format: int64
+        not:
+          const: 0
+  responses:
+    BadRequest:
+      description: Invalid parameters, request body or user context.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
+    NotFound:
+      description: The requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
+    InternalError:
+      description: The service could not complete the request. The body may be empty if encoding failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
   schemas:
-# ERROR
-    serverError:
-      type: object
-      status:
-        type: string
-        default: "error"
-      error:
-        type: object
-        properties:
-          code:
-            type: integer
-          explain:
-            type: string
-# END ERROR
-
-# READ
     readThreadJson:
       type: object
-      token:
-        type: string
-        example: "AAAAAA"
-        default: ""
-        required: false
-      request:
-        type: object
-        properties:
-          id:
-            type: integer
-            required: false
-          user:
-            type: integer
-            requried: false
-          name:
-            type: string
-            required: false
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          properties:
+            id:
+              type: integer
+              format: int64
+            name:
+              type: string
+            user_id:
+              type: integer
+              format: int64
+          oneOf:
+            - type: object
+              required: [id]
+              properties:
+                id:
+                  type: integer
+                  format: int64
+                  not:
+                    const: 0
+            - type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
 
     readOk:
       type: object
-      status:
-        type: string
-      response:
-        type: object
-        properties:
-          description:
-            type: string
-            default: ""
-          thread:
-            $ref: '#/components/schemas/thread'
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [thread, description]
+          properties:
+            thread:
+              $ref: '#/components/schemas/thread'
+            description:
+              type: string
+              enum: [ok]
 
-# END READ
-
-# LIST
     listThreadsJson:
       type: object
-      token:
-        type: string
-        example: "AAAAAA"
-      request:
-        type: object
-        properties:
-          parent:
-            type: integer
-            required: true
-          user_id:
-            type: integer
-            required: false
-          limit:
-            type: integer
-            required: false
-          offset:
-            type: integer
-            required: false
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          required: [user_id]
+          properties:
+            user_id:
+              type: integer
+              format: int64
+              description: Owner of the sibling list. The handler uses this ID directly.
+            parent:
+              type: integer
+              format: int64
+              default: 0
+            limit:
+              type: integer
+              format: int32
+              minimum: 0
+              default: 0
+            offset:
+              type: integer
+              format: int32
+              minimum: 0
+              default: 0
+            asc:
+              type: boolean
+              description: Ignored. The list always starts at the last sibling.
 
     listOK:
       type: object
-      status:
-        type: string
-      response:
-        type: object
-        properties:
-          ids:
-            type: array
-            items:
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [count, is_last_page, list]
+          properties:
+            count:
               type: integer
-          count:
-            type: integer
-          isLastPage:
-            type: boolean
+              format: int32
+            is_last_page:
+              type: boolean
+            list:
+              type: array
+              items:
+                $ref: '#/components/schemas/thread'
 
-# END LIST
-
-# RESOLVE
     resolveThreadJson:
       type: object
-      token:
-        type: string
-        example: "AAAAAA"
-      request:
-        type: object
-        properties:
-          id:
-            type: integer
-            required: true
-          user_id: # Thread may be public
-            type: integer
-            required: true
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          required: [id, user_id]
+          properties:
+            id:
+              type: integer
+              format: int64
+            user_id:
+              type: integer
+              format: int64
+              description: The handler uses this ID directly to determine which ancestors are visible.
 
     resolveOk:
       type: object
-      status:
-        type: string
-      response:
-        type: object
-        properties:
-          path:
-            type: array
-            items:
-              type: integer
-# END RESOLVE
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [path]
+          properties:
+            path:
+              type: array
+              items:
+                $ref: '#/components/schemas/pathStep'
 
-# REORDER
+    pathStep:
+      type: object
+      required: [id, title, name, private]
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+          description: Currently returned as an empty string.
+        name:
+          type: string
+        private:
+          type: boolean
+
     reorderThreadJson:
       type: object
-      token:
-        type: string
-        example: "AAAAAA"
-      request:
-        type: object
-        properties:
-          id:
-            type: integer
-            required: true
-          parent:
-            type: integer
-            required: true
-          next:
-            type: integer
-            requried: false
-          prev:
-            type: integer
-            required: false
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+              format: int64
+              not:
+                const: 0
+            parent:
+              type: integer
+              format: int64
+              default: 0
+              description: Destination parent ID. Use -1 to infer it from the neighbour.
+            next:
+              type: integer
+              format: int64
+              description: Sibling that will follow this thread in the linked list.
+            prev:
+              type: integer
+              format: int64
+              description: Sibling that will precede this thread in the linked list.
+          oneOf:
+            - type: object
+              required: [next]
+              properties:
+                next:
+                  type: integer
+                  format: int64
+                  not:
+                    const: 0
+            - type: object
+              required: [prev]
+              properties:
+                prev:
+                  type: integer
+                  format: int64
+                  not:
+                    const: 0
 
     reorderThreadForm:
       type: object
+      required: [id]
       properties:
         id:
           type: integer
-          default: 0
+          format: int64
+          not:
+            const: 0
         parent:
           type: integer
-          default: 0
+          format: int64
+          default: -1
+          description: Destination parent ID. Use -1 to infer it from the neighbour.
         next:
           type: integer
-          default: 0
+          format: int64
+          description: Sibling that will follow this thread in the linked list.
         prev:
           type: integer
-          default: 0
+          format: int64
+          description: Sibling that will precede this thread in the linked list.
+      oneOf:
+        - type: object
+          required: [next]
+          properties:
+            next:
+              type: integer
+              format: int64
+              not:
+                const: 0
+        - type: object
+          required: [prev]
+          properties:
+            prev:
+              type: integer
+              format: int64
+              not:
+                const: 0
 
     reorderOK:
       type: object
-      status:
-        type: string
-      response:
-        type: object
-        properties:
-          description:
-            type: string
-          id:
-            type: integer
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [id, description]
+          properties:
+            id:
+              type: integer
+              format: int64
+            description:
+              type: string
+              enum: [reordered]
 
-# END REORDER
-
-# CREATE
     createThreadJson:
       type: object
-      token:
-        type: string
-        example: "AAAAAA"
-      request:
-        type: object
-        properties:
-          id:
-            type: integer
-            required: true
-          parent:
-            type: integer
-            required: true
-          next:
-            type: integer
-            requried: false
-          prev:
-            type: integer
-            required: false
-          name:
-            type: string
-            required: false
-          private:
-            type: string
-            required: false
-          description:
-            type: string
-            required: false
-          title:
-            type: string
-            required: false
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+              format: int64
+              not:
+                const: 0
+            parent:
+              type: integer
+              format: int64
+              default: 0
+            name:
+              type: string
+              description: Unique thread name.
+            description:
+              type: string
+            title:
+              type: string
+            private:
+              type: boolean
+              default: false
 
     createOK:
       type: object
-      status:
-        type: string
-      response:
-        type: object
-        properties:
-          description:
-            type: string
-          id:
-            type: integer
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [id, description]
+          properties:
+            id:
+              type: integer
+              format: int64
+            description:
+              type: string
+              enum: [created]
 
-# END CREATE
-
-# UPDATE
-  updateForm:
-    type: object
-    properties:
-      id:
-        type: integer
-        required: true
-      name:
-        type: string
-        required: false
-      title:
-        type: string
-        required: false
-      description:
-        type: string
-        example: "test thread desc"
-
-  updateThreadJson:
-    type: object
-    token:
-      type: string
-      example: "AAAAAA"
-    request:
+    updateThreadForm:
       type: object
+      required: [id]
       properties:
         id:
           type: integer
-          required: true
-        name:
-          type: string
-          required: false
+          format: int64
+          not:
+            const: 0
         description:
           type: string
-          required: false
         title:
           type: string
-          required: false
-
-  updateOK:
-    type: object
-    status:
-      type: string
-    response:
-      type: object
-      properties:
-        description:
+        name:
           type: string
-        id:
-          type: integer
 
-# END UPDATE
+    updateThreadJson:
+      type: object
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          required: [id, name, description, title]
+          properties:
+            id:
+              type: integer
+              format: int64
+              not:
+                const: 0
+            user_id:
+              type: integer
+              format: int64
+              description: Ignored. The session identifies the owner.
+            name:
+              type: string
+            description:
+              type: string
+            title:
+              type: string
 
-# DELETE
+    updateOK:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        response:
+          type: object
+          required: [id, description]
+          properties:
+            id:
+              type: integer
+              format: int64
+            description:
+              type: string
+              enum: [updated]
+
     deleteThreadJson:
       type: object
-      token:
-        type: string
-        example: "AAAAAA"
-      request:
-        type: object
-        properties:
-          id:
-            type: integer
-            required: true
+      required: [req]
+      properties:
+        token:
+          type: string
+          description: Session token. A missing or invalid token selects the public user.
+        req:
+          type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+              format: int64
+              not:
+                const: 0
+            parent:
+              type: integer
+              format: int64
+              description: Ignored. The stored thread determines the parent.
 
     deleteOK:
       type: object
-      status:
-        type: string
-      response:
-        type: object
-        properties:
-          description:
-            type: string
-          id:
-            type: integer
-# END DELETE 
-
-# PUBLISH
-    publishJson:
-      type: object
+      required: [status, response]
       properties:
-        token:
+        status:
           type: string
-          default: ""
-          required: true
-        req:
+          enum: [ok]
+        response:
           type: object
+          required: [id, description]
           properties:
             id:
               type: integer
-              required: true
+              format: int64
+            description:
+              type: string
+              enum: [deleted]
+
+    publishJson:
+      type: object
+      required: [token, req]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          description: Session token returned by login or signup.
+        req:
+          type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+              format: int64
+              not:
+                const: 0
 
     publishOk:
       type: object
+      required: [status, response]
       properties:
         status:
-          type: string 
-          default: "ok"
+          type: string
+          enum: [ok]
         response:
           type: object
+          required: [id, description]
           properties:
-            description:
-              type: string 
-              default: ""
             id:
               type: integer
-# END PUBLISH
+              format: int64
+            description:
+              type: string
+              enum: [public]
 
-# PRIVATE
     privateJson:
       type: object
+      required: [token, req]
       properties:
         token:
           type: string
-          default: ""
-          required: true
+          minLength: 1
+          description: Session token returned by login or signup.
         req:
           type: object
+          required: [id]
           properties:
             id:
               type: integer
-              required: true
+              format: int64
+              not:
+                const: 0
 
     privateOk:
       type: object
+      required: [status, response]
       properties:
         status:
-          type: string 
-          default: "ok"
+          type: string
+          enum: [ok]
         response:
           type: object
+          required: [id, description]
           properties:
-            description:
-              type: string 
-              default: ""
             id:
               type: integer
-# END PRIVATE
+              format: int64
+            description:
+              type: string
+              enum: [private]
 
     thread:
       type: object
+      required:
+        - id
+        - user_id
+        - parent_id
+        - next_id
+        - prev_id
+        - name
+        - count
+        - private
+        - description
+        - created_at
+        - updated_at
+        - title
+        - private_message
       properties:
-          id:
-            type: integer
-          parent:
-            type: integer
-          prev:
-            type: integer
-          next:
-            type: integer
-          name:
-            type: string
-          private:
-            type: boolean
-          description:
-            type: string
-          title:
-            type: string
+        id:
+          type: integer
+          format: int64
+        user_id:
+          type: integer
+          format: int64
+        parent_id:
+          type: integer
+          format: int64
+        next_id:
+          type: integer
+          format: int64
+        prev_id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        count:
+          type: integer
+          format: int32
+          description: Number of active direct children.
+        private:
+          type: boolean
+          description: Visibility of the thread.
+        description:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        title:
+          type: string
+        private_message:
+          type: boolean
+          description: Visibility of the associated message.
+
+    serverError:
+      type: object
+      required: [status, error]
+      properties:
+        status:
+          type: string
+          enum: [error]
+        error:
+          type: object
+          required: [code, explain, human]
+          properties:
+            code:
+              type: integer
+              format: int32
+            explain:
+              type: string
+            human:
+              type: string
+              description: Localized message when available, otherwise an empty string.
