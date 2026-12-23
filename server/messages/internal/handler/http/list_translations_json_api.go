@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	middleware "github.com/bd878/gallery/server/internal/middleware/http"
+	"github.com/bd878/gallery/server/internal/response"
 	"github.com/bd878/gallery/server/messages/pkg/model"
 	server "github.com/bd878/gallery/server/pkg/model"
 	users "github.com/bd878/gallery/server/users/pkg/model"
@@ -13,13 +14,9 @@ import (
 func (h *Handler) ListTranslationsJsonAPI(w http.ResponseWriter, req *http.Request) (err error) {
 	user, ok := req.Context().Value(middleware.UserContextKey{}).(*users.User)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoUser,
-				Explain: "user required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoUser,
+			Explain: "user required",
 		})
 
 		return
@@ -27,13 +24,9 @@ func (h *Handler) ListTranslationsJsonAPI(w http.ResponseWriter, req *http.Reque
 
 	data, ok := req.Context().Value(middleware.RequestContextKey{}).(json.RawMessage)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoBody,
-				Explain: "request required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoBody,
+			Explain: "request required",
 		})
 
 		return
@@ -41,39 +34,27 @@ func (h *Handler) ListTranslationsJsonAPI(w http.ResponseWriter, req *http.Reque
 
 	var request model.ListTranslationsRequest
 	if err = json.Unmarshal(data, &request); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeWrongFormat,
-				Explain: "failed to parse request",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "failed to parse request",
 		})
 
 		return
 	}
 
 	if request.MessageID == 0 {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    model.CodeNoMessageID,
-				Explain: "message field is empty",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    model.CodeNoMessageID,
+			Explain: "message field is empty",
 		})
 
 		return
 	}
 
 	if request.MessageID != 0 && request.Name != "" {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeWrongQuery,
-				Explain: "both message and name params are given",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongQuery,
+			Explain: "both message and name params are given",
 		})
 
 		return
@@ -81,29 +62,15 @@ func (h *Handler) ListTranslationsJsonAPI(w http.ResponseWriter, req *http.Reque
 
 	translations, err := h.translationsController.ListTranslations(req.Context(), user.ID, request.MessageID, request.Name)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    model.CodeReadFailed,
-				Explain: "failed to list translations",
-			},
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    model.CodeReadFailed,
+			Explain: "failed to list translations",
 		})
 
 		return
 	}
 
-	response, err := json.Marshal(model.ListTranslationsResponse{
+	return response.WriteOK(w, model.ListTranslationsResponse{
 		Translations: translations,
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:   "ok",
-		Response: json.RawMessage(response),
-	})
-	return
 }

@@ -4,11 +4,11 @@ info:
   description: |
     Create and retrieve invoices and manage payments.
     The v1 lookups use the token cookie. The v2 operations take a JSON body with
-    a session token and a req object. The service uses the public account when
-    it cannot resolve a session.
+    a session token and a req object. A missing or invalid session selects the
+    public account.
 
-    The handlers write JSON without setting Content-Type. Clients may receive
-    JSON responses with a text/plain media type.
+    Successful JSON responses contain status and response. JSON errors use
+    HTTP 4xx or 5xx and include code, explain and human in the error object.
   version: 1.0.0
 paths:
   /billing/v2/invoices:
@@ -36,13 +36,11 @@ paths:
                         currency: xtr
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/createInvoiceOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/createInvoiceOK'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -94,13 +92,11 @@ paths:
                 currency: xtr
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/startPaymentOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/startPaymentOK'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -145,13 +141,11 @@ paths:
               $ref: '#/components/schemas/cancelPaymentJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/cancelPaymentOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/cancelPaymentOK'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -169,13 +163,11 @@ paths:
               $ref: '#/components/schemas/proceedPaymentJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/proceedPaymentOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/proceedPaymentOK'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -193,13 +185,11 @@ paths:
               $ref: '#/components/schemas/refundPaymentJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/refundPaymentOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/refundPaymentOK'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -235,7 +225,7 @@ components:
           schema:
             $ref: '#/components/schemas/serverError'
     InternalError:
-      description: The service could not complete the request. The body may be empty if encoding failed.
+      description: The service could not complete the request.
       content:
         application/json:
           schema:

@@ -2,6 +2,11 @@ package grpc
 
 import (
 	"context"
+	"database/sql"
+	"errors"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/bd878/gallery/server/api"
 	"github.com/bd878/gallery/server/api/sessions"
@@ -41,6 +46,10 @@ func (h *Handler) List(ctx context.Context, req *sessions.ListUserSessionsReques
 
 func (h *Handler) Get(ctx context.Context, req *sessions.GetSessionRequest) (resp *sessions.Session, err error) {
 	resp, err = h.controller.GetSession(ctx, req.Token)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, status.Error(codes.NotFound, "session not found")
+	}
+
 	if err != nil {
 		return nil, err
 	}

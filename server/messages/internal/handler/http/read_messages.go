@@ -10,6 +10,7 @@ import (
 	"log/slog"
 
 	middleware "github.com/bd878/gallery/server/internal/middleware/http"
+	"github.com/bd878/gallery/server/internal/response"
 	messages "github.com/bd878/gallery/server/messages/pkg/model"
 	server "github.com/bd878/gallery/server/pkg/model"
 	users "github.com/bd878/gallery/server/users/pkg/model"
@@ -25,13 +26,9 @@ func (h *Handler) ReadMessages(w http.ResponseWriter, req *http.Request) (err er
 
 	user, ok := req.Context().Value(middleware.UserContextKey{}).(*users.User)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoUser,
-				Explain: "user required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoUser,
+			Explain: "user required",
 		})
 
 		return
@@ -42,13 +39,9 @@ func (h *Handler) ReadMessages(w http.ResponseWriter, req *http.Request) (err er
 	if values.Has("limit") {
 		limit, err = strconv.Atoi(values.Get("limit"))
 		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(server.ServerResponse{
-				Status: "error",
-				Error: &server.ErrorCode{
-					Code:    server.CodeWrongQuery,
-					Explain: fmt.Sprintf("wrong \"%s\" query param", "limit"),
-				},
+			response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+				Code:    server.CodeWrongQuery,
+				Explain: fmt.Sprintf("wrong \"%s\" query param", "limit"),
 			})
 
 			return
@@ -57,13 +50,9 @@ func (h *Handler) ReadMessages(w http.ResponseWriter, req *http.Request) (err er
 		if values.Has("offset") {
 			offset, err = strconv.Atoi(values.Get("offset"))
 			if err != nil {
-				w.WriteHeader(http.StatusBadRequest)
-				json.NewEncoder(w).Encode(server.ServerResponse{
-					Status: "error",
-					Error: &server.ErrorCode{
-						Code:    server.CodeWrongQuery,
-						Explain: fmt.Sprintf("wrong \"%s\" query param", "offset"),
-					},
+				response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+					Code:    server.CodeWrongQuery,
+					Explain: fmt.Sprintf("wrong \"%s\" query param", "offset"),
 				})
 
 				return
@@ -74,13 +63,9 @@ func (h *Handler) ReadMessages(w http.ResponseWriter, req *http.Request) (err er
 	if values.Has("id") {
 		id, err := strconv.Atoi(values.Get("id"))
 		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(server.ServerResponse{
-				Status: "error",
-				Error: &server.ErrorCode{
-					Code:    server.CodeNoID,
-					Explain: "invalid message id",
-				},
+			response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+				Code:    server.CodeNoID,
+				Explain: "invalid message id",
 			})
 
 			return err
@@ -94,13 +79,9 @@ func (h *Handler) ReadMessages(w http.ResponseWriter, req *http.Request) (err er
 	if values.Get("thread") != "" {
 		id, err := strconv.Atoi(values.Get("thread"))
 		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(server.ServerResponse{
-				Status: "error",
-				Error: &server.ErrorCode{
-					Code:    server.CodeNoID,
-					Explain: "invalid thread",
-				},
+			response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+				Code:    server.CodeNoID,
+				Explain: "invalid thread",
 			})
 
 			return err
@@ -114,13 +95,9 @@ func (h *Handler) ReadMessages(w http.ResponseWriter, req *http.Request) (err er
 	if values.Has("asc") {
 		order, err = strconv.Atoi(values.Get("asc"))
 		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(server.ServerResponse{
-				Status: "error",
-				Error: &server.ErrorCode{
-					Code:    server.CodeWrongQuery,
-					Explain: fmt.Sprintf("wrong \"%s\" query param", "asc"),
-				},
+			response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+				Code:    server.CodeWrongQuery,
+				Explain: fmt.Sprintf("wrong \"%s\" query param", "asc"),
 			})
 
 			return
@@ -129,12 +106,9 @@ func (h *Handler) ReadMessages(w http.ResponseWriter, req *http.Request) (err er
 
 	if values.Get("ids") != "" {
 		if err := json.Unmarshal([]byte(values.Get("ids")), &ids); err != nil {
-			json.NewEncoder(w).Encode(server.ServerResponse{
-				Status: "error",
-				Error: &server.ErrorCode{
-					Code:    server.CodeWrongQuery,
-					Explain: "wrong \"ids\" query field format",
-				},
+			response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+				Code:    server.CodeWrongQuery,
+				Explain: "wrong \"ids\" query field format",
 			})
 
 			return err
@@ -145,13 +119,9 @@ func (h *Handler) ReadMessages(w http.ResponseWriter, req *http.Request) (err er
 	if values.Get("user") != "" {
 		id, err := strconv.Atoi(values.Get("user"))
 		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(server.ServerResponse{
-				Status: "error",
-				Error: &server.ErrorCode{
-					Code:    server.CodeNoID,
-					Explain: "invalid user",
-				},
+			response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+				Code:    server.CodeNoID,
+				Explain: "invalid user",
 			})
 
 			return err
@@ -176,32 +146,17 @@ func (h *Handler) readBatchMessages(ctx context.Context, w http.ResponseWriter, 
 
 	list, err := h.controller.ReadBatchMessages(ctx, userID, ids)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeReadFailed,
-				Explain: "failed to read batch messages",
-			},
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    server.CodeReadFailed,
+			Explain: "failed to read batch messages",
 		})
 
 		return err
 	}
 
-	response, err := json.Marshal(messages.ReadResponse{
+	return response.WriteOK(w, messages.ReadResponse{
 		Messages: list,
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:   "ok",
-		Response: json.RawMessage(response),
-	})
-
-	return
 }
 
 func (h *Handler) readMessageOrMessages(ctx context.Context, w http.ResponseWriter, userID int64,
@@ -210,13 +165,9 @@ func (h *Handler) readMessageOrMessages(ctx context.Context, w http.ResponseWrit
 	var ascending bool
 
 	if userID == users.PublicUserID && messageID == 0 && name == "" && threadID == 0 {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    messages.CodeMessagePublic,
-				Explain: "can not list public messages",
-			},
+		response.WriteError(w, http.StatusForbidden, server.ErrorCode{
+			Code:    messages.CodeMessagePublic,
+			Explain: "can not list public messages",
 		})
 
 		return
@@ -232,52 +183,36 @@ func (h *Handler) readMessageOrMessages(ctx context.Context, w http.ResponseWrit
 	}
 
 	if messageID != 0 && threadID != -1 && limit == 0 {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeWrongQuery,
-				Explain: "both id and thread params are given,but limit is not set",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongQuery,
+			Explain: "both id and thread params are given,but limit is not set",
 		})
 
 		return
 	}
 
 	if name != "" && threadID != -1 {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeWrongQuery,
-				Explain: "both name and thread params are given",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongQuery,
+			Explain: "both name and thread params are given",
 		})
 
 		return
 	}
 
 	if messageID != 0 && name != "" {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeWrongQuery,
-				Explain: "both id and name params are given",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongQuery,
+			Explain: "both id and name params are given",
 		})
 
 		return
 	}
 
 	if (name != "") && (limit > 0 || offset > 0) {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeWrongQuery,
-				Explain: "both id/name and limit/offset params given",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongQuery,
+			Explain: "both id/name and limit/offset params given",
 		})
 
 		return
@@ -303,26 +238,18 @@ func (h *Handler) readMessage(ctx context.Context, w http.ResponseWriter, userID
 
 	message, err := h.controller.ReadMessage(ctx, messageID, name, []int64{userID, users.PublicUserID}, publicOnly)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    messages.CodeReadFailed,
-				Explain: "failed to read a message",
-			},
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    messages.CodeReadFailed,
+			Explain: "failed to read a message",
 		})
 
 		return err
 	}
 
 	if message.Private && publicOnly {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    messages.CodeReadFailed,
-				Explain: "cannot read private message",
-			},
+		response.WriteError(w, http.StatusForbidden, server.ErrorCode{
+			Code:    messages.CodeReadFailed,
+			Explain: "cannot read private message",
 		})
 
 		return
@@ -332,20 +259,9 @@ func (h *Handler) readMessage(ctx context.Context, w http.ResponseWriter, userID
 		message.UserID = 0
 	}
 
-	response, err := json.Marshal(messages.ReadResponse{
+	return response.WriteOK(w, messages.ReadResponse{
 		Messages: []*messages.Message{message},
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:   "ok",
-		Response: json.RawMessage(response),
-	})
-
-	return
 }
 
 func filterPublicMessages(list []*messages.Message) (filtered []*messages.Message) {
@@ -365,13 +281,9 @@ func (h *Handler) readThreadMessages(ctx context.Context, w http.ResponseWriter,
 
 	list, err := h.controller.ReadThreadMessages(ctx, userID, threadID, "", limit, offset, ascending, nil)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeReadFailed,
-				Explain: "failed to read thread messages",
-			},
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    server.CodeReadFailed,
+			Explain: "failed to read thread messages",
 		})
 
 		return err
@@ -382,7 +294,7 @@ func (h *Handler) readThreadMessages(ctx context.Context, w http.ResponseWriter,
 		list.Messages = filterPublicMessages(list.Messages)
 	}
 
-	response, err := json.Marshal(messages.ReadResponse{
+	return response.WriteOK(w, messages.ReadResponse{
 		ThreadID:    &threadID,
 		Messages:    list.Messages,
 		IsLastPage:  &list.IsLastPage,
@@ -391,17 +303,6 @@ func (h *Handler) readThreadMessages(ctx context.Context, w http.ResponseWriter,
 		Offset:      &list.Offset,
 		Total:       &list.Total,
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:   "ok",
-		Response: json.RawMessage(response),
-	})
-
-	return
 }
 
 func (h *Handler) readMessages(ctx context.Context, w http.ResponseWriter, userID int64, limit, offset int32, ascending, publicOnly bool) (err error) {
@@ -409,13 +310,9 @@ func (h *Handler) readMessages(ctx context.Context, w http.ResponseWriter, userI
 
 	list, err := h.controller.ReadMessages(ctx, userID, limit, offset, ascending)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeWrongFormat,
-				Explain: "failed to read all messages",
-			},
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "failed to read all messages",
 		})
 
 		return err
@@ -425,7 +322,7 @@ func (h *Handler) readMessages(ctx context.Context, w http.ResponseWriter, userI
 		list.Messages = filterPublicMessages(list.Messages)
 	}
 
-	response, err := json.Marshal(messages.ReadResponse{
+	return response.WriteOK(w, messages.ReadResponse{
 		Messages:    list.Messages,
 		IsLastPage:  &list.IsLastPage,
 		IsFirstPage: &list.IsFirstPage,
@@ -433,15 +330,4 @@ func (h *Handler) readMessages(ctx context.Context, w http.ResponseWriter, userI
 		Offset:      &list.Offset,
 		Total:       &list.Total,
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:   "ok",
-		Response: json.RawMessage(response),
-	})
-
-	return
 }

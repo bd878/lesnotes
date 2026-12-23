@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	middleware "github.com/bd878/gallery/server/internal/middleware/http"
+	"github.com/bd878/gallery/server/internal/response"
 	"github.com/bd878/gallery/server/messages/pkg/model"
 	server "github.com/bd878/gallery/server/pkg/model"
 	users "github.com/bd878/gallery/server/users/pkg/model"
@@ -13,13 +14,9 @@ import (
 func (h *Handler) ListCommentsJsonAPI(w http.ResponseWriter, req *http.Request) (err error) {
 	user, ok := req.Context().Value(middleware.UserContextKey{}).(*users.User)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoUser,
-				Explain: "user required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoUser,
+			Explain: "user required",
 		})
 
 		return
@@ -27,13 +24,9 @@ func (h *Handler) ListCommentsJsonAPI(w http.ResponseWriter, req *http.Request) 
 
 	data, ok := req.Context().Value(middleware.RequestContextKey{}).(json.RawMessage)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoBody,
-				Explain: "request required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoBody,
+			Explain: "request required",
 		})
 
 		return
@@ -41,13 +34,9 @@ func (h *Handler) ListCommentsJsonAPI(w http.ResponseWriter, req *http.Request) 
 
 	var request model.ListCommentsRequest
 	if err = json.Unmarshal(data, &request); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeWrongFormat,
-				Explain: "failed to parse request",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "failed to parse request",
 		})
 
 		return
@@ -56,19 +45,15 @@ func (h *Handler) ListCommentsJsonAPI(w http.ResponseWriter, req *http.Request) 
 	list, err := h.commentsController.ListComments(req.Context(), &user.ID, request.MessageID, request.Name,
 		request.Limit, request.Offset, request.Asc)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    model.CodeReadFailed,
-				Explain: "failed to list comment",
-			},
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    model.CodeReadFailed,
+			Explain: "failed to list comment",
 		})
 
 		return err
 	}
 
-	response, err := json.Marshal(model.ListCommentsResponse{
+	return response.WriteOK(w, model.ListCommentsResponse{
 		Comments:    list.Comments,
 		IsLastPage:  list.IsLastPage,
 		IsFirstPage: list.IsFirstPage,
@@ -76,15 +61,4 @@ func (h *Handler) ListCommentsJsonAPI(w http.ResponseWriter, req *http.Request) 
 		Count:       list.Count,
 		Offset:      list.Offset,
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:   "ok",
-		Response: json.RawMessage(response),
-	})
-
-	return
 }

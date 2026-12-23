@@ -6,8 +6,8 @@ info:
     Send the session token and req in the JSON body. Read and list accept
     the public user. A valid session is required for changes.
 
-    The handlers write JSON without setting Content-Type. Clients may receive
-    JSON responses with a text/plain media type.
+    Successful JSON responses contain status and response. JSON errors use
+    HTTP 4xx or 5xx and include code, explain and human in the error object.
   version: 1.0.0
 paths:
   /translations/v2/send:
@@ -29,15 +29,15 @@ paths:
                 text: À bientôt.
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/sendTranslationOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/sendTranslationOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -54,15 +54,15 @@ paths:
               $ref: '#/components/schemas/updateTranslationJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/updateTranslationOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/updateTranslationOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
     post:
@@ -77,15 +77,15 @@ paths:
               $ref: '#/components/schemas/updateTranslationJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/updateTranslationOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/updateTranslationOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -106,13 +106,11 @@ paths:
                 lang: fr
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/readTranslationOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/readTranslationOk'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -131,13 +129,11 @@ paths:
               $ref: '#/components/schemas/listTranslationsJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/listTranslationsOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/listTranslationsOK'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -156,15 +152,15 @@ paths:
               $ref: '#/components/schemas/deleteTranslationJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/deleteTranslationOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/deleteTranslationOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
     post:
@@ -179,15 +175,15 @@ paths:
               $ref: '#/components/schemas/deleteTranslationJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/deleteTranslationOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/deleteTranslationOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -199,8 +195,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/serverError'
+    Unauthorized:
+      description: A valid session is required.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
     InternalError:
-      description: The service could not complete the request. The body may be empty if encoding failed.
+      description: The service could not complete the request.
       content:
         application/json:
           schema:

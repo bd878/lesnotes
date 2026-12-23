@@ -1,25 +1,22 @@
 package http
 
 import (
-	"net/http"
 	"encoding/json"
+	"net/http"
 
 	middleware "github.com/bd878/gallery/server/internal/middleware/http"
-	usersmodel "github.com/bd878/gallery/server/users/pkg/model"
-	searchmodel "github.com/bd878/gallery/server/search/pkg/model"
+	"github.com/bd878/gallery/server/internal/response"
 	server "github.com/bd878/gallery/server/pkg/model"
+	searchmodel "github.com/bd878/gallery/server/search/pkg/model"
+	usersmodel "github.com/bd878/gallery/server/users/pkg/model"
 )
 
 func (h *Handler) SearchMessagesJsonAPI(w http.ResponseWriter, req *http.Request) (err error) {
 	user, ok := req.Context().Value(middleware.UserContextKey{}).(*usersmodel.User)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoUser,
-				Explain: "user required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoUser,
+			Explain: "user required",
 		})
 
 		return
@@ -27,13 +24,9 @@ func (h *Handler) SearchMessagesJsonAPI(w http.ResponseWriter, req *http.Request
 
 	data, ok := req.Context().Value(middleware.RequestContextKey{}).(json.RawMessage)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    server.CodeNoBody,
-				Explain: "request required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoBody,
+			Explain: "request required",
 		})
 
 		return
@@ -41,13 +34,9 @@ func (h *Handler) SearchMessagesJsonAPI(w http.ResponseWriter, req *http.Request
 
 	var request searchmodel.SearchMessagesRequest
 	if err := json.Unmarshal(data, &request); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    searchmodel.CodeNoRequest,
-				Explain: "failed to parse search request",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    searchmodel.CodeNoRequest,
+			Explain: "failed to parse search request",
 		})
 
 		return err

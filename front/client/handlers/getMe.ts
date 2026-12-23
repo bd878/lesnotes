@@ -1,6 +1,5 @@
 import api from '../api';
 import { PublicUser } from '../api/models/user';
-import * as is from '../third_party/is';
 
 function log(f) {
 	return async function getMeLog(ctx, next) {
@@ -13,17 +12,16 @@ function log(f) {
 async function getMe(ctx, next) {
 	const resp = await api.getMeJson(ctx.cookies.get("token"))
 
-	if (resp.error.error) {
-		if (resp.error.code == 12) {
-			ctx.state.me = PublicUser
-		} else {
-			ctx.log.error(resp.error)
-			ctx.body = "error"
-			ctx.status = 400;
-			return
-		}
-	} else {
+	const { error, status, code } = resp.error
+	if (!error) {
 		ctx.state.me = resp.user
+	} else if (code === 12 && (status === 401 || status === 200)) {
+		ctx.state.me = PublicUser
+	} else {
+		ctx.log.error(resp.error)
+		ctx.body = "error"
+		ctx.status = status >= 400 ? status : 500
+		return
 	}
 
 	await next()

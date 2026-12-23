@@ -7,8 +7,8 @@ info:
     is missing or invalid, the service uses the public account. A parent of zero
     denotes the root. Thread visibility and message visibility are independent.
 
-    The handlers write JSON without setting Content-Type. Clients may receive
-    JSON responses with a text/plain media type.
+    Successful JSON responses contain status and response. JSON errors use
+    HTTP 4xx or 5xx and include code, explain and human in the error object.
   version: 1.0.0
 paths:
   /threads/v2/read:
@@ -30,15 +30,15 @@ paths:
                 id: 42
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/readOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/readOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -67,13 +67,11 @@ paths:
                 offset: 0
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/listOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/listOK'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -99,13 +97,11 @@ paths:
                 user_id: 12
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/resolveOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/resolveOk'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -132,13 +128,11 @@ paths:
                 prev: 42
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/reorderOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/reorderOK'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -171,6 +165,8 @@ paths:
                 $ref: '#/components/schemas/reorderOK'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -187,13 +183,11 @@ paths:
               $ref: '#/components/schemas/createThreadJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/createOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/createOK'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -226,6 +220,8 @@ paths:
                 $ref: '#/components/schemas/updateOK'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -244,13 +240,11 @@ paths:
               $ref: '#/components/schemas/updateThreadJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/updateOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/updateOK'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -269,13 +263,11 @@ paths:
               $ref: '#/components/schemas/updateThreadJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/updateOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/updateOK'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -294,13 +286,11 @@ paths:
               $ref: '#/components/schemas/deleteThreadJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/deleteOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/deleteOK'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -323,6 +313,8 @@ paths:
                 $ref: '#/components/schemas/publishOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -339,15 +331,15 @@ paths:
               $ref: '#/components/schemas/publishJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/publishOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/publishOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -368,6 +360,8 @@ paths:
                 $ref: '#/components/schemas/privateOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -384,15 +378,15 @@ paths:
               $ref: '#/components/schemas/privateJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/privateOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/privateOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
     post:
@@ -407,15 +401,15 @@ paths:
               $ref: '#/components/schemas/privateJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/privateOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/privateOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -466,8 +460,20 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/serverError'
+    Unauthorized:
+      description: A valid session is required.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
+    Forbidden:
+      description: The caller cannot access the requested resource.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
     InternalError:
-      description: The service could not complete the request. The body may be empty if encoding failed.
+      description: The service could not complete the request.
       content:
         application/json:
           schema:

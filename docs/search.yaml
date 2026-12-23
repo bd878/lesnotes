@@ -6,8 +6,8 @@ info:
     and v2 reads the token from the JSON body. Missing or invalid sessions fall
     back to the public account. File search currently returns HTTP 501.
 
-    The handlers write JSON without setting Content-Type. Clients may receive
-    JSON responses with a text/plain media type.
+    Successful JSON responses contain status and response. JSON errors use
+    HTTP 4xx or 5xx and include code, explain and human in the error object.
   version: 1.0.0
 paths:
   /search/v1/messages:
@@ -73,13 +73,11 @@ paths:
                 public: -1
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/searchOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/searchOk'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -95,6 +93,8 @@ paths:
       responses:
         '400':
           $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
         '501':
           description: File search is not implemented.
           content:
@@ -118,14 +118,10 @@ paths:
               $ref: '#/components/schemas/searchFilesJson'
             example: {}
       responses:
-        '200':
-          description: The middleware could not load a session or the public account.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/serverError'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
         '501':
           description: File search is not implemented.
           content:
@@ -164,7 +160,7 @@ components:
           schema:
             $ref: '#/components/schemas/serverError'
     InternalError:
-      description: The service could not complete the request. The body may be empty if encoding failed.
+      description: The service could not complete the request.
       content:
         application/json:
           schema:

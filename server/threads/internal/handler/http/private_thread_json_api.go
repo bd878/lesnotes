@@ -1,38 +1,31 @@
 package http
 
 import (
-	"net/http"
 	"encoding/json"
+	"net/http"
 
 	middleware "github.com/bd878/gallery/server/internal/middleware/http"
-	users "github.com/bd878/gallery/server/users/pkg/model"
-	threads "github.com/bd878/gallery/server/threads/pkg/model"
+	"github.com/bd878/gallery/server/internal/response"
 	server "github.com/bd878/gallery/server/pkg/model"
+	threads "github.com/bd878/gallery/server/threads/pkg/model"
+	users "github.com/bd878/gallery/server/users/pkg/model"
 )
 
 func (h *Handler) PrivateThreadJsonAPI(w http.ResponseWriter, req *http.Request) (err error) {
 	user, ok := req.Context().Value(middleware.UserContextKey{}).(*users.User)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoUser,
-				Explain: "user required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoUser,
+			Explain: "user required",
 		})
 
 		return
 	}
 
 	if user.ID == users.PublicUserID {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    threads.CodeThreadPublic,
-				Explain: "can private thread of a user only",
-			},
+		response.WriteError(w, http.StatusUnauthorized, server.ErrorCode{
+			Code:    threads.CodeThreadPublic,
+			Explain: "can private thread of a user only",
 		})
 
 		return
@@ -40,13 +33,9 @@ func (h *Handler) PrivateThreadJsonAPI(w http.ResponseWriter, req *http.Request)
 
 	data, ok := req.Context().Value(middleware.RequestContextKey{}).(json.RawMessage)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    server.CodeNoBody,
-				Explain: "request required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoBody,
+			Explain: "request required",
 		})
 
 		return
@@ -54,26 +43,18 @@ func (h *Handler) PrivateThreadJsonAPI(w http.ResponseWriter, req *http.Request)
 
 	var request threads.PrivateThreadRequest
 	if err = json.Unmarshal(data, &request); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code: server.CodeWrongFormat,
-				Explain: "failed to parse request",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "failed to parse request",
 		})
 
 		return
 	}
 
 	if request.ID == 0 {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:  server.CodeWrongFormat,
-				Explain: "empty ids",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "empty ids",
 		})
 
 		return

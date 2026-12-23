@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	middleware "github.com/bd878/gallery/server/internal/middleware/http"
+	"github.com/bd878/gallery/server/internal/response"
 	"github.com/bd878/gallery/server/messages/pkg/model"
 	server "github.com/bd878/gallery/server/pkg/model"
 	users "github.com/bd878/gallery/server/users/pkg/model"
@@ -13,13 +14,9 @@ import (
 func (h *Handler) DeleteTranslationJsonAPI(w http.ResponseWriter, req *http.Request) (err error) {
 	user, ok := req.Context().Value(middleware.UserContextKey{}).(*users.User)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoUser,
-				Explain: "user required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoUser,
+			Explain: "user required",
 		})
 
 		return
@@ -27,13 +24,9 @@ func (h *Handler) DeleteTranslationJsonAPI(w http.ResponseWriter, req *http.Requ
 
 	data, ok := req.Context().Value(middleware.RequestContextKey{}).(json.RawMessage)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoBody,
-				Explain: "request required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoBody,
+			Explain: "request required",
 		})
 
 		return
@@ -41,52 +34,36 @@ func (h *Handler) DeleteTranslationJsonAPI(w http.ResponseWriter, req *http.Requ
 
 	var request model.DeleteTranslationRequest
 	if err = json.Unmarshal(data, &request); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeWrongFormat,
-				Explain: "failed to parse request",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "failed to parse request",
 		})
 
 		return
 	}
 
 	if user.ID == users.PublicUserID {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeProhibited,
-				Explain: "can delete translation of a user only",
-			},
+		response.WriteError(w, http.StatusUnauthorized, server.ErrorCode{
+			Code:    server.CodeProhibited,
+			Explain: "can delete translation of a user only",
 		})
 
 		return
 	}
 
 	if request.MessageID == 0 {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    model.CodeNoMessageID,
-				Explain: "message field is empty",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    model.CodeNoMessageID,
+			Explain: "message field is empty",
 		})
 
 		return
 	}
 
 	if request.Lang == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    model.CodeNoLang,
-				Explain: "lang field is empty",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    model.CodeNoLang,
+			Explain: "lang field is empty",
 		})
 
 		return
@@ -94,30 +71,15 @@ func (h *Handler) DeleteTranslationJsonAPI(w http.ResponseWriter, req *http.Requ
 
 	err = h.translationsController.DeleteTranslation(req.Context(), request.MessageID, request.Lang)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    model.CodeDeleteFailed,
-				Explain: "failed to delete translation",
-			},
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    model.CodeDeleteFailed,
+			Explain: "failed to delete translation",
 		})
 
 		return
 	}
 
-	response, err := json.Marshal(model.DeleteTranslationResponse{
+	return response.WriteOK(w, model.DeleteTranslationResponse{
 		Description: "deleted",
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:   "ok",
-		Response: json.RawMessage(response),
-	})
-
-	return
 }

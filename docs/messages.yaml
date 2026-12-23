@@ -4,11 +4,10 @@ info:
   description: |
     Create and read notes, follow their parent paths and expand a tree of notes.
     The v1 operations use the token cookie and v2 takes a JSON object with token
-    and req. Missing or invalid sessions fall back to the public user. Check the
-    status field before reading response, including on HTTP 200.
+    and req. Missing or invalid sessions fall back to the public user.
 
-    The handlers write JSON without setting Content-Type. Clients may receive
-    JSON responses with a text/plain media type.
+    Successful JSON responses contain status and response. JSON errors use
+    HTTP 4xx or 5xx and include code, explain and human in the error object.
   version: 1.0.0
 paths:
   /messages/v1/send:
@@ -62,13 +61,11 @@ paths:
                   - 73
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/sendOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/sendOk'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -84,15 +81,15 @@ paths:
         - $ref: '#/components/parameters/messages'
       responses:
         '200':
-          description: Updated message IDs or an error if ids contains malformed JSON.
+          description: Updated message IDs.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/publishOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/publishOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -114,13 +111,11 @@ paths:
                   - 43
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/publishOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/publishOk'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -136,15 +131,15 @@ paths:
         - $ref: '#/components/parameters/messages'
       responses:
         '200':
-          description: Updated message IDs or an error if ids contains malformed JSON.
+          description: Updated message IDs.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/privateOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/privateOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -166,13 +161,11 @@ paths:
                   - 43
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/privateOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/privateOk'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -188,15 +181,15 @@ paths:
         - $ref: '#/components/parameters/messages'
       responses:
         '200':
-          description: Updated message IDs or an error if ids contains malformed JSON.
+          description: Updated message IDs.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/deleteOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/deleteOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -218,13 +211,11 @@ paths:
                   - 43
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/deleteOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/deleteOk'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -255,6 +246,8 @@ paths:
                 $ref: '#/components/schemas/updateOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
     put:
@@ -281,6 +274,8 @@ paths:
                 $ref: '#/components/schemas/updateOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -303,15 +298,15 @@ paths:
                 text: Coffee
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/updateOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/updateOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
     put:
@@ -332,15 +327,15 @@ paths:
                 text: Coffee
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/updateOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/updateOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -414,15 +409,15 @@ paths:
             description: Ignored. Messages are newest first. Thread pages start at the last sibling.
       responses:
         '200':
-          description: Message results or an error if ids contains malformed JSON.
+          description: Message results.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/readOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/readOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -452,15 +447,15 @@ paths:
                 offset: 0
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/readOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/readOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -504,13 +499,11 @@ paths:
                 name: travel-notes
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/readPathOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/readPathOk'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -547,13 +540,11 @@ paths:
                     offset: 0
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/readTreeOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/readTreeOk'
               example:
                 status: ok
                 response:
@@ -683,8 +674,20 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/serverError'
+    Unauthorized:
+      description: A valid session is required.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
+    Forbidden:
+      description: The caller cannot access the requested resource.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
     InternalError:
-      description: The service could not complete the request. The body may be empty if encoding failed.
+      description: The service could not complete the request.
       content:
         application/json:
           schema:

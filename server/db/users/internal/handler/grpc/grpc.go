@@ -1,8 +1,13 @@
 package grpc
 
 import (
-	"time"
 	"context"
+	"database/sql"
+	"errors"
+	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/bd878/gallery/server/api"
 	"github.com/bd878/gallery/server/api/users"
@@ -41,6 +46,10 @@ func (h *Handler) Apply(ctx context.Context, req *api.Command) (resp *api.Comman
 
 func (h *Handler) GetUser(ctx context.Context, req *users.GetUserRequest) (*users.User, error) {
 	user, err := h.controller.GetUser(ctx, req.Id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, status.Error(codes.NotFound, "user not found")
+	}
+
 	if err != nil {
 		return nil, err
 	}
@@ -50,6 +59,10 @@ func (h *Handler) GetUser(ctx context.Context, req *users.GetUserRequest) (*user
 
 func (h *Handler) FindUser(ctx context.Context, req *users.FindUserRequest) (*users.User, error) {
 	user, err := h.controller.FindUser(ctx, req.Login)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, status.Error(codes.NotFound, "user not found")
+	}
+
 	if err != nil {
 		return nil, err
 	}

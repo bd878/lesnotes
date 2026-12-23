@@ -1,25 +1,22 @@
 package http
 
 import (
-	"net/http"
 	"encoding/json"
+	"net/http"
 
-	middleware "github.com/bd878/gallery/server/internal/middleware/http"
-	usersmodel "github.com/bd878/gallery/server/users/pkg/model"
 	billingmodel "github.com/bd878/gallery/server/billing/pkg/model"
+	middleware "github.com/bd878/gallery/server/internal/middleware/http"
+	"github.com/bd878/gallery/server/internal/response"
 	server "github.com/bd878/gallery/server/pkg/model"
+	usersmodel "github.com/bd878/gallery/server/users/pkg/model"
 )
 
 func (h *Handler) CancelPaymentJsonAPI(w http.ResponseWriter, req *http.Request) (err error) {
 	user, ok := req.Context().Value(middleware.UserContextKey{}).(*usersmodel.User)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoUser,
-				Explain: "user required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoUser,
+			Explain: "user required",
 		})
 
 		return
@@ -27,13 +24,9 @@ func (h *Handler) CancelPaymentJsonAPI(w http.ResponseWriter, req *http.Request)
 
 	data, ok := req.Context().Value(middleware.RequestContextKey{}).(json.RawMessage)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    server.CodeNoBody,
-				Explain: "request required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoBody,
+			Explain: "request required",
 		})
 
 		return
@@ -41,13 +34,9 @@ func (h *Handler) CancelPaymentJsonAPI(w http.ResponseWriter, req *http.Request)
 
 	var request billingmodel.CancelPaymentRequest
 	if err := json.Unmarshal(data, &request); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    billingmodel.CodeNoRequest,
-				Explain: "failed to parse cancel invoice request",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    billingmodel.CodeNoRequest,
+			Explain: "failed to parse cancel invoice request",
 		})
 
 		return err
@@ -55,30 +44,15 @@ func (h *Handler) CancelPaymentJsonAPI(w http.ResponseWriter, req *http.Request)
 
 	err = h.controller.CancelPayment(req.Context(), request.ID, user.ID)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    server.CodeWrongFormat,
-				Explain: "failed to cancel invoice",
-			},
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "failed to cancel invoice",
 		})
 
 		return err
 	}
 
-	response, err := json.Marshal(billingmodel.CancelPaymentResponse{
+	return response.WriteOK(w, billingmodel.CancelPaymentResponse{
 		Description: "cancelled",
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:    "ok",
-		Response:  json.RawMessage(response),
-	})
-
-	return
 }

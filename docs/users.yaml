@@ -4,11 +4,9 @@ info:
   description: |
     The v1 login and signup routes set a token cookie. Their v2 counterparts
     accept credentials at the top level and return a session token in JSON.
-    Check the status field even on HTTP 200. Some validation and authentication
-    failures are reported in the error object.
 
-    The handlers write JSON without setting Content-Type. Clients may receive
-    JSON responses with a text/plain media type.
+    Successful JSON responses contain status and response. JSON errors use
+    HTTP 4xx or 5xx and include code, explain and human in the error object.
   version: 1.0.0
 paths:
   /users/v1/me:
@@ -19,17 +17,15 @@ paths:
         - cookieAuth: []
       responses:
         '200':
-          description: |
-            Returns the current user or an error object if the session falls back to the
-            public account.
+          description: Current user.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/meOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/meOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -45,17 +41,15 @@ paths:
               $ref: '#/components/schemas/getMeJson'
       responses:
         '200':
-          description: |
-            Returns the current user or an error object if the session falls back to the
-            public account.
+          description: Current user.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/meOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/meOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -67,17 +61,24 @@ paths:
         - cookieAuth: []
       responses:
         '200':
-          description: Valid session or an error if the user was not found.
+          description: Valid session.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/authOk'
-                  - $ref: '#/components/schemas/serverError'
-        '400':
-          $ref: '#/components/responses/BadRequest'
+                $ref: '#/components/schemas/authOk'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          description: Missing, invalid or expired session cookie.
+          headers:
+            Set-Cookie:
+              description: Clears the token cookie when the session has expired.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/serverError'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
     post:
@@ -87,17 +88,24 @@ paths:
         - cookieAuth: []
       responses:
         '200':
-          description: Valid session or an error if the user was not found.
+          description: Valid session.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/authOk'
-                  - $ref: '#/components/schemas/serverError'
-        '400':
-          $ref: '#/components/responses/BadRequest'
+                $ref: '#/components/schemas/authOk'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          description: Missing, invalid or expired session cookie.
+          headers:
+            Set-Cookie:
+              description: Clears the token cookie when the session has expired.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/serverError'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -172,13 +180,11 @@ paths:
                 login: new-login
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/updateOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/updateOk'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -233,13 +239,11 @@ paths:
               $ref: '#/components/schemas/signupJson'
       responses:
         '200':
-          description: Signup result or a validation error if either credential is empty.
+          description: Account created.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/signupOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/signupOk'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -272,8 +276,8 @@ paths:
                 $ref: '#/components/schemas/loginOk'
         '400':
           $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -292,15 +296,15 @@ paths:
               $ref: '#/components/schemas/loginJson'
       responses:
         '200':
-          description: Login result or a validation error if either credential is empty.
+          description: Signed in.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/loginOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/loginOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -324,6 +328,8 @@ paths:
                 $ref: '#/components/schemas/logoutOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -340,13 +346,11 @@ paths:
               $ref: '#/components/schemas/deleteJson'
       responses:
         '200':
-          description: Deletion result or an error if the login is empty or the user cannot be loaded.
+          description: Account deleted.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/deleteOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/deleteOk'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -415,13 +419,13 @@ components:
           schema:
             $ref: '#/components/schemas/serverError'
     InternalError:
-      description: The service could not complete the request. The body may be empty if encoding failed.
+      description: The service could not complete the request.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/serverError'
     Unauthorized:
-      description: A valid session is required.
+      description: Missing or invalid credentials, or an expired session.
       content:
         application/json:
           schema:

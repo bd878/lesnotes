@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	middleware "github.com/bd878/gallery/server/internal/middleware/http"
+	"github.com/bd878/gallery/server/internal/response"
 	"github.com/bd878/gallery/server/messages/internal/controller"
 	"github.com/bd878/gallery/server/messages/pkg/model"
 	server "github.com/bd878/gallery/server/pkg/model"
@@ -18,13 +19,9 @@ import (
 func (h *Handler) ReadTreeJsonAPI(w http.ResponseWriter, req *http.Request) (err error) {
 	user, ok := req.Context().Value(middleware.UserContextKey{}).(*users.User)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoUser,
-				Explain: "user required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoUser,
+			Explain: "user required",
 		})
 
 		return
@@ -32,13 +29,9 @@ func (h *Handler) ReadTreeJsonAPI(w http.ResponseWriter, req *http.Request) (err
 
 	data, ok := req.Context().Value(middleware.RequestContextKey{}).(json.RawMessage)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoBody,
-				Explain: "request required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoBody,
+			Explain: "request required",
 		})
 
 		return
@@ -46,13 +39,9 @@ func (h *Handler) ReadTreeJsonAPI(w http.ResponseWriter, req *http.Request) (err
 
 	var request model.ReadTreeRequest
 	if err = json.Unmarshal(data, &request); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeWrongFormat,
-				Explain: "failed to parse request",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "failed to parse request",
 		})
 
 		return
@@ -78,29 +67,15 @@ func (h *Handler) ReadTreeJsonAPI(w http.ResponseWriter, req *http.Request) (err
 			httpCode, explain = http.StatusNotFound, "thread not found"
 		}
 
-		w.WriteHeader(httpCode)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    code,
-				Explain: explain,
-			},
+		response.WriteError(w, httpCode, server.ErrorCode{
+			Code:    code,
+			Explain: explain,
 		})
 
 		return
 	}
 
-	response, err := json.Marshal(model.ReadTreeResponse{
+	return response.WriteOK(w, model.ReadTreeResponse{
 		List: tree,
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:   "ok",
-		Response: json.RawMessage(response),
-	})
-	return
 }

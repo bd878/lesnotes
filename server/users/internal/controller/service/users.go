@@ -8,6 +8,8 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/bd878/gallery/server/api"
@@ -39,7 +41,7 @@ func New(container di.Container, sessions SessionsGateway, publisher ddd.EventPu
 	client := container.Get("usersClient").(users.UsersClient)
 
 	return Controller{
-		client: client,
+		client:    client,
 		sessions:  sessions,
 		publisher: publisher,
 	}
@@ -133,6 +135,10 @@ func (s Controller) AuthUser(ctx context.Context, token string) (user *model.Use
 
 	slog.Debug("get session", slog.String("token", token))
 	session, err := s.sessions.GetSession(ctx, token)
+	if status.Code(err) == codes.NotFound {
+		return nil, controller.ErrInvalidToken
+	}
+
 	if err != nil {
 		return nil, err
 	}
@@ -155,6 +161,10 @@ func (s Controller) AuthUser(ctx context.Context, token string) (user *model.Use
 	userProto, err = s.client.GetUser(ctx, &users.GetUserRequest{
 		Id: int64(session.UserID),
 	})
+	if status.Code(err) == codes.NotFound {
+		return nil, controller.ErrUserNotFound
+	}
+
 	if err != nil {
 		return
 	}
@@ -244,6 +254,10 @@ func (s Controller) LoginUser(ctx context.Context, login, password string) (sess
 	user, err := s.client.FindUser(ctx, &users.FindUserRequest{
 		Login: login,
 	})
+	if status.Code(err) == codes.NotFound {
+		return nil, controller.ErrUserNotFound
+	}
+
 	if err != nil {
 		return nil, err
 	}
@@ -296,7 +310,7 @@ func (s Controller) DeleteUser(ctx context.Context, id int64) (err error) {
 		Duration: "10s",
 	})
 
-	return 
+	return
 }
 
 func (s Controller) LogoutUser(ctx context.Context, token string) (err error) {

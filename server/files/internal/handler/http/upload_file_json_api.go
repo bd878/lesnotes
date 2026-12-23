@@ -1,11 +1,11 @@
 package http
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
-	"fmt"
-	"encoding/json"
 
+	"github.com/bd878/gallery/server/internal/response"
 	server "github.com/bd878/gallery/server/pkg/model"
 )
 
@@ -15,13 +15,9 @@ func (h *Handler) UploadFileJsonAPI(w http.ResponseWriter, req *http.Request) (e
 	if values.Has("public") {
 		public, err = strconv.Atoi(values.Get("public"))
 		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(server.ServerResponse{
-				Status: "error",
-				Error: &server.ErrorCode{
-					Code:    server.CodeWrongFormat,
-					Explain: fmt.Sprintf("wrong \"%s\" query param", "public"),
-				},
+			response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+				Code:    server.CodeWrongFormat,
+				Explain: fmt.Sprintf("wrong \"%s\" query param", "public"),
 			})
 
 			return err

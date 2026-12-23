@@ -6,8 +6,8 @@ info:
     token cookie. JSON requests use a token and req object with a public fallback.
     The multipart v2 upload requires a session token in the query string.
 
-    The handlers write JSON without setting Content-Type. Clients may receive
-    JSON responses with a text/plain media type.
+    Successful JSON responses contain status and response. JSON errors use
+    HTTP 4xx or 5xx and include code, explain and human in the error object.
   version: 1.0.0
 paths:
   /files/v2/read_meta:
@@ -22,13 +22,11 @@ paths:
               $ref: '#/components/schemas/readFileMetaJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/readFileMetaOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/readFileMetaOK'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -55,13 +53,11 @@ paths:
                 asc: 1
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/listOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/listOK'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -80,15 +76,15 @@ paths:
               $ref: '#/components/schemas/deleteJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/deleteOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/deleteOK'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -105,15 +101,15 @@ paths:
               $ref: '#/components/schemas/privateJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/privateOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/privateOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -130,15 +126,15 @@ paths:
               $ref: '#/components/schemas/publishJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/publishOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/publishOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -185,8 +181,7 @@ paths:
     post:
       summary: Upload a file with a session token
       description: |
-        Send multipart form data. A missing or invalid token produces a JSON error
-        with HTTP 200.
+        Send multipart form data. A missing or invalid token returns HTTP 401.
       operationId: uploadFileV2
       parameters:
         - name: token
@@ -216,13 +211,11 @@ paths:
               $ref: '#/components/schemas/uploadForm'
       responses:
         '200':
-          description: Upload result or token error.
+          description: File saved. No Referer header was supplied.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/uploadOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/uploadOk'
         '301':
           description: The upload succeeded. The server redirects to the supplied Referer.
           headers:
@@ -232,6 +225,8 @@ paths:
                 type: string
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -342,8 +337,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/serverError'
+    Unauthorized:
+      description: A valid session is required.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
     InternalError:
-      description: The service could not complete the request. The body may be empty if encoding failed.
+      description: The service could not complete the request.
       content:
         application/json:
           schema:

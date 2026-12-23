@@ -2,25 +2,22 @@ package http
 
 import (
 	"context"
-	"net/http"
 	"encoding/json"
+	"net/http"
 
-	middleware "github.com/bd878/gallery/server/internal/middleware/http"
-	users "github.com/bd878/gallery/server/users/pkg/model"
 	files "github.com/bd878/gallery/server/files/pkg/model"
+	middleware "github.com/bd878/gallery/server/internal/middleware/http"
+	"github.com/bd878/gallery/server/internal/response"
 	server "github.com/bd878/gallery/server/pkg/model"
+	users "github.com/bd878/gallery/server/users/pkg/model"
 )
 
 func (h *Handler) ListFilesJsonAPI(w http.ResponseWriter, req *http.Request) (err error) {
 	user, ok := req.Context().Value(middleware.UserContextKey{}).(*users.User)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoUser,
-				Explain: "user required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoUser,
+			Explain: "user required",
 		})
 
 		return
@@ -28,13 +25,9 @@ func (h *Handler) ListFilesJsonAPI(w http.ResponseWriter, req *http.Request) (er
 
 	data, ok := req.Context().Value(middleware.RequestContextKey{}).(json.RawMessage)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    server.CodeNoBody,
-				Explain: "request required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoBody,
+			Explain: "request required",
 		})
 
 		return
@@ -42,13 +35,9 @@ func (h *Handler) ListFilesJsonAPI(w http.ResponseWriter, req *http.Request) (er
 
 	var request files.ListFilesRequest
 	if err := json.Unmarshal(data, &request); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    files.CodeNoRequest,
-				Explain: "failed to parse request",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    files.CodeNoRequest,
+			Explain: "failed to parse request",
 		})
 
 		return err
@@ -76,39 +65,24 @@ func (h *Handler) ListFilesJsonAPI(w http.ResponseWriter, req *http.Request) (er
 	}
 
 	// empty
-	response, err := json.Marshal(files.ListFilesResponse{
+	return response.WriteOK(w, files.ListFilesResponse{
 		Files:       make([]*files.File, 0),
 		Description: "empty",
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:     "ok",
-		Response:   json.RawMessage(response),
-	})
-
-	return
 }
 
 func (h *Handler) listPrivateFiles(ctx context.Context, w http.ResponseWriter, userID int64, limit, offset int32, ascending bool) (err error) {
 	list, err := h.controller.ListFiles(ctx, userID, limit, offset, ascending, true)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    server.CodeWrongFormat,
-				Explain: "failed to read all files",
-			},
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "failed to read all files",
 		})
 
 		return err
 	}
 
-	response, err := json.Marshal(files.ListFilesResponse{
+	return response.WriteOK(w, files.ListFilesResponse{
 		Files:       list.Files,
 		IsLastPage:  list.IsLastPage,
 		IsFirstPage: list.IsFirstPage,
@@ -117,35 +91,20 @@ func (h *Handler) listPrivateFiles(ctx context.Context, w http.ResponseWriter, u
 		Count:       list.Count,
 		Description: "ok",
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:    "ok",
-		Response:  json.RawMessage(response),
-	})
-
-	return
 }
 
 func (h *Handler) listPublicUserFiles(ctx context.Context, w http.ResponseWriter, userID int64, limit, offset int32, ascending bool) (err error) {
 	list, err := h.controller.ListFiles(ctx, userID, limit, offset, ascending, false)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    server.CodeWrongFormat,
-				Explain: "failed to read user public files",
-			},
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "failed to read user public files",
 		})
 
 		return err
 	}
 
-	response, err := json.Marshal(files.ListFilesResponse{
+	return response.WriteOK(w, files.ListFilesResponse{
 		Files:       list.Files,
 		IsLastPage:  list.IsLastPage,
 		IsFirstPage: list.IsFirstPage,
@@ -154,35 +113,20 @@ func (h *Handler) listPublicUserFiles(ctx context.Context, w http.ResponseWriter
 		Count:       list.Count,
 		Description: "ok",
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:    "ok",
-		Response:  json.RawMessage(response),
-	})
-
-	return
 }
 
 func (h *Handler) listPublicFiles(ctx context.Context, w http.ResponseWriter, limit, offset int32, ascending bool) (err error) {
 	list, err := h.controller.ListFiles(ctx, users.PublicUserID, limit, offset, ascending, false)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    server.CodeWrongFormat,
-				Explain: "failed to read all public files",
-			},
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "failed to read all public files",
 		})
 
 		return err
 	}
 
-	response, err := json.Marshal(files.ListFilesResponse{
+	return response.WriteOK(w, files.ListFilesResponse{
 		Files:       list.Files,
 		IsLastPage:  list.IsLastPage,
 		IsFirstPage: list.IsFirstPage,
@@ -191,15 +135,4 @@ func (h *Handler) listPublicFiles(ctx context.Context, w http.ResponseWriter, li
 		Count:       list.Count,
 		Description: "ok",
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:    "ok",
-		Response:  json.RawMessage(response),
-	})
-
-	return
 }

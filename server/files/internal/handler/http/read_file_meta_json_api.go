@@ -5,10 +5,11 @@ import (
 	"encoding/json"
 	"net/http"
 
-	users "github.com/bd878/gallery/server/users/pkg/model"
-	middleware "github.com/bd878/gallery/server/internal/middleware/http"
 	files "github.com/bd878/gallery/server/files/pkg/model"
+	middleware "github.com/bd878/gallery/server/internal/middleware/http"
+	"github.com/bd878/gallery/server/internal/response"
 	server "github.com/bd878/gallery/server/pkg/model"
+	users "github.com/bd878/gallery/server/users/pkg/model"
 )
 
 func (h *Handler) ReadFileMetaJsonAPI(w http.ResponseWriter, req *http.Request) (err error) {
@@ -16,13 +17,9 @@ func (h *Handler) ReadFileMetaJsonAPI(w http.ResponseWriter, req *http.Request) 
 
 	user, ok := req.Context().Value(middleware.UserContextKey{}).(*users.User)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoUser,
-				Explain: "user required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoUser,
+			Explain: "user required",
 		})
 
 		return
@@ -36,13 +33,9 @@ func (h *Handler) ReadFileMetaJsonAPI(w http.ResponseWriter, req *http.Request) 
 
 	data, ok := req.Context().Value(middleware.RequestContextKey{}).(json.RawMessage)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    server.CodeNoBody,
-				Explain: "request required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoBody,
+			Explain: "request required",
 		})
 
 		return
@@ -50,27 +43,20 @@ func (h *Handler) ReadFileMetaJsonAPI(w http.ResponseWriter, req *http.Request) 
 
 	var request files.ReadFileMetaRequest
 	if err = json.Unmarshal(data, &request); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    server.CodeWrongFormat,
-				Explain: "failed to parse request",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "failed to parse request",
 		})
 
 		return
 	}
 
 	if request.ID == 0 {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoID,
-				Explain: "empty id",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoID,
+			Explain: "empty id",
 		})
+
 		return
 	}
 
@@ -80,30 +66,15 @@ func (h *Handler) ReadFileMetaJsonAPI(w http.ResponseWriter, req *http.Request) 
 func (h *Handler) readFileMeta(ctx context.Context, w http.ResponseWriter, userID, id int64, public bool) (err error) {
 	file, err := h.controller.ReadFileMeta(ctx, id, userID, public)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    files.CodeNoFile,
-				Explain: "failed to read file meta",
-			},
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    files.CodeNoFile,
+			Explain: "failed to read file meta",
 		})
 
 		return err
 	}
 
-	response, err := json.Marshal(files.ReadFileMetaResponse{
+	return response.WriteOK(w, files.ReadFileMetaResponse{
 		File: file,
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:   "ok",
-		Response: json.RawMessage(response),
-	})
-
-	return
 }

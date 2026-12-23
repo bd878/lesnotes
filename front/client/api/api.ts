@@ -1,5 +1,4 @@
-import i18n from '../i18n';
-import * as is from '../third_party/is'
+import type { Error as ApiError } from './models/error';
 
 const methodsWithBody = [
 	'POST', 'PUT', 'DELETE', 'PATCH',
@@ -66,89 +65,63 @@ function getOptions(props): any {
 
 export {getFileDownloadUrl};
 
-export default function api(url, props: any = {}): Promise<any> {
+function failure(status: number, code: number, explain: string, human = ""): [null, ApiError] {
+	return [null, { error: true, status, code, explain, human }];
+}
+
+export default async function api(url: string, props: any = {}): Promise<[any, ApiError]> {
 	const { isFullUrl = false, queryParams } = props;
 
 	let fullUrl = getFullUrl(url, isFullUrl);
 	fullUrl = appendQueryParams(fullUrl, new URLSearchParams(queryParams));
 	const options = getOptions(props);
 
-	return fetch(fullUrl, options)
-		.then(res => {
-			if (!res.ok) {
-				console.error(res)
+	let res: Response;
+	try {
+		res = await fetch(fullUrl, options);
+	} catch (e) {
+		if (e.name === 'TimeoutError') {
+			return failure(500, 995, "request timed out");
+		}
 
-				return Promise.resolve([null, {
-					error: true,
-					status: res.status,
-					explain: 'HTTP error: ' + res.statusText,
-					code: 996,
-					human: "",
-				}])
-			}
+		return failure(500, 991, e.toString());
+	}
 
-			return res
-				.text()
-				.then(text => {
-					try {
-						const value = JSON.parse(text);
+	let text: string;
+	try {
+		text = await res.text();
+	} catch (e) {
+		return failure(res.ok ? 500 : res.status, 992, e.toString());
+	}
 
-						if (is.notEmpty(value.error)) {
-							return Promise.resolve([null, {
-								error:   true,
-								status:  res.status,
-								explain: value.error.explain,
-								code:    value.error.code,
-								human:   value.error.human,
-							}])
-						} else {
-							return Promise.resolve([value.response, {
-								error:   false,
-								status:  res.status,
-								explain: "",
-								code:    994,
-								human:   "",
-							}])
-						}
-					} catch (e) {
-						console.log(e)
-						return Promise.resolve([null, {
-							error:   true,
-							status:  res.status,
-							explain: text,
-							code:    993,
-							human:   "",
-						}])
-					}
-				})
-				.catch(e => {
-					console.log(e)
-					return Promise.resolve([null, {
-						error:   true,
-						status:  500,
-						code:    992,
-						explain: e.toString(),
-					}])
-				})
-			}
-		)
-		.catch(e => {
-			console.log(e)
+	let value;
+	try {
+		value = JSON.parse(text);
+	} catch {
+		if (res.ok) {
+			return failure(res.status, 993, text);
+		}
+	}
 
-			if (e.name == 'TimeoutError') {
-				return Promise.resolve([null, {
-					error: true,
-					status: 500,
-					code: 995,
-					explain: "request timed out",
-				}])
-			}
+	// Older servers can also return an error body with HTTP 200.
+	if (typeof value?.error?.code === "number") {
+		const { code, explain, human } = value.error;
+		return failure(res.status, code, explain, human);
+	}
 
-			return Promise.resolve([null, {
-				error:   true,
-				status:  500,
-				code:    991,
-				explain: e.toString(),
-			}])
-		});
+	if (!res.ok) {
+		return failure(res.status, 996, 'HTTP error: ' + res.statusText);
+	}
+
+	if (value?.response === undefined) {
+		return failure(res.status, 993, text);
+	}
+
+	return [value.response, {
+		error: false,
+		status: res.status,
+		explain: "",
+		code: 994,
+		human: "",
+	}];
 }

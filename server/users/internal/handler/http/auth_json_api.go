@@ -1,13 +1,11 @@
 package http
 
 import (
-	"net/http"
-	"io"
-	"log/slog"
 	"encoding/json"
+	"io"
+	"net/http"
 
-	"github.com/bd878/gallery/server/users/internal/controller"
-	users "github.com/bd878/gallery/server/users/pkg/model"
+	"github.com/bd878/gallery/server/internal/response"
 	server "github.com/bd878/gallery/server/pkg/model"
 )
 
@@ -15,13 +13,9 @@ func (h *Handler) AuthJsonAPI(w http.ResponseWriter, req *http.Request) (err err
 	data, err := io.ReadAll(req.Body)
 	defer req.Body.Close()
 	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status:      "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeWrongFormat,
-				Explain: "failed to read json body",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "failed to read json body",
 		})
 
 		return err
@@ -29,59 +23,24 @@ func (h *Handler) AuthJsonAPI(w http.ResponseWriter, req *http.Request) (err err
 
 	var request server.ServerRequest
 	if err := json.Unmarshal(data, &request); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status:      "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeWrongFormat,
-				Explain: "failed to parse json request",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "failed to parse json request",
 		})
 
 		return err
 	}
 
-	slog.Debug("auth", slog.String("token", request.Token))
+	if request.Token == "" {
+		response.WriteError(w, http.StatusUnauthorized, server.ErrorCode{
+			Code:    server.CodeNoToken,
+			Explain: "no token",
+		})
+
+		return nil
+	}
 
 	_, err = h.controller.AuthUser(req.Context(), request.Token)
-	if err == controller.ErrTokenExpired {
-		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeTokenExpired,
-				Explain: "token expired",
-			},
-		})
 
-		return
-	}
-
-	if err != nil {
-		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status:      "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoUser,
-				Explain: "no user",
-			},
-		})
-
-		return
-	}
-
-	response, err := json.Marshal(users.AuthResponse{
-		Expired: false,
-	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:   "ok",
-		Response: json.RawMessage(response),
-	})
-
-	return nil
+	return writeAuthResult(w, err)
 }

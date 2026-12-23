@@ -6,8 +6,8 @@ info:
     the session token and req. A missing or invalid token selects the public user.
     Comment metadata is accepted on creation and omitted from reads.
 
-    The handlers write JSON without setting Content-Type. Clients may receive
-    JSON responses with a text/plain media type.
+    Successful JSON responses contain status and response. JSON errors use
+    HTTP 4xx or 5xx and include code, explain and human in the error object.
   version: 1.0.0
 paths:
   /comments/v2/send:
@@ -27,13 +27,11 @@ paths:
                 text: See the second paragraph.
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/sendCommentOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/sendCommentOk'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -52,15 +50,15 @@ paths:
               $ref: '#/components/schemas/updateCommentJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/updateCommentOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/updateCommentOk'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -76,13 +74,11 @@ paths:
               $ref: '#/components/schemas/deleteCommentJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/deleteCommentOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/deleteCommentOk'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -106,13 +102,11 @@ paths:
                 offset: 0
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/listCommentsOK'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/listCommentsOK'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -130,13 +124,11 @@ paths:
               $ref: '#/components/schemas/readCommentJson'
       responses:
         '200':
-          description: Success or an error if the session and public account are both unavailable.
+          description: Success.
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/readCommentOk'
-                  - $ref: '#/components/schemas/serverError'
+                $ref: '#/components/schemas/readCommentOk'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -150,8 +142,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/serverError'
+    Unauthorized:
+      description: A valid session is required.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/serverError'
     InternalError:
-      description: The service could not complete the request. The body may be empty if encoding failed.
+      description: The service could not complete the request.
       content:
         application/json:
           schema:

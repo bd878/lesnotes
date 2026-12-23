@@ -3,12 +3,12 @@ package http
 import (
 	"net/http"
 	"strconv"
-	"encoding/json"
 
 	middleware "github.com/bd878/gallery/server/internal/middleware/http"
-	users "github.com/bd878/gallery/server/users/pkg/model"
-	threads "github.com/bd878/gallery/server/threads/pkg/model"
+	"github.com/bd878/gallery/server/internal/response"
 	server "github.com/bd878/gallery/server/pkg/model"
+	threads "github.com/bd878/gallery/server/threads/pkg/model"
+	users "github.com/bd878/gallery/server/users/pkg/model"
 )
 
 func (h *Handler) ReorderThread(w http.ResponseWriter, req *http.Request) (err error) {
@@ -16,26 +16,18 @@ func (h *Handler) ReorderThread(w http.ResponseWriter, req *http.Request) (err e
 
 	user, ok := req.Context().Value(middleware.UserContextKey{}).(*users.User)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoUser,
-				Explain: "user required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoUser,
+			Explain: "user required",
 		})
 
 		return
 	}
 
 	if user.ID == users.PublicUserID {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    threads.CodeThreadPublic,
-				Explain: "can publish thread of a user only",
-			},
+		response.WriteError(w, http.StatusUnauthorized, server.ErrorCode{
+			Code:    threads.CodeThreadPublic,
+			Explain: "can publish thread of a user only",
 		})
 
 		return
@@ -44,13 +36,9 @@ func (h *Handler) ReorderThread(w http.ResponseWriter, req *http.Request) (err e
 	if req.PostFormValue("id") != "" {
 		idStr, err := strconv.Atoi(req.PostFormValue("id"))
 		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(server.ServerResponse{
-				Status: "error",
-				Error: &server.ErrorCode{
-					Code:    threads.CodeWrongID,
-					Explain: "invalid thread",
-				},
+			response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+				Code:    threads.CodeWrongID,
+				Explain: "invalid thread",
 			})
 
 			return err
@@ -62,13 +50,9 @@ func (h *Handler) ReorderThread(w http.ResponseWriter, req *http.Request) (err e
 	if req.PostFormValue("parent") != "" {
 		parentStr, err := strconv.Atoi(req.PostFormValue("parent"))
 		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(server.ServerResponse{
-				Status: "error",
-				Error: &server.ErrorCode{
-					Code:    threads.CodeWrongID,
-					Explain: "invalid parent",
-				},
+			response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+				Code:    threads.CodeWrongID,
+				Explain: "invalid parent",
 			})
 
 			return err
@@ -82,13 +66,9 @@ func (h *Handler) ReorderThread(w http.ResponseWriter, req *http.Request) (err e
 	if req.PostFormValue("next") != "" {
 		nextStr, err := strconv.Atoi(req.PostFormValue("next"))
 		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(server.ServerResponse{
-				Status: "error",
-				Error: &server.ErrorCode{
-					Code:    threads.CodeWrongID,
-					Explain: "invalid next",
-				},
+			response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+				Code:    threads.CodeWrongID,
+				Explain: "invalid next",
 			})
 
 			return err
@@ -100,13 +80,9 @@ func (h *Handler) ReorderThread(w http.ResponseWriter, req *http.Request) (err e
 	if req.PostFormValue("prev") != "" {
 		prevStr, err := strconv.Atoi(req.PostFormValue("prev"))
 		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(server.ServerResponse{
-				Status: "error",
-				Error: &server.ErrorCode{
-					Code:    threads.CodeWrongID,
-					Explain: "invalid prev",
-				},
+			response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+				Code:    threads.CodeWrongID,
+				Explain: "invalid prev",
 			})
 
 			return err
@@ -115,34 +91,18 @@ func (h *Handler) ReorderThread(w http.ResponseWriter, req *http.Request) (err e
 		prev = int64(prevStr)
 	}
 
-
 	err = h.controller.ReorderThread(req.Context(), id, user.ID, parent, next, prev)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    server.CodeWrongFormat,
-				Explain: "failed to reorder thread",
-			},
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "failed to reorder thread",
 		})
 
 		return err
 	}
 
-	response, err := json.Marshal(threads.ReorderThreadResponse{
+	return response.WriteOK(w, threads.ReorderThreadResponse{
 		ID:          id,
 		Description: "reordered",
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:    "ok",
-		Response:  json.RawMessage(response),
-	})
-
-	return
 }

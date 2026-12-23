@@ -1,16 +1,16 @@
 package http
 
 import (
-	"time"
-	"net/http"
 	"log/slog"
-	"encoding/json"
+	"net/http"
+	"time"
 
 	"github.com/bd878/gallery/server/internal/i18n"
-	"github.com/bd878/gallery/server/users/internal/controller"
 	middleware "github.com/bd878/gallery/server/internal/middleware/http"
-	users "github.com/bd878/gallery/server/users/pkg/model"
+	"github.com/bd878/gallery/server/internal/response"
 	server "github.com/bd878/gallery/server/pkg/model"
+	"github.com/bd878/gallery/server/users/internal/controller"
+	users "github.com/bd878/gallery/server/users/pkg/model"
 )
 
 func (h *Handler) Login(w http.ResponseWriter, req *http.Request) (err error) {
@@ -23,14 +23,10 @@ func (h *Handler) Login(w http.ResponseWriter, req *http.Request) (err error) {
 
 	err = req.ParseMultipartForm(1024 /* 1 KB */)
 	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    server.CodeNoForm,
-				Explain: "failed to parse form",
-				Human:   lang.Error(server.CodeNoForm),
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoForm,
+			Explain: "failed to parse form",
+			Human:   lang.Error(server.CodeNoForm),
 		})
 
 		return
@@ -41,28 +37,20 @@ func (h *Handler) Login(w http.ResponseWriter, req *http.Request) (err error) {
 	login, password = req.PostFormValue("login"), req.PostFormValue("password")
 
 	if login == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    users.CodeNoLogin,
-				Explain: "login required",
-				Human:   lang.Error(users.CodeNoLogin),
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    users.CodeNoLogin,
+			Explain: "login required",
+			Human:   lang.Error(users.CodeNoLogin),
 		})
 
 		return
 	}
 
 	if password == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    users.CodeNoPassword,
-				Explain: "password required",
-				Human:   lang.Error(users.CodeNoPassword),
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    users.CodeNoPassword,
+			Explain: "password required",
+			Human:   lang.Error(users.CodeNoPassword),
 		})
 
 		return
@@ -71,27 +59,19 @@ func (h *Handler) Login(w http.ResponseWriter, req *http.Request) (err error) {
 	session, err := h.controller.LoginUser(req.Context(), login, password)
 	switch err {
 	case controller.ErrUserNotFound:
-		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status:      "error",
-			Error: &server.ErrorCode{
-				Code:     server.CodeNoUser,
-				Explain: "no login,password pair",
-				Human:   lang.Error(server.CodeNoUser),
-			},
+		response.WriteError(w, http.StatusUnauthorized, server.ErrorCode{
+			Code:    server.CodeNoUser,
+			Explain: "no login,password pair",
+			Human:   lang.Error(server.CodeNoUser),
 		})
 
 		return err
 
 	case controller.ErrWrongPassword:
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status:      "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeWrongPassword,
-				Explain: "wrong password",
-				Human:   lang.Error(server.CodeWrongPassword),
-			},
+		response.WriteError(w, http.StatusUnauthorized, server.ErrorCode{
+			Code:    server.CodeWrongPassword,
+			Explain: "wrong password",
+			Human:   lang.Error(server.CodeWrongPassword),
 		})
 
 		return err
@@ -99,46 +79,36 @@ func (h *Handler) Login(w http.ResponseWriter, req *http.Request) (err error) {
 	case nil:
 		expiresAt, err := time.Parse(time.RFC3339, session.ExpiresAt)
 		if err != nil {
+			response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+				Code:    server.CodeWrongFormat,
+				Explain: "invalid session expiry",
+			})
+
 			return err
 		}
 
 		// attach session to response
 		http.SetCookie(w, &http.Cookie{
-			Name:          "token",
-			Value:          session.Token,
-			Domain:         h.config.CookieDomain,
-			Expires:        expiresAt,
-			Path:          "/",
-			HttpOnly:       true,
+			Name:     "token",
+			Value:    session.Token,
+			Domain:   h.config.CookieDomain,
+			Expires:  expiresAt,
+			Path:     "/",
+			HttpOnly: true,
 		})
 
 	default:
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status:      "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoUser,
-				Explain: "cannot get user",
-				Human:   lang.Error(server.CodeNoUser),
-			},
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    server.CodeNoUser,
+			Explain: "cannot get user",
+			Human:   lang.Error(server.CodeNoUser),
 		})
 
 		return err
 	}
 
-	response, err := json.Marshal(users.LoginResponse{
-		Token:          session.Token,
-		ExpiresAt:      session.ExpiresAt,
+	return response.WriteOK(w, users.LoginResponse{
+		Token:     session.Token,
+		ExpiresAt: session.ExpiresAt,
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:       "ok",
-		Response:     json.RawMessage(response),
-	})
-
-	return nil
 }

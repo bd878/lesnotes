@@ -1,25 +1,22 @@
 package http
 
 import (
-	"net/http"
 	"encoding/json"
+	"net/http"
 
 	middleware "github.com/bd878/gallery/server/internal/middleware/http"
-	usersmodel "github.com/bd878/gallery/server/users/pkg/model"
-	threadsmodel "github.com/bd878/gallery/server/threads/pkg/model"
+	"github.com/bd878/gallery/server/internal/response"
 	server "github.com/bd878/gallery/server/pkg/model"
+	threadsmodel "github.com/bd878/gallery/server/threads/pkg/model"
+	usersmodel "github.com/bd878/gallery/server/users/pkg/model"
 )
 
 func (h *Handler) CreateThreadJsonAPI(w http.ResponseWriter, req *http.Request) (err error) {
 	user, ok := req.Context().Value(middleware.UserContextKey{}).(*usersmodel.User)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    server.CodeNoUser,
-				Explain: "user required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoUser,
+			Explain: "user required",
 		})
 
 		return
@@ -27,13 +24,9 @@ func (h *Handler) CreateThreadJsonAPI(w http.ResponseWriter, req *http.Request) 
 
 	data, ok := req.Context().Value(middleware.RequestContextKey{}).(json.RawMessage)
 	if !ok {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    server.CodeNoBody,
-				Explain: "request required",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeNoBody,
+			Explain: "request required",
 		})
 
 		return
@@ -41,13 +34,9 @@ func (h *Handler) CreateThreadJsonAPI(w http.ResponseWriter, req *http.Request) 
 
 	var request threadsmodel.CreateThreadRequest
 	if err := json.Unmarshal(data, &request); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error: &server.ErrorCode{
-				Code:    threadsmodel.CodeNoRequest,
-				Explain: "failed to parse create thread request",
-			},
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    threadsmodel.CodeNoRequest,
+			Explain: "failed to parse create thread request",
 		})
 
 		return err
@@ -56,31 +45,16 @@ func (h *Handler) CreateThreadJsonAPI(w http.ResponseWriter, req *http.Request) 
 	err = h.controller.CreateThread(req.Context(), request.ID, user.ID, request.ParentID,
 		request.Name, request.Description, request.Title, request.Private)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(server.ServerResponse{
-			Status: "error",
-			Error:  &server.ErrorCode{
-				Code:    server.CodeWrongFormat,
-				Explain: "failed to create thread",
-			},
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "failed to create thread",
 		})
 
 		return err
 	}
 
-	response, err := json.Marshal(threadsmodel.CreateThreadResponse{
+	return response.WriteOK(w, threadsmodel.CreateThreadResponse{
 		ID:          request.ID,
 		Description: "created",
 	})
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return err
-	}
-
-	json.NewEncoder(w).Encode(server.ServerResponse{
-		Status:    "ok",
-		Response:  json.RawMessage(response),
-	})
-
-	return
 }
