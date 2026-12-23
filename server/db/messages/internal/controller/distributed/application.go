@@ -12,18 +12,20 @@ import (
 
 	"github.com/bd878/gallery/server/api"
 	"github.com/bd878/gallery/server/api/comments"
-	"github.com/bd878/gallery/server/api/translations"
 	"github.com/bd878/gallery/server/api/messages"
-	"github.com/bd878/gallery/server/db/messages/pkg/machine"
+	"github.com/bd878/gallery/server/api/translations"
 	"github.com/bd878/gallery/server/db/messages/internal/controller"
+	"github.com/bd878/gallery/server/db/messages/pkg/machine"
 	users "github.com/bd878/gallery/server/users/pkg/model"
 )
 
 type (
 	MessagesRepository interface {
+		ReadMessageIDByName(ctx context.Context, userIDs []int64, name string) (int64, error)
 		Read(ctx context.Context, userIDs []int64, id int64, name string) (message *messages.Message, err error)
 		ReadMessages(ctx context.Context, userID int64, limit, offset int32) (messages []*messages.Message, isLastPage bool, err error)
 		ReadBatchMessages(ctx context.Context, userID int64, ids []int64) (messages []*messages.Message, err error)
+		ReadTreeMessages(ctx context.Context, userID int64, ids []int64) ([]*messages.TreeMessage, error)
 	}
 
 	TranslationsRepository interface {
@@ -44,8 +46,10 @@ type (
 
 	App interface {
 		ReadMessage(ctx context.Context, id int64, name string, userIDs []int64) (message *messages.Message, err error)
+		ReadMessageIDByName(ctx context.Context, userIDs []int64, name string) (int64, error)
 		ReadMessages(ctx context.Context, userID int64, limit, offset int32, ascending bool) (messages []*messages.Message, isLastPage bool, err error)
 		ReadBatchMessages(ctx context.Context, userID int64, ids []int64) (messages []*messages.Message, err error)
+		ReadTreeMessages(ctx context.Context, userID int64, ids []int64) ([]*messages.TreeMessage, error)
 		ReadTranslation(ctx context.Context, userID, messageID int64, lang string, name string) (translation *translations.Translation, err error)
 		ListTranslations(ctx context.Context, userID, messageID int64, name string) (translations []*translations.Translation, err error)
 		ReadComment(ctx context.Context, id, userID int64) (comment *comments.Comment, err error)
@@ -85,7 +89,7 @@ func (m *Distributed) Apply(ctx context.Context, reqType machine.RequestType, cm
 		return
 	}
 
-	timedCtx, cancel := context.WithTimeout(ctx, 5 * time.Second)
+	timedCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	return m.consensus.Apply(timedCtx, buf.Bytes(), duration)
@@ -110,6 +114,10 @@ func (m *Distributed) ReadMessage(ctx context.Context, id int64, name string, us
 	}
 
 	return
+}
+
+func (m *Distributed) ReadMessageIDByName(ctx context.Context, userIDs []int64, name string) (int64, error) {
+	return m.messagesRepo.ReadMessageIDByName(ctx, userIDs, name)
 }
 
 func (m *Distributed) ReadMessages(ctx context.Context, userID int64, limit, offset int32, ascending bool) (messages []*messages.Message, isLastPage bool, err error) {
@@ -147,6 +155,10 @@ func (m *Distributed) ReadBatchMessages(ctx context.Context, userID int64, ids [
 	}
 
 	return
+}
+
+func (m *Distributed) ReadTreeMessages(ctx context.Context, userID int64, ids []int64) ([]*messages.TreeMessage, error) {
+	return m.messagesRepo.ReadTreeMessages(ctx, userID, ids)
 }
 
 func (m *Distributed) ReadTranslation(ctx context.Context, userID, messageID int64, lang string, name string) (translation *translations.Translation, err error) {

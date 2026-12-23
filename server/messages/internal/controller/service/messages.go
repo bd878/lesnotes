@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"strings"
-	"sync"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -13,12 +11,12 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/bd878/gallery/server/api"
-	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/files"
+	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/threads"
 	"github.com/bd878/gallery/server/db/messages/pkg/machine"
-	"github.com/bd878/gallery/server/internal/di"
 	"github.com/bd878/gallery/server/internal/ddd"
+	"github.com/bd878/gallery/server/internal/di"
 	"github.com/bd878/gallery/server/messages/internal/domain"
 	"github.com/bd878/gallery/server/messages/pkg/model"
 	threadsmodel "github.com/bd878/gallery/server/threads/pkg/model"
@@ -40,7 +38,7 @@ type FilesGateway interface {
 }
 
 type MessagesController struct {
-	client messages.MessagesClient
+	client        messages.MessagesClient
 	threads       ThreadsGateway
 	filesGateway  FilesGateway
 	messagesSaved prometheus.Counter
@@ -51,7 +49,7 @@ func NewMessagesController(container di.Container, publisher ddd.EventPublisher[
 	client := container.Get("messagesClient").(messages.MessagesClient)
 
 	return MessagesController{
-		client: client,
+		client:        client,
 		filesGateway:  filesGateway,
 		threads:       threads,
 		publisher:     publisher,
@@ -194,7 +192,7 @@ func (s MessagesController) RestoreMessage(ctx context.Context, id, userID int64
 	}
 
 	cmd, err := proto.Marshal(&messages.RestoreCommand{
-		Id: id,
+		Id:     id,
 		UserId: userID,
 	})
 	if err != nil {
@@ -202,8 +200,8 @@ func (s MessagesController) RestoreMessage(ctx context.Context, id, userID int64
 	}
 
 	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType: int32(machine.RestoreMessageRequest),
-		Cmd: cmd,
+		ReqType:  int32(machine.RestoreMessageRequest),
+		Cmd:      cmd,
 		Duration: "10s",
 	})
 
@@ -273,7 +271,7 @@ func (s MessagesController) PrivateMessages(ctx context.Context, ids []int64, us
 		Duration: "10s",
 	})
 
-	return 
+	return
 }
 
 func (s MessagesController) UpdateMessage(ctx context.Context, id int64, text, title, name *string, fileIDs []int64, userID int64) (err error) {
@@ -321,85 +319,6 @@ func (s MessagesController) UpdateMessage(ctx context.Context, id int64, text, t
 		Cmd:      cmd,
 		Duration: "10s",
 	})
-
-	return
-}
-
-// Get messages in order
-func (s MessagesController) ReadThreadMessages(ctx context.Context, userID, threadID int64, threadName string,
-	limit, offset int32, ascending bool, privateMessage *bool) (list *model.MessagesList, err error) {
-
-	logValues := []any{slog.Int64("user_id", userID), slog.Int64("thread_id", threadID), slog.String("thread_name", threadName), slog.Int("limit", int(limit)), slog.Int("offset", int(offset)), slog.Bool("ascending", ascending)}
-	if privateMessage != nil {
-		logValues = append(logValues, slog.Bool("private_message", *privateMessage))
-	}
-	slog.Debug("read thread messages", logValues...)
-
-	// read thread that is not root
-	if threadName != "" || threadID != 0 {
-		thread, err := s.threads.ReadThread(ctx, userID, threadID, threadName)
-		if err != nil {
-			return nil, err
-		}
-
-		threadID = thread.ID
-		userID = thread.UserID
-		threadName = thread.Name
-	}
-
-	total, err := s.threads.CountMessages(ctx, threadID, userID, privateMessage)
-	if err != nil {
-		return nil, err
-	}
-
-	slog.Debug("read thread messages", slog.Any("count total", total))
-
-	threadsList, isLastPage, err := s.threads.ListMessages(ctx, userID, threadID, limit, offset, privateMessage)
-	if err != nil {
-		slog.Debug("failed to list messages", slog.Any("error", err))
-		return nil, err
-	}
-
-	slog.Debug("read thread messages", slog.String("threads_list", fmt.Sprintf("%v", threadsList)))
-
-	ids := make([]int64, 0)
-	for _, thread := range threadsList {
-		ids = append(ids, thread.ID)
-	}
-
-	messages, err := s.ReadBatchMessages(ctx, userID, ids)
-	if err != nil {
-		slog.Debug("failed to read batch messages", slog.Any("error", err))
-		return nil, err
-	}
-
-	for i, message := range messages {
-		message.Count = threadsList[i].Count
-
-		thread, err := s.threads.ReadThread(ctx, message.UserID, message.ID, "")
-		if err != nil {
-			return nil, err
-		}
-
-		// TODO: move to message mapper, this mapping is duplicated here
-		message.Thread = &model.Identity{
-			ID:      thread.ID,
-			Title:   thread.Title,
-			Private: thread.Private,
-			Name:    thread.Name,
-		}
-	}
-
-	list = &model.MessagesList{
-		Messages:    messages,
-		Name:        threadName,
-		ID:          threadID,
-		IsLastPage:  isLastPage,
-		IsFirstPage: offset == 0,
-		Total:       total,
-		Count:       int32(len(ids)),
-		Offset:      offset,
-	}
 
 	return
 }
@@ -549,25 +468,34 @@ func (s MessagesController) ReadMessage(ctx context.Context, id int64, name stri
 	return
 }
 
+func (s MessagesController) ReadMessageIDByName(ctx context.Context, userID int64, name string) (int64, error) {
+	res, err := s.client.ReadMessageIDByName(ctx, &messages.ReadMessageIDByNameRequest{
+		Name:    name,
+		UserIds: []int64{userID},
+	})
+	if err != nil {
+		return 0, err
+	}
+
+	return res.GetId(), nil
+}
+
 func (s MessagesController) ReadPath(ctx context.Context, userID, id int64, name string) (path []*model.Message, parentID int64, err error) {
 	slog.Debug("read path", slog.Int64("user_id", userID), slog.Int64("id", id), slog.String("name", name))
 
 	if name != "" && id == 0 {
-		message, err := s.ReadMessage(ctx, id, name, []int64{userID}, false)
+		id, err = s.ReadMessageIDByName(ctx, userID, name)
 		if err != nil {
 			return nil, 0, err
 		}
-
-		id = message.ID
-		slog.Debug("read path", slog.String("message", fmt.Sprintf("%v", message)))
 	}
 
-	threads, err := s.threads.ResolvePath(ctx, userID, id)
+	steps, err := s.threads.ResolvePath(ctx, userID, id)
 	if err != nil {
 		return nil, 0, err
 	}
 
-	slog.Debug("read path", slog.Int("len(threads)", len(threads)), slog.Int64("id", id), slog.Int64("userID", userID))
+	slog.Debug("read path", slog.Int("len(steps)", len(steps)), slog.Int64("id", id), slog.Int64("userID", userID))
 
 	// TODO: log error, falls if error 0
 	thread, _ := s.threads.ReadThread(ctx, userID, id, "")
@@ -575,9 +503,14 @@ func (s MessagesController) ReadPath(ctx context.Context, userID, id int64, name
 		parentID = thread.ParentID
 	}
 
-	ids := make([]int64, len(threads))
-	for i, step := range threads {
-		ids[i] = step.Id
+	ids := make([]int64, 0, len(steps))
+	byID := make(map[int64]*threads.PathStep, len(steps))
+
+	for _, step := range steps {
+		if step.Id != 0 {
+			ids = append(ids, step.Id)
+			byID[step.Id] = step
+		}
 	}
 
 	slog.Debug("read path", slog.Int64("id", id), slog.String("ids", fmt.Sprintf("%v", ids)))
@@ -587,229 +520,13 @@ func (s MessagesController) ReadPath(ctx context.Context, userID, id int64, name
 		return nil, 0, err
 	}
 
-	for i, message := range path {
+	for _, message := range path {
+		step := byID[message.ID]
 		message.Thread = &model.Identity{
-			ID:      threads[i].Id,
-			Title:   threads[i].Title,
-			Name:    threads[i].Name,
-			Private: threads[i].Private,
-		}
-	}
-
-	return
-}
-
-type limitOffsetMap struct {
-	dict map[int64]*model.IDLimitOffset
-	mu   sync.RWMutex
-}
-
-func NewLimitOffsetMap(pairs []*model.IDLimitOffset) (s *limitOffsetMap) {
-	s = &limitOffsetMap{
-		dict: make(map[int64]*model.IDLimitOffset),
-	}
-
-	for _, pair := range pairs {
-		s.Add(pair)
-	}
-
-	return
-}
-
-func (ps *limitOffsetMap) Add(pair *model.IDLimitOffset) {
-	ps.mu.Lock()
-	defer ps.mu.Unlock()
-
-	_, ok := ps.dict[pair.ID]
-	if !ok {
-		ps.dict[pair.ID] = pair
-	}
-}
-
-func (ps *limitOffsetMap) Has(id int64) (ok bool) {
-	ps.mu.RLock()
-	defer ps.mu.RUnlock()
-
-	_, ok = ps.dict[id]
-
-	return
-}
-
-func (ps *limitOffsetMap) Get(id int64) (result *model.IDLimitOffset, ok bool) {
-	ps.mu.RLock()
-	defer ps.mu.RUnlock()
-
-	result, ok = ps.dict[id]
-
-	return
-}
-
-func (ps *limitOffsetMap) Iterator(ctx context.Context) (result chan *model.IDLimitOffset) {
-	result = make(chan *model.IDLimitOffset, 0)
-
-	ps.mu.RLock()
-	pairs := make([]*model.IDLimitOffset, 0, len(ps.dict))
-	for _, pair := range ps.dict {
-		pairs = append(pairs, pair)
-	}
-	ps.mu.RUnlock()
-
-	go func(ctx context.Context, ch chan *model.IDLimitOffset) {
-		defer close(ch)
-		for _, pair := range pairs {
-			select {
-			case <-ctx.Done():
-				return
-			default:
-				ch <- pair
-			}
-		}
-	}(ctx, result)
-
-	return
-}
-
-func (ps *limitOffsetMap) Union(ctx context.Context, map2 *limitOffsetMap) {
-	for pair := range map2.Iterator(ctx) {
-		ps.Add(pair)
-	}
-}
-
-func (ps *limitOffsetMap) String() (result string) {
-	ps.mu.RLock()
-	defer ps.mu.RUnlock()
-
-	var b strings.Builder
-	for _, pair := range ps.dict {
-		fmt.Fprintf(&b, "{%d, %d, %d}", pair.ID, pair.Limit, pair.Offset)
-	}
-
-	return b.String()
-}
-
-type idMap struct {
-	dict map[int64]struct{}
-	mu   sync.RWMutex
-}
-
-func NewIDMap(list []*model.Message) (m *idMap) {
-	m = &idMap{
-		dict: make(map[int64]struct{}),
-	}
-
-	for _, v := range list {
-		m.Add(v)
-	}
-
-	return m
-}
-
-func (m *idMap) Add(value *model.Message) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	_, ok := m.dict[value.ID]
-	if !ok {
-		m.dict[value.ID] = struct{}{}
-	}
-}
-
-func (m *idMap) Has(id int64) (ok bool) {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-
-	_, ok = m.dict[id]
-
-	return
-}
-
-func (m *idMap) String() (result string) {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-
-	var b strings.Builder
-	for k, _ := range m.dict {
-		fmt.Fprintf(&b, "{%d}", k)
-	}
-
-	return b.String()
-}
-
-const limitPathMessages = 10 /* any other number ? */
-
-func (s MessagesController) ReadTree(ctx context.Context, userID, highlightID int64, highlightName string,
-	rootID int64, rootName string, limit, offset int32, privateMessage *bool, pairs []*model.IDLimitOffset) (list *model.MessagesList, err error) {
-
-	logValues := []any{
-		slog.Int64("user_id", userID),
-		slog.Int64("highlight_id", highlightID),
-		slog.String("highlight_name", highlightName),
-		slog.Int64("message_id", rootID),
-		slog.String("name", rootName),
-		slog.Int("limit", int(limit)),
-		slog.Int("offset", int(offset)),
-	}
-	if privateMessage != nil {
-		logValues = append(logValues, slog.Bool("private_message", *privateMessage))
-	}
-	logValues = append(logValues, slog.String("pairs", fmt.Sprintf("%v", pairs)))
-	slog.Debug("read tree", logValues...)
-
-	map1 := NewLimitOffsetMap(pairs)
-
-	slog.Debug("read_tree", slog.String("map1", map1.String()))
-
-	highlightPath, _, err := s.ReadPath(ctx, userID, highlightID, highlightName)
-	if err != nil {
-		return nil, err
-	}
-
-	slog.Debug("read_tree", slog.String("highlight_path", fmt.Sprintf("%v", highlightPath)))
-
-	highlightMap := NewIDMap(highlightPath)
-
-	list, err = s.ReadThreadMessages(ctx, userID, rootID, rootName, limit, offset, true, privateMessage)
-	if err != nil {
-		return nil, err
-	}
-
-	err = s.resolveTree(ctx, highlightMap, list, map1, privateMessage)
-
-	return
-}
-
-func (s MessagesController) resolveTree(ctx context.Context, highlightMap *idMap, list *model.MessagesList, map1 *limitOffsetMap, privateMessage *bool) (err error) {
-	for _, message := range list.Messages {
-		if highlightMap.Has(message.ID) {
-			message.Highlight = true
-		}
-
-		limitOffset, ok := map1.Get(message.ID)
-		if !ok {
-			// exit, when there are no more open threads
-			continue
-		}
-
-		message.Messages, err = s.ReadThreadMessages(ctx, message.UserID, message.ID, "", limitOffset.Limit, limitOffset.Offset, true, privateMessage)
-		if err != nil {
-			return
-		}
-
-		thread, err := s.threads.ReadThread(ctx, message.UserID, message.ID, "")
-		if err != nil {
-			return err
-		}
-
-		message.Thread = &model.Identity{
-			ID:      thread.ID,
-			Title:   thread.Title,
-			Private: thread.Private,
-			Name:    thread.Name,
-		}
-
-		err = s.resolveTree(ctx, highlightMap, message.Messages, map1, privateMessage)
-		if err != nil {
-			return err
+			ID:      step.Id,
+			Title:   step.Title,
+			Name:    step.Name,
+			Private: step.Private,
 		}
 	}
 

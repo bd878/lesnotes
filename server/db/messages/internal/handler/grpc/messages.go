@@ -14,8 +14,10 @@ import (
 type MessagesController interface {
 	Apply(ctx context.Context, reqType machine.RequestType, cmd []byte, duration time.Duration) (err error)
 	ReadMessage(ctx context.Context, id int64, name string, userIDs []int64) (message *messages.Message, err error)
+	ReadMessageIDByName(ctx context.Context, userIDs []int64, name string) (int64, error)
 	ReadMessages(ctx context.Context, userID int64, limit, offset int32, ascending bool) (messages []*messages.Message, isLastPage bool, err error)
 	ReadBatchMessages(ctx context.Context, userID int64, ids []int64) (messages []*messages.Message, err error)
+	ReadTreeMessages(ctx context.Context, userID int64, ids []int64) ([]*messages.TreeMessage, error)
 	GetServers(ctx context.Context) (servers []*api.Server, err error)
 }
 
@@ -57,6 +59,15 @@ func (h *MessagesHandler) ReadBatchMessages(ctx context.Context, req *messages.R
 	return
 }
 
+func (h *MessagesHandler) ReadTreeMessages(ctx context.Context, req *messages.ReadTreeMessagesRequest) (*messages.ReadTreeMessagesResponse, error) {
+	list, err := h.controller.ReadTreeMessages(ctx, req.UserId, req.Ids)
+	if err != nil {
+		return nil, err
+	}
+
+	return &messages.ReadTreeMessagesResponse{Messages: list}, nil
+}
+
 func (h *MessagesHandler) ReadMessages(ctx context.Context, req *messages.ReadMessagesRequest) (resp *messages.ReadMessagesResponse, err error) {
 	list, isLastPage, err := h.controller.ReadMessages(ctx, req.UserId, req.Limit, req.Offset, req.Asc)
 	if err != nil {
@@ -95,4 +106,13 @@ func (h *MessagesHandler) ReadMessage(ctx context.Context, req *messages.ReadMes
 	}
 
 	return &messages.ReadMessageResponse{Message: message}, nil
+}
+
+func (h *MessagesHandler) ReadMessageIDByName(ctx context.Context, req *messages.ReadMessageIDByNameRequest) (*messages.ReadMessageIDByNameResponse, error) {
+	id, err := h.controller.ReadMessageIDByName(ctx, req.UserIds, req.Name)
+	if err != nil {
+		return nil, err
+	}
+
+	return &messages.ReadMessageIDByNameResponse{Id: id}, nil
 }

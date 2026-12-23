@@ -1,9 +1,9 @@
 package model
 
 import (
+	"github.com/bd878/gallery/server/api/comments"
 	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/translations"
-	"github.com/bd878/gallery/server/api/comments"
 	files "github.com/bd878/gallery/server/files/pkg/model"
 )
 
@@ -20,6 +20,19 @@ func MessageFromProto(proto *messages.Message) *Message {
 		Private:      proto.Private,
 		Name:         proto.Name,
 		Translations: MapTranslationPreviewsFromProto(TranslationPreviewFromProto, proto.Translations),
+	}
+}
+
+func TreeMessageFromProto(proto *messages.TreeMessage) *Message {
+	return &Message{
+		ID:           proto.Id,
+		UserID:       proto.UserId,
+		Name:         proto.Name,
+		Private:      proto.Private,
+		Title:        proto.Title,
+		Text:         proto.Text,
+		Files:        []*files.File{},
+		Translations: []*TranslationPreview{},
 	}
 }
 
@@ -113,7 +126,7 @@ func MapMessagesToProto(mapper func(*Message) *messages.Message, msgs []*Message
 	return res
 }
 
-func MapMessagesFromProto(mapper func(*messages.Message) *Message, msgs []*messages.Message) []*Message {
+func MapMessagesFromProto[T any](mapper func(T) *Message, msgs []T) []*Message {
 	res := make([]*Message, len(msgs))
 	for i, msg := range msgs {
 		res[i] = mapper(msg)

@@ -1,19 +1,19 @@
 package threads
 
 import (
-	"os"
-	"fmt"
 	"context"
+	"fmt"
+	"os"
 
 	"github.com/bd878/gallery/server/api"
 	"github.com/bd878/gallery/server/api/threads"
-	"github.com/bd878/gallery/server/internal/system"
-	"github.com/bd878/gallery/server/internal/consensus/raft"
 	"github.com/bd878/gallery/server/db/threads/config"
-	"github.com/bd878/gallery/server/db/threads/internal/repository/postgres"
-	"github.com/bd878/gallery/server/db/threads/internal/machine"
 	"github.com/bd878/gallery/server/db/threads/internal/controller/distributed"
 	"github.com/bd878/gallery/server/db/threads/internal/handler/grpc"
+	"github.com/bd878/gallery/server/db/threads/internal/machine"
+	"github.com/bd878/gallery/server/db/threads/internal/repository/postgres"
+	"github.com/bd878/gallery/server/internal/consensus/raft"
+	"github.com/bd878/gallery/server/internal/system"
 )
 
 func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error) {
@@ -39,15 +39,17 @@ func setupRaft(svc system.Service, cfg config.Config, threadsRepo *postgres.Thre
 	fsm := machine.New(threadsRepo, dumper)
 
 	consensus, err := raft.New(raft.Config{
-		Bootstrap:      cfg.RaftBootstrap,
-		NodeName:       cfg.NodeName,
-		RaftLogLevel:   cfg.RaftLogLevel,
-		DataDir:        cfg.DataPath,
-		Servers:        cfg.RaftServers,
+		Bootstrap:    cfg.RaftBootstrap,
+		NodeName:     cfg.NodeName,
+		RaftLogLevel: cfg.RaftLogLevel,
+		DataDir:      cfg.DataPath,
+		Servers:      cfg.RaftServers,
 	}, raft.NewStreamLayer(svc.RaftListener()), fsm)
 	if err != nil {
 		return nil, err
 	}
+
+	svc.Waiter().Add(consensus.WaitForSnapshotSignal)
 
 	svc.Waiter().Add(func(ctx context.Context) error {
 		<-ctx.Done()

@@ -401,7 +401,11 @@ paths:
     post:
       summary: Read tree of messages with pagination
       description: |
-        Read message tree with given nodes unfolded with pagination
+        Read a page of notes and expand the branches requested in leaves.
+        Each branch has its own nonnegative limit and offset. A request can
+        expand up to 256 levels below the root. Deleted notes are excluded.
+        The tree includes the note text only when its title is empty. Use
+        /messages/v2/read for full text, timestamps, files and translations.
       operationId: readMessageTreeJson
       requestBody:
         content:
@@ -769,7 +773,7 @@ components:
         status:
           type: string
           default: "ok"
-        responses:
+        response:
           type: object
           properties:
             list:

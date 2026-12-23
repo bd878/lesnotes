@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"os"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -112,215 +111,131 @@ WHERE user_id = $1 AND parent_id = $2 AND deleted = false
 	return
 }
 
-func (r *ThreadsRepository) ListThreads(ctx context.Context, userID, parentID int64, limit, offset int32, asc bool) (list []*threads.Thread, isLastPage bool, err error) {
-	var tx pgx.Tx
-	tx, err = r.pool.BeginTx(ctx, pgx.TxOptions{})
-	if err != nil {
-		return
-	}
-	defer func() {
-		p := recover()
-		switch {
-		case p != nil:
-			_ = tx.Rollback(ctx)
-			panic(p)
-		case err != nil:
-			tx.Rollback(ctx)
-		default:
-			tx.Commit(ctx)
-		}
-	}()
+func (r *ThreadsRepository) ListThreads(ctx context.Context, userID, parentID int64, limit, offset int32, asc bool) ([]*threads.Thread, bool, error) {
+	return r.ListMessages(ctx, userID, parentID, limit, offset, asc, nil)
+}
 
-	const selectThreads = `
-SELECT id, name, private, private_message, next_id, prev_id, created_at, updated_at
+func (r *ThreadsRepository) ListMessages(ctx context.Context, userID, parentID int64, limit, offset int32, asc bool, privateMessage *bool) (list []*threads.Thread, isLastPage bool, err error) {
+	if limit < 0 || offset < 0 {
+		return nil, false, fmt.Errorf("invalid thread page: limit %d, offset %d", limit, offset)
+	}
+
+	options := pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}
+	err = pgx.BeginTxFunc(ctx, r.pool, options, func(tx pgx.Tx) error {
+		const query = `
+SELECT id, name, title, private, private_message, next_id, prev_id, created_at, updated_at
 FROM %s WHERE user_id = $1 AND parent_id = $2 AND deleted = false
 `
 
-	var rows pgx.Rows
-	rows, err = tx.Query(ctx, r.table(selectThreads), userID, parentID)
-	defer rows.Close()
-	if err != nil {
-		return
-	}
-
-	unordered := make([]*threads.Thread, 0)
-	for rows.Next() {
-		thread := &threads.Thread{
-			ParentId: parentID,
-			UserId:   userID,
-		}
-
-		var createdAt, updatedAt *time.Time
-
-		err = rows.Scan(&thread.Id, &thread.Name, &thread.Private, &thread.PrivateMessage,
-			&thread.NextId, &thread.PrevId, &createdAt, &updatedAt)
+		rows, err := tx.Query(ctx, r.table(query), userID, parentID)
 		if err != nil {
-			return
+			return err
 		}
 
-		thread.CreatedAt = createdAt.Format(time.RFC3339)
-		thread.UpdatedAt = updatedAt.Format(time.RFC3339)
+		defer rows.Close()
 
-		unordered = append(unordered, thread)
-	}
+		// Active private notes can link two public siblings. Filter visibility during traversal.
+		byNext := make(map[int64]*threads.Thread)
+		for rows.Next() {
+			thread := &threads.Thread{UserId: userID, ParentId: parentID}
+			var createdAt, updatedAt time.Time
 
-	var nextID int64
-	list = make([]*threads.Thread, 0)
-	for range unordered {
-		for _, thread := range unordered {
-			if thread.NextId == nextID {
-				list = append(list, thread)
-				nextID = thread.Id
-				break
+			err := rows.Scan(&thread.Id, &thread.Name, &thread.Title, &thread.Private,
+				&thread.PrivateMessage, &thread.NextId, &thread.PrevId, &createdAt, &updatedAt)
+			if err != nil {
+				return err
 			}
+
+			if _, exists := byNext[thread.NextId]; exists {
+				return fmt.Errorf("duplicate next_id %d under parent %d", thread.NextId, parentID)
+			}
+
+			thread.CreatedAt = createdAt.Format(time.RFC3339)
+			thread.UpdatedAt = updatedAt.Format(time.RFC3339)
+			byNext[thread.NextId] = thread
 		}
-	}
 
-	if err = rows.Err(); err != nil {
-		return
-	}
-
-	countQuery := `
-SELECT COUNT(*) FROM %s
-WHERE user_id = $1 AND parent_id = $2 AND deleted = false
-`
-
-	for _, thread := range list {
-		err = tx.QueryRow(ctx, r.table(countQuery), userID, thread.Id).Scan(&thread.Count)
-		if err != nil {
-			return
+		if err := rows.Err(); err != nil {
+			return err
 		}
+
+		// Start at the last sibling, matching the order used by the notes tree.
+		list = make([]*threads.Thread, 0, min(len(byNext), int(limit)))
+		var nextID int64
+		var visible int
+
+		for len(byNext) > 0 {
+			thread, ok := byNext[nextID]
+			if !ok {
+				return fmt.Errorf("broken sibling chain under parent %d at %d", parentID, nextID)
+			}
+
+			delete(byNext, nextID)
+			nextID = thread.Id
+
+			if privateMessage != nil && thread.PrivateMessage != *privateMessage {
+				continue
+			}
+
+			if visible >= int(offset) && len(list) < int(limit) {
+				list = append(list, thread)
+			}
+
+			visible++
+		}
+
+		isLastPage = int64(visible) <= int64(offset)+int64(limit)
+
+		if len(list) == 0 {
+			return nil
+		}
+
+		return r.loadChildCounts(ctx, tx, userID, list, privateMessage)
+	})
+
+	if err != nil {
+		return nil, false, err
 	}
 
-	if int32(len(list)) <= offset+limit {
-		isLastPage = true
-	}
-
-	end := min(int32(len(list)), offset+limit)
-
-	list = list[offset:end]
-
-	return
+	return list, isLastPage, nil
 }
 
-func (r *ThreadsRepository) ListMessages(ctx context.Context, userID, parentID int64, limit, offset int32, asc bool /* TODO: use asc */, privateMessage *bool) (list []*threads.Thread, isLastPage bool, err error) {
-	var tx pgx.Tx
-	tx, err = r.pool.BeginTx(ctx, pgx.TxOptions{})
-	if err != nil {
-		return
-	}
-	defer func() {
-		p := recover()
-		switch {
-		case p != nil:
-			_ = tx.Rollback(ctx)
-			panic(p)
-		case err != nil:
-			tx.Rollback(ctx)
-		default:
-			tx.Commit(ctx)
-		}
-	}()
-
-	/* TODO: use limit, offset in query */
-
-	query := `
-SELECT id, name, private, private_message, next_id, prev_id, created_at, updated_at FROM %s
-WHERE user_id = $1 AND parent_id = $2 AND deleted = false
-`
-
-	slog.Debug("list messages",
-		slog.String("user_id", fmt.Sprintf("%v", userID)),
-		slog.String("parentID", fmt.Sprintf("%v", parentID)),
-		slog.String("limit", fmt.Sprintf("%v", limit)),
-		slog.String("offset", fmt.Sprintf("%v", offset)),
-	)
-
-	var rows pgx.Rows
-	rows, err = tx.Query(ctx, r.table(query), userID, parentID)
-	defer rows.Close()
-	if err != nil {
-		return
-	}
-
-	unordered := make([]*threads.Thread, 0)
-	for rows.Next() {
-		thread := &threads.Thread{
-			ParentId: parentID,
-			UserId:   userID,
-		}
-
-		var createdAt, updatedAt *time.Time
-
-		err = rows.Scan(&thread.Id, &thread.Name, &thread.Private, &thread.PrivateMessage,
-			&thread.NextId, &thread.PrevId, &createdAt, &updatedAt)
-		if err != nil {
-			return
-		}
-
-		thread.CreatedAt = createdAt.Format(time.RFC3339)
-		thread.UpdatedAt = updatedAt.Format(time.RFC3339)
-
-		unordered = append(unordered, thread)
-	}
-
-	slog.Debug("list messages", slog.String("unordered", fmt.Sprintf("%v", unordered)))
-
-	/* create list from root in reverse order */
-	var nextID int64
-	list = make([]*threads.Thread, 0)
-	for range unordered {
-		for _, thread := range unordered {
-			if thread.NextId == nextID {
-				if privateMessage == nil {
-					list = append(list, thread)
-				} else if *privateMessage == true && thread.PrivateMessage == true {
-					list = append(list, thread)
-				} else if *privateMessage == false && thread.PrivateMessage == false {
-					list = append(list, thread)
-				}
-
-				nextID = thread.Id
-				break
-			}
-		}
-	}
-
-	slog.Debug("list messages", slog.String("list", fmt.Sprintf("%v", list)))
-
-	if err = rows.Err(); err != nil {
-		return
-	}
+func (r *ThreadsRepository) loadChildCounts(ctx context.Context, tx pgx.Tx, userID int64, list []*threads.Thread, privateMessage *bool) error {
+	ids := make([]int64, 0, len(list))
+	byID := make(map[int64]*threads.Thread, len(list))
 
 	for _, thread := range list {
-		var countQuery string
-		if privateMessage == nil {
-			countQuery = "SELECT COUNT(*) FROM %s WHERE user_id = $1 AND parent_id = $2 AND deleted = false"
-		} else if *privateMessage == true {
-			countQuery = "SELECT COUNT(*) FROM %s WHERE user_id = $1 AND parent_id = $2 AND private_message = true AND deleted = false"
-		} else if *privateMessage == false {
-			countQuery = "SELECT COUNT(*) FROM %s WHERE user_id = $1 AND parent_id = $2 AND private_message = false AND deleted = false"
+		ids = append(ids, thread.Id)
+		byID[thread.Id] = thread
+	}
+
+	const query = `
+SELECT parent_id, COUNT(*)
+FROM %s
+WHERE user_id = $1 AND parent_id = ANY($2) AND deleted = false
+  AND ($3::boolean IS NULL OR private_message = $3)
+GROUP BY parent_id
+`
+
+	rows, err := tx.Query(ctx, r.table(query), userID, ids, privateMessage)
+	if err != nil {
+		return err
+	}
+
+	defer rows.Close()
+
+	for rows.Next() {
+		var id int64
+		var count int32
+
+		if err := rows.Scan(&id, &count); err != nil {
+			return err
 		}
 
-		err = tx.QueryRow(ctx, r.table(countQuery), userID, thread.Id).Scan(&thread.Count)
-		if err != nil {
-			return
-		}
+		byID[id].Count = count
 	}
 
-	if int32(len(list)) <= offset+limit {
-		isLastPage = true
-	}
-
-	end := min(int32(len(list)), offset+limit)
-
-	if end < offset {
-		list = list[end:end]
-	} else {
-		list = list[offset:end]
-	}
-
-	return
+	return rows.Err()
 }
 
 func (r *ThreadsRepository) PublishMessages(ctx context.Context, ids []int64, userID int64) (err error) {
@@ -410,10 +325,10 @@ func (r *ThreadsRepository) ReorderThread(ctx context.Context, id, userID, paren
 
 	// validate arguments
 
-	updateNextThread := "UPDATE %s SET prev_id = $3 WHERE user_id = $1 AND id = $2"
-	updatePrevThread := "UPDATE %s SET next_id = $3 WHERE user_id = $1 AND id = $2"
-	selectParentID := "SELECT parent_id FROM %s WHERE user_id = $1 AND id = $2"
-	updateMe := "UPDATE %s SET parent_id = $3, next_id = $4, prev_id = $5, updated_at = $6 WHERE user_id = $1 AND id = $2"
+	updateNextThread := "UPDATE %s SET prev_id = $3 WHERE user_id = $1 AND id = $2 AND deleted = false"
+	updatePrevThread := "UPDATE %s SET next_id = $3 WHERE user_id = $1 AND id = $2 AND deleted = false"
+	selectParentID := "SELECT parent_id FROM %s WHERE user_id = $1 AND id = $2 AND deleted = false"
+	updateMe := "UPDATE %s SET parent_id = $3, next_id = $4, prev_id = $5, updated_at = $6 WHERE user_id = $1 AND id = $2 AND deleted = false"
 
 	query := `
 SELECT parent_id, next_id, prev_id FROM %s
@@ -493,28 +408,11 @@ WHERE user_id = $1 AND id = $2 AND deleted = false
 			return
 		}
 	}
-	// end validate parent
 
-	// end validate arguments
-	// unlink
-
-	if currentPrevID != 0 {
-		_, err = tx.Exec(ctx, r.table(updatePrevThread), userID, currentPrevID, currentNextID)
-		if err != nil {
-			slog.Debug("failed to update prev thread", slog.String("error", err.Error()))
-			return
-		}
+	if err := r.unlinkThread(ctx, tx, userID, currentParentID, id, currentPrevID, currentNextID); err != nil {
+		return err
 	}
 
-	if currentNextID != 0 {
-		_, err = tx.Exec(ctx, r.table(updateNextThread), userID, currentNextID, currentPrevID)
-		if err != nil {
-			slog.Debug("failed to update next thread", slog.String("error", err.Error()))
-			return
-		}
-	}
-
-	// end unlink
 	// reorder
 	if prevID != 0 {
 		// reorder before
@@ -631,394 +529,239 @@ func (r *ThreadsRepository) PublishThread(ctx context.Context, id, userID int64,
 	return
 }
 
-func (r *ThreadsRepository) RestoreThread(ctx context.Context, id, userID int64) (err error) {
-	var tx pgx.Tx
-	tx, err = r.pool.BeginTx(ctx, pgx.TxOptions{})
-	if err != nil {
+func (r *ThreadsRepository) RestoreThread(ctx context.Context, id, userID int64) error {
+	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		const selectDeleted = "SELECT parent_id, prev_id, next_id FROM %s WHERE user_id = $1 AND id = $2 AND deleted = true"
+
+		var parentID, prevID, nextID int64
+		err := tx.QueryRow(ctx, r.table(selectDeleted), userID, id).Scan(&parentID, &prevID, &nextID)
+		if err != nil {
+			return err
+		}
+
+		if prevID == 0 && nextID != 0 {
+			// A former first sibling goes before the current first sibling.
+			const first = "SELECT id FROM %s WHERE user_id = $1 AND parent_id = $2 AND prev_id = 0 AND deleted = false"
+
+			err = tx.QueryRow(ctx, r.table(first), userID, parentID).Scan(&nextID)
+		} else {
+			// Prefer the original gap if its neighbors are still adjacent. Otherwise append.
+			const previous = `
+SELECT id, next_id FROM %s
+WHERE user_id = $1 AND parent_id = $2 AND deleted = false
+  AND ((id = $3 AND next_id = $4) OR next_id = 0)
+ORDER BY (next_id = 0) LIMIT 1
+`
+
+			err = tx.QueryRow(ctx, r.table(previous), userID, parentID, prevID, nextID).Scan(&prevID, &nextID)
+		}
+
+		if err == pgx.ErrNoRows {
+			prevID, nextID = 0, 0
+		} else if err != nil {
+			return err
+		}
+
+		if prevID != 0 {
+			const linkPrev = "UPDATE %s SET next_id = $4 WHERE user_id = $1 AND parent_id = $2 AND id = $3 AND next_id = $5 AND deleted = false"
+
+			tag, err := tx.Exec(ctx, r.table(linkPrev), userID, parentID, prevID, id, nextID)
+			if err != nil {
+				return err
+			}
+
+			if tag.RowsAffected() != 1 {
+				return fmt.Errorf("cannot link previous sibling %d to restored thread %d", prevID, id)
+			}
+		}
+
+		if nextID != 0 {
+			const linkNext = "UPDATE %s SET prev_id = $4 WHERE user_id = $1 AND parent_id = $2 AND id = $3 AND prev_id = $5 AND deleted = false"
+
+			tag, err := tx.Exec(ctx, r.table(linkNext), userID, parentID, nextID, id, prevID)
+			if err != nil {
+				return err
+			}
+
+			if tag.RowsAffected() != 1 {
+				return fmt.Errorf("cannot link next sibling %d to restored thread %d", nextID, id)
+			}
+		}
+
+		const restore = "UPDATE %s SET deleted = false, prev_id = $3, next_id = $4 WHERE user_id = $1 AND id = $2"
+
+		_, err = tx.Exec(ctx, r.table(restore), userID, id, prevID, nextID)
+
 		return err
-	}
-	defer func() {
-		p := recover()
-		switch {
-		case p != nil:
-			_ = tx.Rollback(ctx)
-			panic(p)
-		case err != nil:
-			fmt.Fprintf(os.Stderr, "[RestoreThread]: rollback with error: %v\n", err)
-			err = tx.Rollback(ctx)
-		default:
-			err = tx.Commit(ctx)
-		}
-	}()
-
-	selectThread := "SELECT parent_id, next_id, prev_id FROM %s WHERE user_id = $1 AND id = $2 AND deleted = true"
-
-	var parentID, nextID, prevID int64
-	err = tx.QueryRow(ctx, r.table(selectThread), userID, id).Scan(&parentID, &nextID, &prevID)
-	if err != nil {
-		slog.Debug("cannot select thread")
-		return
-	}
-
-	if nextID == 0 && prevID != 0 {
-		return r.restoreLastThread(ctx, tx, id, userID, parentID, prevID)
-	}
-	if prevID == 0 && nextID != 0 {
-		return r.restoreFirstThread(ctx, tx, id, userID, parentID, nextID)
-	}
-	if nextID != 0 && prevID != 0 {
-		return r.restoreMiddleThread(ctx, tx, id, userID, parentID, nextID, prevID)
-	}
-
-	setRestored := "UPDATE %s SET deleted = false WHERE user_id = $1 AND id = $2"
-	_, err = tx.Exec(ctx, r.table(setRestored), userID, id)
-	if err != nil {
-		slog.Debug("cannot mark thread restored", slog.Int64("thread_id", id), slog.Int64("user_id", userID))
-	}
-
-	return
+	})
 }
 
-func (r *ThreadsRepository) restoreLastThread(ctx context.Context, tx pgx.Tx, id, userID, parentID, prevID int64) (err error) {
+func (r *ThreadsRepository) DeleteThread(ctx context.Context, id, userID int64) error {
+	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		const markDeleted = `
+UPDATE %s SET deleted = true
+WHERE user_id = $1 AND id = $2 AND deleted = false
+RETURNING parent_id, prev_id, next_id
+`
 
-	updateMe := "UPDATE %s SET prev_id = $4 WHERE user_id = $1 AND id = $2 AND parent_id = $3"
-	selectPrevNext := "SELECT next_id FROM %s WHERE user_id = $1 AND parent_id = $2 AND id = $3 AND deleted = false"
-	updateLastThread := "UPDATE %s SET next_id = $4 WHERE user_id = $1 AND id = $2 AND parent_id = $3"
-
-	var nextID int64
-	err = tx.QueryRow(ctx, r.table(selectPrevNext), userID, parentID, prevID).Scan(&nextID)
-	if err != nil {
-		slog.Debug("cannot select last")
-		return
-	}
-
-	// we are still the last
-	if nextID == 0 {
-		_, err = tx.Exec(ctx, r.table(updateLastThread), userID, prevID, parentID, id)
+		var parentID, prevID, nextID int64
+		err := tx.QueryRow(ctx, r.table(markDeleted), userID, id).Scan(&parentID, &prevID, &nextID)
 		if err != nil {
-			slog.Debug("cannot update prev thread")
-			return
+			return err
 		}
 
-		_, err = tx.Exec(ctx, r.table(updateMe), userID, id, parentID, prevID)
-		if err != nil {
-			slog.Debug("cannot update me")
-		}
-	} else {
-	// there is a new last thread (not we), link us with it
-		selectLastThread := "SELECT id FROM %s WHERE user_id = $1 AND parent_id = $2 AND next_id = 0 AND deleted = false"
-
-		var lastID int64
-		err = tx.QueryRow(ctx, r.table(selectLastThread), userID, parentID).Scan(&lastID)
-		if err != nil {
-			slog.Debug("cannot select last thread")
-			return
+		if err := r.unlinkThread(ctx, tx, userID, parentID, id, prevID, nextID); err != nil {
+			return err
 		}
 
-		_, err = tx.Exec(ctx, r.table(updateLastThread), userID, lastID, parentID, id)
-		if err != nil {
-			slog.Debug("cannot update last thread")
-			return
-		}
-
-		_, err = tx.Exec(ctx, r.table(updateMe), userID, id, parentID, lastID)
-		if err != nil {
-			slog.Debug("cannot update me")
-		}
-	}
-
-	return
-
+		return r.moveChildren(ctx, tx, userID, id, parentID)
+	})
 }
 
-func (r *ThreadsRepository) restoreFirstThread(ctx context.Context, tx pgx.Tx, id, userID, parentID, nextID int64) (err error) {
+func (r *ThreadsRepository) unlinkThread(ctx context.Context, tx pgx.Tx, userID, parentID, id, prevID, nextID int64) error {
+	if prevID != 0 {
+		const linkPrev = `
+UPDATE %s SET next_id = $4
+WHERE user_id = $1 AND parent_id = $2 AND id = $3 AND next_id = $5 AND deleted = false
+`
 
-	updateFirstThread := "UPDATE %s SET prev_id = $4 WHERE user_id = $1 AND id = $2 AND parent_id = $3"
-	updateMe := "UPDATE %s SET next_id = $4 WHERE user_id = $1 AND id = $2 AND parent_id = $3"
-	selectNextPrev := "SELECT prev_id FROM %s WHERE user_id = $1 AND parent_id = $2 AND id = $3 AND deleted = false"
-
-	var prevID int64
-	err = tx.QueryRow(ctx, r.table(selectNextPrev), userID, parentID, nextID).Scan(&prevID)
-	if err != nil {
-		slog.Debug("cannot select prev")
-		return
-	}
-
-	// we are still the first
-	if prevID == 0 {
-		_, err = tx.Exec(ctx, r.table(updateFirstThread), userID, nextID, parentID, id)
+		tag, err := tx.Exec(ctx, r.table(linkPrev), userID, parentID, prevID, nextID, id)
 		if err != nil {
-			slog.Debug("cannot update next thread")
-			return
+			return err
 		}
 
-		_, err = tx.Exec(ctx, r.table(updateMe), userID, id, parentID, nextID)
-		if err != nil {
-			slog.Debug("cannot update me")
+		if tag.RowsAffected() != 1 {
+			return fmt.Errorf("cannot unlink thread %d from previous sibling %d", id, prevID)
 		}
-	} else {
-	// there is a new first thread (not we), move us on top
-
-		selectFirstThread := "SELECT id FROM %s WHERE user_id = $1 AND parent_id = $2 AND prev_id = 0 AND deleted = false"
-
-		var firstID int64
-		err = tx.QueryRow(ctx, r.table(selectFirstThread), userID, parentID).Scan(&firstID)
-		if err != nil {
-			slog.Debug("cannot select first thread")
-			return
-		}
-
-		_, err = tx.Exec(ctx, r.table(updateFirstThread), userID, firstID, parentID, id)
-		if err != nil {
-			slog.Debug("cannot update first thread")
-			return
-		}
-
-		_, err = tx.Exec(ctx, r.table(updateMe), userID, id, parentID, firstID)
-		if err != nil {
-			slog.Debug("cannot update me")
-		}
-	}
-
-	return
-
-}
-
-func (r *ThreadsRepository) restoreMiddleThread(ctx context.Context, tx pgx.Tx, id, userID, parentID, nextID, prevID int64) (err error) {
-
-	selectNextPrev := "SELECT prev_id FROM %s WHERE user_id = $1 AND parent_id = $2 AND id = $3 AND deleted = false"
-
-	var thisPrevID int64
-	err = tx.QueryRow(ctx, r.table(selectNextPrev), userID, parentID, nextID).Scan(&thisPrevID)
-	if err != nil {
-		slog.Debug("cannot select prev")
-		return
-	}
-
-	// we are still between these prev and next threads
-	if thisPrevID == prevID {
-		updatePrev := "UPDATE %s SET next_id = $4 WHERE user_id = $1 AND parent_id = $2 AND id = $3 AND deleted = false"
-		updateNext := "UPDATE %s SET prev_id = $4 WHERE user_id = $1 AND parent_id = $2 AND id = $3 AND deleted = false"
-		updateMe := "UPDATE %s SET prev_id = $4, next_id = $5 WHERE user_id = $1 AND parent_id = $2 AND id = $3"
-
-		_, err = tx.Exec(ctx, r.table(updatePrev), userID, parentID, prevID, id)
-		if err != nil {
-			slog.Debug("cannot update prev thread")
-			return
-		}
-
-		_, err = tx.Exec(ctx, r.table(updateNext), userID, parentID, nextID, id)
-		if err != nil {
-			slog.Debug("cannot update next thread")
-			return
-		}
-
-		_, err = tx.Exec(ctx, r.table(updateMe), userID, parentID, id, prevID, nextID)
-		if err != nil {
-			slog.Debug("cannot update me")
-		}
-	} else {
-	// there is a new thread between prev and next, move us on top
-
-		selectLast := "SELECT id FROM %s WHERE user_id = $1 AND parent_id = $2 AND next_id = 0 AND deleted = false"
-		updateLast := "UPDATE %s SET next_id = $4 WHERE user_id = $1 AND parent_id = $2 AND id = $3 AND deleted = false"
-		updateMe := "UPDATE %s SET prev_id = $4 WHERE user_id = $1 AND parent_id = $2 AND id = $3"
-
-		var lastID int64
-		err = tx.QueryRow(ctx, r.table(selectLast), userID, parentID).Scan(&lastID)
-		if err != nil {
-			slog.Debug("cannot select last thread")
-			return
-		}
-
-		_, err = tx.Exec(ctx, r.table(updateLast), userID, parentID, lastID, id)
-		if err != nil {
-			slog.Debug("cannot update last")
-			return
-		}
-
-		_, err = tx.Exec(ctx, r.table(updateMe), userID, parentID, id, lastID)
-		if err != nil {
-			slog.Debug("cannot update me")
-		}
-	}
-
-	return
-
-}
-
-func (r *ThreadsRepository) DeleteThread(ctx context.Context, id, userID int64) (err error) {
-	var tx pgx.Tx
-	tx, err = r.pool.BeginTx(ctx, pgx.TxOptions{})
-	if err != nil {
-		return err
-	}
-	defer func() {
-		p := recover()
-		switch {
-		case p != nil:
-			_ = tx.Rollback(ctx)
-			panic(p)
-		case err != nil:
-			fmt.Fprintf(os.Stderr, "[DeleteThread]: rollback with error: %v\n", err)
-			err = tx.Rollback(ctx)
-		default:
-			err = tx.Commit(ctx)
-		}
-	}()
-
-	// Unlink
-	const selectThread = "SELECT parent_id, next_id, prev_id FROM %s WHERE user_id = $1 AND id = $2 AND deleted = false"
-	const updateNextThread = "UPDATE %s SET prev_id = $4 WHERE user_id = $1 AND id = $2 AND parent_id = $3"
-	const updatePrevThread = "UPDATE %s SET next_id = $4 WHERE user_id = $1 AND id = $2 AND parent_id = $3"
-
-	var parentID, nextID, prevID int64
-	err = tx.QueryRow(ctx, r.table(selectThread), userID, id).Scan(&parentID, &nextID, &prevID)
-	if err != nil {
-		slog.Debug("cannot select thread")
-		return
 	}
 
 	if nextID != 0 {
-		_, err = tx.Exec(ctx, r.table(updateNextThread), userID, nextID, parentID, prevID)
-		if err != nil {
-			slog.Debug("cannot update next thread")
-			return
-		}
-	}
-
-	if prevID != 0 {
-		_, err = tx.Exec(ctx, r.table(updatePrevThread), userID, prevID, parentID, nextID)
-		if err != nil {
-			slog.Debug("cannot update prev thread")
-			return
-		}
-	}
-
-	// End unlink
-	// Mark deleted
-	const markDeleted = "UPDATE %s SET deleted = true WHERE user_id = $1 AND id = $2"
-
-	_, err = tx.Exec(ctx, r.table(markDeleted), userID, id)
-	if err != nil {
-		slog.Debug("cannot mark thread deleted")
-		return
-	}
-
-	// End delete
-	// Link children
-	const countChildren = "SELECT COUNT(*) FROM %s WHERE user_id = $1 AND parent_id = $2 AND deleted = false"
-	const selectLastParentThread = "SELECT id FROM %s WHERE user_id = $1 AND parent_id = $2 AND next_id = 0 AND deleted = false"
-	const selectFirstThread = "SELECT id FROM %s WHERE user_id = $1 AND parent_id = $2 AND prev_id = 0 AND deleted = false"
-	const updateFirstThread = "UPDATE %s SET prev_id = $3 WHERE user_id = $1 AND parent_id = $2 AND prev_id = 0 AND deleted = false"
-	const updateLastParentThread = "UPDATE %s SET next_id = $3 WHERE user_id = $1 AND parent_id = $2 AND next_id = 0 AND deleted = false"
-	const moveChildren = "UPDATE %s SET parent_id = $3 WHERE user_id = $1 AND parent_id = $2" // move deleted children also
-
-	var count int32
-	err = tx.QueryRow(ctx, r.table(countChildren), userID, id).Scan(&count)
-	if err != nil {
-		slog.Debug("cannot count children")
-		if err == pgx.ErrNoRows {
-			return nil
-		}
-		return
-	}
-
-	// nothing to move, exit
-	if count == 0 {
-		return nil
-	}
-
-	var lastParentThreadID, firstThreadID int64
-	err = tx.QueryRow(ctx, r.table(selectLastParentThread), userID, parentID).Scan(&lastParentThreadID)
-	if err != nil && err != pgx.ErrNoRows {
-		slog.Debug("cannot select last parent thread")
-		return
-	}
-
-	// it must have children, since count > 0
-	err = tx.QueryRow(ctx, r.table(selectFirstThread), userID, id).Scan(&firstThreadID)
-	if err != nil {
-		slog.Debug("cannot select first thread")
-		return
-	}
-
-	_, err = tx.Exec(ctx, r.table(updateFirstThread), userID, id, lastParentThreadID)
-	if err != nil {
-		slog.Debug("cannot update first thread")
-		return
-	}
-
-	if lastParentThreadID != 0 {
-		// move to non-empty thread
-		_, err = tx.Exec(ctx, r.table(updateLastParentThread), userID, parentID, firstThreadID)
-		if err != nil {
-			slog.Debug("cannot update last parent thread")
-			return
-		}
-	}
-
-	_, err = tx.Exec(ctx, r.table(moveChildren), userID, id, parentID)
-	if err != nil {
-		slog.Debug("cannot move children")
-		return
-	}
-
-	// End link children
-
-	return
-}
-
-func (r *ThreadsRepository) ResolveThread(ctx context.Context, id, userID int64) (path []*threads.PathStep, err error) {
-	const query = `
-SELECT name, private, parent_id, title FROM %s
-WHERE (user_id = $1 OR private = false) AND id = $2 AND deleted = false
+		const linkNext = `
+UPDATE %s SET prev_id = $4
+WHERE user_id = $1 AND parent_id = $2 AND id = $3 AND prev_id = $5 AND deleted = false
 `
 
-	var tx pgx.Tx
-	tx, err = r.pool.BeginTx(ctx, pgx.TxOptions{})
+		tag, err := tx.Exec(ctx, r.table(linkNext), userID, parentID, nextID, prevID, id)
+		if err != nil {
+			return err
+		}
+
+		if tag.RowsAffected() != 1 {
+			return fmt.Errorf("cannot unlink thread %d from next sibling %d", id, nextID)
+		}
+	}
+
+	return nil
+}
+
+func (r *ThreadsRepository) moveChildren(ctx context.Context, tx pgx.Tx, userID, id, parentID int64) error {
+	// An active child list must have exactly one first child.
+	const firstChild = `
+SELECT array_agg(id) FILTER (WHERE prev_id = 0)
+FROM %s WHERE user_id = $1 AND parent_id = $2 AND deleted = false
+GROUP BY parent_id
+`
+
+	var firstIDs []int64
+	var lastID int64
+	switch err := tx.QueryRow(ctx, r.table(firstChild), userID, id).Scan(&firstIDs); err {
+	case pgx.ErrNoRows:
+		// No active children to link. Deleted children still move below.
+	case nil:
+		if len(firstIDs) != 1 {
+			return fmt.Errorf("expected one first child under thread %d, found %d", id, len(firstIDs))
+		}
+
+		const linkLast = `
+UPDATE %s SET next_id = $3
+WHERE user_id = $1 AND parent_id = $2 AND next_id = 0 AND deleted = false
+RETURNING id
+`
+
+		rows, err := tx.Query(ctx, r.table(linkLast), userID, parentID, firstIDs[0])
+		if err != nil {
+			return err
+		}
+
+		lastID, err = pgx.CollectExactlyOneRow(rows, pgx.RowTo[int64])
+		if err != nil && err != pgx.ErrNoRows {
+			return fmt.Errorf("link children of thread %d under parent %d: %w", id, parentID, err)
+		}
+	default:
+		return err
+	}
+
+	const move = `
+UPDATE %s
+SET parent_id = $3,
+    prev_id = CASE WHEN deleted = false AND prev_id = 0 THEN $4 ELSE prev_id END
+WHERE user_id = $1 AND parent_id = $2
+`
+
+	_, err := tx.Exec(ctx, r.table(move), userID, id, parentID, lastID)
+
+	return err
+}
+
+func (r *ThreadsRepository) ResolveThread(ctx context.Context, id, userID int64) ([]*threads.PathStep, error) {
+	// UNION visits each ancestor once, even if a broken parent link forms a cycle.
+	const query = `
+WITH RECURSIVE path AS (
+	SELECT id, parent_id, name, private, title FROM %[1]s
+	WHERE id = $1 AND deleted = false AND (user_id = $2 OR private = false)
+	UNION
+	SELECT t.id, t.parent_id, t.name, t.private, t.title
+	FROM %[1]s t JOIN path p ON t.id = p.parent_id
+	WHERE p.parent_id <> 0 AND t.deleted = false AND (t.user_id = $2 OR t.private = false)
+)
+SELECT id, parent_id, name, private, title FROM path
+`
+
+	rows, err := r.pool.Query(ctx, r.table(query), id, userID)
 	if err != nil {
 		return nil, err
 	}
-	defer func() {
-		p := recover()
-		switch {
-		case p != nil:
-			_ = tx.Rollback(ctx)
-			panic(p)
-		case err != nil:
-			fmt.Fprintf(os.Stderr, "[ResolvePath]: rollback with error: %v\n", err)
-			err = tx.Rollback(ctx)
-		default:
-			err = tx.Commit(ctx)
-		}
-	}()
 
-	threadID := id
+	defer rows.Close()
 
-	path = make([]*threads.PathStep, 0)
-
-	for threadID != 0 {
-		var parentID int64
-
-		step := &threads.PathStep{Id: threadID}
-
-		err = tx.QueryRow(ctx, r.table(query), userID, threadID).Scan(&step.Name, &step.Private, &parentID, &step.Title)
-		if err != nil {
-			return
-		}
-
-		path = append(path, step)
-
-		threadID = parentID
+	type ancestor struct {
+		parentID int64
+		step     *threads.PathStep
 	}
 
-	path = append(path, &threads.PathStep{
-		Id:      threadID, // root
-		Private: true,
-	})
+	byID := make(map[int64]ancestor)
+	for rows.Next() {
+		step := &threads.PathStep{}
+		var parentID int64
 
-	return
+		if err := rows.Scan(&step.Id, &parentID, &step.Name, &step.Private, &step.Title); err != nil {
+			return nil, err
+		}
+
+		byID[step.Id] = ancestor{parentID: parentID, step: step}
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	path := make([]*threads.PathStep, 0, len(byID)+1)
+	for id != 0 {
+		node, ok := byID[id]
+		if !ok {
+			// Stop at an inaccessible or missing ancestor.
+			return path, nil
+		}
+
+		if len(path) == len(byID) {
+			return nil, fmt.Errorf("cycle in thread path at %d", id)
+		}
+
+		path = append(path, node.step)
+		id = node.parentID
+	}
+
+	return append(path, &threads.PathStep{Private: true}), nil
 }
 
 func (r ThreadsRepository) table(query string) string {

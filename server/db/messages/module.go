@@ -6,16 +6,16 @@ import (
 	"os"
 
 	"github.com/bd878/gallery/server/api"
-	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/comments"
+	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/translations"
-	"github.com/bd878/gallery/server/internal/consensus/raft"
-	"github.com/bd878/gallery/server/internal/system"
 	"github.com/bd878/gallery/server/db/messages/config"
 	"github.com/bd878/gallery/server/db/messages/internal/controller/distributed"
 	"github.com/bd878/gallery/server/db/messages/internal/handler/grpc"
 	"github.com/bd878/gallery/server/db/messages/internal/machine"
 	"github.com/bd878/gallery/server/db/messages/internal/repository/postgres"
+	"github.com/bd878/gallery/server/internal/consensus/raft"
+	"github.com/bd878/gallery/server/internal/system"
 )
 
 func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error) {
@@ -30,7 +30,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	}
 
 	controller := application.New(consensus, messagesRepo,
-			translationsRepo, commentsRepo)
+		translationsRepo, commentsRepo)
 
 	messagesHandler := grpc.NewMessagesHandler(controller)
 	translationsHandler := grpc.NewTranslationsHandler(controller)
@@ -58,6 +58,8 @@ func setupRaft(svc system.Service, cfg config.Config, messagesRepo *postgres.Mes
 	if err != nil {
 		return nil, err
 	}
+
+	svc.Waiter().Add(consensus.WaitForSnapshotSignal)
 
 	svc.Waiter().Add(func(ctx context.Context) error {
 		<-ctx.Done()

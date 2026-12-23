@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -162,57 +161,48 @@ SELECT id, user_id, created_at, updated_at, text, private, title FROM %s WHERE n
 	return
 }
 
-func (r *MessagesRepository) ReadBatchMessages(ctx context.Context, userID int64, messageIDs []int64) (list []*messages.Message, err error) {
-	var tx pgx.Tx
-	tx, err = r.pool.BeginTx(ctx, pgx.TxOptions{})
-	if err != nil {
-		return
-	}
-	defer func() {
-		p := recover()
-		switch {
-		case p != nil:
-			_ = tx.Rollback(ctx)
-			panic(p)
-		case err != nil:
-			fmt.Fprintf(os.Stderr, "[ReadBatchMessages]: rollback with error: %v\n", err)
-			err = tx.Rollback(ctx)
-		default:
-			err = tx.Commit(ctx)
-		}
-	}()
+func (r *MessagesRepository) ReadMessageIDByName(ctx context.Context, userIDs []int64, name string) (int64, error) {
+	const query = `
+SELECT id FROM %s
+WHERE deleted = false
+  AND (user_id = ANY($1) OR private = false)
+  AND name = $2
+`
 
-	list = make([]*messages.Message, 0)
+	var messageID int64
+	err := r.pool.QueryRow(ctx, r.table(query), userIDs, name).Scan(&messageID)
+
+	return messageID, err
+}
+
+func (r *MessagesRepository) ReadBatchMessages(ctx context.Context, userID int64, messageIDs []int64) ([]*messages.Message, error) {
+	list := make([]*messages.Message, 0, len(messageIDs))
 	if len(messageIDs) == 0 {
-		return
+		return list, nil
 	}
 
-	var rows pgx.Rows
+	const query = `
+SELECT m.id, m.user_id, m.name, m.private, m.title, m.text, m.created_at, m.updated_at
+FROM %s m
+JOIN unnest($2::bigint[]) WITH ORDINALITY AS x(id, ordering) ON m.id = x.id
+WHERE m.deleted = false AND (m.user_id = $1 OR m.private = false)
+ORDER BY x.ordering
+`
 
-	var order string
-	pairs := make([]string, len(messageIDs))
-	for i, messageID := range messageIDs {
-		pairs[i] = fmt.Sprintf("(%d, %d)", messageID, i)
-	}
-	order = strings.Join(pairs, ",")
-
-	query := r.table(`SELECT m.id, m.user_id, m.name, m.text, m.private, m.created_at, m.updated_at, m.title FROM %s m `) +
-		fmt.Sprintf(` JOIN (VALUES %s) AS x(id, ordering) ON m.id = x.id WHERE (m.user_id = $1 OR private = false) ORDER BY x.ordering ASC`, order)
-
-	rows, err = tx.Query(ctx, query, userID)
-	defer rows.Close()
+	rows, err := r.pool.Query(ctx, r.table(query), userID, messageIDs)
 	if err != nil {
-		return
+		return nil, err
 	}
+
+	defer rows.Close()
 
 	for rows.Next() {
 		message := &messages.Message{}
+		var createdAt, updatedAt time.Time
 
-		var createdAt, updatedAt *time.Time
-
-		err = rows.Scan(&message.Id, &message.UserId, &message.Name, &message.Text, &message.Private, &createdAt, &updatedAt, &message.Title)
-		if err != nil {
-			return
+		if err := rows.Scan(&message.Id, &message.UserId, &message.Name, &message.Private,
+			&message.Title, &message.Text, &createdAt, &updatedAt); err != nil {
+			return nil, err
 		}
 
 		message.CreatedAt = createdAt.Format(time.RFC3339)
@@ -221,11 +211,42 @@ func (r *MessagesRepository) ReadBatchMessages(ctx context.Context, userID int64
 		list = append(list, message)
 	}
 
-	if err = rows.Err(); err != nil {
-		return
+	return list, rows.Err()
+}
+
+func (r *MessagesRepository) ReadTreeMessages(ctx context.Context, userID int64, messageIDs []int64) ([]*messages.TreeMessage, error) {
+	list := make([]*messages.TreeMessage, 0, len(messageIDs))
+	if len(messageIDs) == 0 {
+		return list, nil
 	}
 
-	return
+	// The tree uses the body as a label only when the title is empty.
+	const query = `
+SELECT id, user_id, name, private, title, CASE WHEN title = '' THEN text ELSE '' END
+FROM %s
+WHERE deleted = false AND (user_id = $1 OR private = false)
+  AND id = ANY($2::bigint[])
+`
+
+	rows, err := r.pool.Query(ctx, r.table(query), userID, messageIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	for rows.Next() {
+		message := &messages.TreeMessage{}
+
+		if err := rows.Scan(&message.Id, &message.UserId, &message.Name, &message.Private,
+			&message.Title, &message.Text); err != nil {
+			return nil, err
+		}
+
+		list = append(list, message)
+	}
+
+	return list, rows.Err()
 }
 
 func (r *MessagesRepository) DeleteUserMessages(ctx context.Context, userID int64) (err error) {

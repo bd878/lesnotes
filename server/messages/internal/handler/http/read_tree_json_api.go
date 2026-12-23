@@ -2,9 +2,14 @@ package http
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	middleware "github.com/bd878/gallery/server/internal/middleware/http"
+	"github.com/bd878/gallery/server/messages/internal/controller"
 	"github.com/bd878/gallery/server/messages/pkg/model"
 	server "github.com/bd878/gallery/server/pkg/model"
 	users "github.com/bd878/gallery/server/users/pkg/model"
@@ -62,12 +67,23 @@ func (h *Handler) ReadTreeJsonAPI(w http.ResponseWriter, req *http.Request) (err
 	tree, err := h.controller.ReadTree(req.Context(), user.ID, request.HighlightID, request.HighlightName, request.MessageID, request.Name,
 		request.Limit, request.Offset, privateMessage, request.Leaves)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
+		httpCode, code, explain := http.StatusInternalServerError, model.CodeReadFailed, "failed to read tree"
+
+		switch {
+		case errors.Is(err, controller.ErrInvalidTreePage):
+			httpCode, code, explain = http.StatusBadRequest, server.CodeWrongQuery, controller.ErrInvalidTreePage.Error()
+		case errors.Is(err, controller.ErrTreeTooDeep):
+			httpCode, code, explain = http.StatusBadRequest, server.CodeWrongQuery, controller.ErrTreeTooDeep.Error()
+		case errors.Is(err, controller.ErrPrivateThread), status.Code(err) == codes.NotFound:
+			httpCode, explain = http.StatusNotFound, "thread not found"
+		}
+
+		w.WriteHeader(httpCode)
 		json.NewEncoder(w).Encode(server.ServerResponse{
 			Status: "error",
 			Error: &server.ErrorCode{
-				Code:    model.CodeReadFailed,
-				Explain: "failed to read tree",
+				Code:    code,
+				Explain: explain,
 			},
 		})
 
@@ -75,7 +91,7 @@ func (h *Handler) ReadTreeJsonAPI(w http.ResponseWriter, req *http.Request) (err
 	}
 
 	response, err := json.Marshal(model.ReadTreeResponse{
-		List:  tree,
+		List: tree,
 	})
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)

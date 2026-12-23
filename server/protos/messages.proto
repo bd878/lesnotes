@@ -14,6 +14,8 @@ service Messages {
 	rpc ReadMessage(ReadMessageRequest) returns (ReadMessageResponse) {}
 	rpc ReadMessages(ReadMessagesRequest) returns (ReadMessagesResponse) {}
 	rpc ReadBatchMessages(ReadBatchMessagesRequest) returns (ReadBatchMessagesResponse) {}
+	rpc ReadMessageIDByName(ReadMessageIDByNameRequest) returns (ReadMessageIDByNameResponse) {}
+	rpc ReadTreeMessages(ReadTreeMessagesRequest) returns (ReadTreeMessagesResponse) {}
 }
 
 message MessagesSnapshot {
@@ -61,6 +63,7 @@ message ReadMessagesRequest {
 message ReadBatchMessagesRequest {
 	int64    user_id = 1;
 	repeated int64 ids = 2;
+	reserved 3;
 }
 
 message ReadBatchMessagesResponse {
@@ -76,9 +79,37 @@ message ReadMessageRequest {
 	int64  id = 1;
 	repeated int64  user_ids = 2;
 	string name = 3;
+	reserved 4;
 }
 
 message ReadMessageResponse {
 	optional Message message = 1;
 	bool is_root = 2;
+}
+
+message ReadMessageIDByNameRequest {
+	string name = 1;
+	repeated int64 user_ids = 2;
+}
+
+message ReadMessageIDByNameResponse {
+	int64 id = 1;
+}
+
+message ReadTreeMessagesRequest {
+	int64 user_id = 1;
+	repeated int64 ids = 2;
+}
+
+message TreeMessage {
+	int64  id = 1;
+	int64  user_id = 2;
+	string name = 3;
+	bool   private = 4;
+	string title = 5;
+	string text = 6;
+}
+
+message ReadTreeMessagesResponse {
+	repeated TreeMessage messages = 1;
 }
