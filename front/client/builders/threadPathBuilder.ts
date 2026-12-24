@@ -24,9 +24,6 @@ class ThreadPathBuilder extends AbstractBuilder {
 		return mustache.render(this.isMobile ? templateMobile : template, {
 			path:     this.path.slice(0, -1),
 			lastMessage:   this.path.slice(-1),
-			threadPrivate: function() { return this.private },
-			editPublicThread: this.isAuthed,
-			editThreadHref: function() { return `/messages/${this.ID}/edit` + search },
 
 			lastThreadTarget: "_self",
 			lastThreadExternal: false,

@@ -1,5 +1,4 @@
 import * as is from '../third_party/is';
-import publicThread from './publicThread'
 import newThreadMessage from './newThreadMessage'
 import threadMessage from './threadMessage';
 

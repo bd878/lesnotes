@@ -1,4 +1,5 @@
 import type {IDLimitOffset} from '../types'
+import { PublicUser } from '../api/models/user'
 import * as is from '../third_party/is';
 
 const defaultLimit = parseInt(LIMIT) || 10
@@ -26,7 +27,7 @@ async function getState(ctx, next) {
 	ctx.log.info("<-- getState")
 }
 
-function getSearchParams(ctx): string {
+function getSearchParams(ctx) {
 	const params = new URLSearchParams(ctx.query)
 	return {
 		query: params.get("q"),
@@ -40,7 +41,8 @@ function getToken(ctx): string {
 }
 
 function getIsAuthed(ctx): boolean {
-	return ctx.state.me && ctx.state.me.ID != 0
+	const id = ctx.state.me?.ID
+	return id > 0 && id !== PublicUser.ID
 }
 
 function getMessageID(ctx): number {

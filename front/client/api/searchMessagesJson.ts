@@ -4,7 +4,7 @@ import models from './models';
 async function searchMessagesJson(token: string, query: string, thread: number, name: string, isPublic: number) {
 	let result = {
 		error: models.error(),
-		list: models.EmptySearchList,
+		list: models.searchMessagesList(),
 	}
 
 	console.log("searchMessagesJson", "token", token, "query", query, "thread", thread, "name", name, "public", isPublic)

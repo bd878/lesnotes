@@ -1,12 +1,7 @@
-import { setTimeout } from "node:timers/promises";
 import * as is from '../third_party/is'
 import api from '../api'
-import models from '../api/models'
-
-const limit = parseInt(LIMIT)
 
 async function sendMessage(ctx) {
-	// TODO: proxy send message to messages service, /send
 	ctx.log.info("--> sendMessage")
 
 	let form = ctx.request.body
@@ -41,8 +36,6 @@ async function sendMessage(ctx) {
 		return
 	}
 
-	await waitForThread(ctx, response.message.ID)
-
 	if (is.notEmpty(form.redirectUrl)) {
 		ctx.redirect(form.redirectUrl)
 	} else {
@@ -58,17 +51,3 @@ async function sendMessage(ctx) {
 }
 
 export default sendMessage;
-
-async function waitForThread(ctx, threadID) {
-	let response = { error: models.error() }
-	let i = 0
-	do {
-		response = await api.readThreadJson(ctx.state.token, 0 /* me */, threadID)
-		if (!response.error.error) {
-			break
-		}
-		await setTimeout(500)
-		ctx.log.info(`waiting thread... ${i}, threadID: ${threadID}`)
-		i += 1
-	} while (response.error.error || i < 20)
-}

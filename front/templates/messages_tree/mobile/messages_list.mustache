@@ -2,7 +2,7 @@
 	<div class="grow overflow-y-auto">
 		<ul class="flex flex-col">
 			{{#messages}}
-				<li id="list-{{ID}}" data-message-id="{{ID}}" draggable="true" class="grow-1 max-w-full flex flex-col">
+				<li id="list-{{ID}}" data-message-id="{{ID}}" draggable="{{draggable}}" class="grow-1 max-w-full flex flex-col">
 					<div class="flex flex-row max-w-full whitespace-nowrap justify-between">
 						{{#showCounter}}
 							{{#isFolded}}

@@ -43,7 +43,9 @@ class MessagesListBuilder extends AbstractPublicBuilder {
 			count:             tree.count,
 			messages:          tree.messages,
 			threadID:          threadID,
-			showThreadLink:    function() { return isAuthed || (!this.thread.private && this.count > 0) },
+			draggable:         isAuthed,
+			// read_tree counts only children visible to the current viewer.
+			showThreadLink:    function() { return isAuthed || this.count > 0 },
 
 			hasMessages:       function() { return this.messages.messages.length > 0 },
 			isFolded:          function() { return this.messages.messages.length > 0 },

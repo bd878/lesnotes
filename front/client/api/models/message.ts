@@ -24,7 +24,7 @@ export interface Message {
 	title:         string;
 	count:         number;
 	files:         File[];
-	thread:        Identity;
+	parentMessage: Identity;
 	highlight:     boolean;
 	translations:  TranslationPreview[];
 	messages:      MessagesList;
@@ -63,8 +63,6 @@ const EmptyMessage: Message = Object.freeze({
 	name: "",
 	files:  [],
 	highlight: false,
-	thread: EmptyIdentity,
-	parentThread: EmptyIdentity,
 	parentMessage: EmptyIdentity,
 	translations: [],
 	messages: EmptyMessagesList,
@@ -112,10 +110,8 @@ export default function mapMessageFromProto(message?: any): Message {
 		text:        message.text,
 		name:        message.name,
 		title:       message.title,
-		count:       message.count, // TODO: mv count under thread
+		count:       message.count,
 		highlight:   message.highlight,
-		thread:      mapIdentityFromProto(message.thread),
-		parentThread: mapIdentityFromProto(message.parent_thread),
 		parentMessage: mapIdentityFromProto(message.parent_message),
 		private:     Boolean(message.private),
 		messages:    EmptyMessagesList,

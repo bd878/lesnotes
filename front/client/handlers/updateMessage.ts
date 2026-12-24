@@ -28,17 +28,8 @@ async function updateMessage(ctx, next) {
 
 	const messageID = parseInt(form.id) || 0;
 
-	// TODO: saga on backend
-	response = await api.updateMessageJson(ctx.state.token, messageID, form.text, form.title, form.name, fileIDs)
+	const response = await api.updateMessageJson(ctx.state.token, messageID, form.text, form.title, form.name, fileIDs)
 
-	if (response.error.error) {
-		ctx.log.error(response.error)
-		ctx.state.error = response.error.human
-		ctx.body = "error"
-		return
-	}
-
-	response = await api.updateThreadJson(ctx.state.token, messageID, "", "", form.name)
 	if (response.error.error) {
 		ctx.log.error(response.error)
 		ctx.state.error = response.error.human

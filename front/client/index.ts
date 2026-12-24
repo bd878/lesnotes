@@ -20,7 +20,6 @@ import loadTree from './handlers/loadTree';
 import messageFeatures from './handlers/messageFeatures'
 import loadFiles from './handlers/loadFiles';
 import loadMessage from './handlers/loadMessage';
-import loadThread from './handlers/loadThread';
 import formatTextarea from './handlers/formatTextarea';
 import formatView from './handlers/formatView';
 import getState from './handlers/getState';
@@ -37,6 +36,7 @@ import publishMessage from './handlers/publishMessage';
 import privateMessage from './handlers/privateMessage';
 import sendMessage from './handlers/sendMessage';
 import updateMessage from './handlers/updateMessage';
+import reorderMessage from './handlers/reorderMessage';
 import sendComment from './handlers/sendComment';
 import sendTranslation from './handlers/sendTranslation';
 import loadParentMessage from './handlers/loadParentMessage';
@@ -95,7 +95,7 @@ router
 	.get("signup",                 "/signup",                       etag, noCache, getState, notAuthed, signup)
 	.get("home",                   "/home",                         etag, noCache, getMe, getState, authed, newNoteHref, loadTree, loadFiles, home)
 	.get("newRootMessage",         "/new",                          etag, noCache, getMe, getState, authed, newNoteHref, loadTree, newRootMessage)
-	.get("message",                "/messages/:idOrName",           etag, noCache, getMe, getState, authed, newNoteHref, loadTree, loadThread, loadMessage, messageParentName, threadPath, formatView, messageFeatures, rootMessage)
+	.get("message",                "/messages/:idOrName",           etag, noCache, getMe, getState, authed, newNoteHref, loadTree, loadMessage, messageParentName, threadPath, formatView, messageFeatures, rootMessage)
 	.get("editMessage",            "/messages/:idOrName/edit",      etag, noCache, getMe, getState, authed, newNoteHref, loadTree, loadMessage, messageParentName, threadPath, loadFiles, formatTextarea, messageFeatures, rootMessageEdit)
 	.get("status",                 "/status",                       status, noCache, getState)
 	.get("search",                 "/search",                       etag, noCache, getMe, getState, newNoteHref, searchMessages, searchResult)
@@ -108,6 +108,7 @@ router
 	.post("doPublishMessage",      "/message/publish",              getState, authed, publishMessage)
 	.post("doPrivateMessage",      "/message/private",              getState, authed, privateMessage)
 	.post("doUpdateMessage",       "/message/update",               getState, authed, updateMessage)
+	.post("doReorderMessage",      "/message/reorder",              getState, reorderMessage)
 	.post("doDeleteTranslation",   "/translation/delete",           getState, authed, deleteTranslation)
 	.post("doUpdateTranslation",   "/translation/update",           getState, authed, updateTranslation)
 	.post("doSendComment",         "/comment/send",                 getState, sendComment)
