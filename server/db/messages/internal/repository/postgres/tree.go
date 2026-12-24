@@ -21,18 +21,6 @@ type Child struct {
 	Count           int32
 }
 
-// Serialize moves across lists of the same owner, including empty lists
-// where there is no sibling row to lock.
-func (r *MessagesRepository) withTreeTx(ctx context.Context, userID int64, change func(pgx.Tx) error) error {
-	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock($1::bigint)", userID); err != nil {
-			return err
-		}
-
-		return change(tx)
-	})
-}
-
 // CreateTreeMessage inserts at the top of a list ordered by descending position.
 func (r *MessagesRepository) CreateTreeMessage(ctx context.Context, userID, id, parentID int64,
 	text, title, name string, private, childrenPrivate bool, createdAt, updatedAt string) error {
@@ -41,7 +29,7 @@ func (r *MessagesRepository) CreateTreeMessage(ctx context.Context, userID, id, 
 		return fmt.Errorf("invalid message id %d", id)
 	}
 
-	return r.withTreeTx(ctx, userID, func(tx pgx.Tx) error {
+	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		if err := r.validateParent(ctx, tx, userID, id, parentID); err != nil {
 			return err
 		}
@@ -80,7 +68,7 @@ func (r *MessagesRepository) ReorderMessage(ctx context.Context, userID, id, par
 		return fmt.Errorf("invalid message %d or sibling %d", id, siblingID)
 	}
 
-	return r.withTreeTx(ctx, userID, func(tx pgx.Tx) error {
+	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		// Exclude the moving message when finding the other side of the gap.
 		const gap = `
 SELECT m.parent_id, m.position, s.parent_id,
@@ -173,7 +161,7 @@ func positionBetween(above, below *int64) (int64, bool) {
 
 // DeleteTreeMessage soft-deletes one message and promotes its direct children.
 func (r *MessagesRepository) DeleteTreeMessage(ctx context.Context, userID, id int64) error {
-	return r.withTreeTx(ctx, userID, func(tx pgx.Tx) error {
+	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		const markDeleted = `
 UPDATE %s SET deleted = true
 WHERE user_id = $1 AND id = $2 AND deleted = false
@@ -192,7 +180,7 @@ RETURNING parent_id
 // RestoreTreeMessage reuses the saved position if free, otherwise it inserts at
 // the top. Previously promoted children stay in their current list.
 func (r *MessagesRepository) RestoreTreeMessage(ctx context.Context, userID, id int64) error {
-	return r.withTreeTx(ctx, userID, func(tx pgx.Tx) error {
+	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		const saved = `
 SELECT m.parent_id, m.position, EXISTS (
 	SELECT 1 FROM %[1]s s
