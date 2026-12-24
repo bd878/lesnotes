@@ -87,12 +87,12 @@ SELECT m.parent_id, m.position, s.parent_id,
 	CASE WHEN $4 THEN (
 		SELECT MIN(position) FROM %[1]s
 		WHERE user_id = $1 AND parent_id = s.parent_id AND deleted = false
-		  AND id <> $2 AND position > s.position
+			AND id <> $2 AND position > s.position
 	) ELSE s.position END AS above,
 	CASE WHEN $4 THEN s.position ELSE (
 		SELECT MAX(position) FROM %[1]s
 		WHERE user_id = $1 AND parent_id = s.parent_id AND deleted = false
-		  AND id <> $2 AND position < s.position
+			AND id <> $2 AND position < s.position
 	) END AS below
 FROM %[1]s m JOIN %[1]s s ON m.user_id = s.user_id
 WHERE m.user_id = $1 AND m.id = $2 AND s.id = $3 AND m.deleted = false AND s.deleted = false
@@ -197,7 +197,7 @@ func (r *MessagesRepository) RestoreTreeMessage(ctx context.Context, userID, id 
 SELECT m.parent_id, m.position, EXISTS (
 	SELECT 1 FROM %[1]s s
 	WHERE s.user_id = m.user_id AND s.parent_id = m.parent_id
-	  AND s.position = m.position AND s.deleted = false
+		AND s.position = m.position AND s.deleted = false
 )
 FROM %[1]s m WHERE m.user_id = $1 AND m.id = $2 AND m.deleted = true
 `
@@ -368,13 +368,13 @@ FROM children WHERE m.id = children.id
 const visibleChildren = `
 FROM %[1]s m
 WHERE m.user_id = $1 AND m.parent_id = $2 AND m.deleted = false
-  AND ($3 OR m.private = false)
-  AND ($4::boolean IS NULL OR m.private = $4)
-  AND ($2 = 0 OR EXISTS (
-	SELECT 1 FROM %[1]s p
-	WHERE p.user_id = $1 AND p.id = $2 AND p.deleted = false
-	  AND ($3 OR p.children_private = false)
-  ))
+	AND ($3 OR m.private = false)
+	AND ($4::boolean IS NULL OR m.private = $4)
+	AND ($2 = 0 OR EXISTS (
+		SELECT 1 FROM %[1]s p
+		WHERE p.user_id = $1 AND p.id = $2 AND p.deleted = false
+			AND ($3 OR p.children_private = false)
+	))
 `
 
 func (r *MessagesRepository) CountChildren(ctx context.Context, viewerID, ownerID, parentID int64, private *bool) (int32, error) {
@@ -401,8 +401,8 @@ SELECT m.id, m.user_id, m.name, m.private, m.title,
 	CASE WHEN $3 OR m.children_private = false THEN (
 		SELECT COUNT(*) FROM %[1]s c
 		WHERE c.user_id = m.user_id AND c.parent_id = m.id AND c.deleted = false
-		  AND ($3 OR c.private = false)
-		  AND ($4::boolean IS NULL OR c.private = $4)
+			AND ($3 OR c.private = false)
+			AND ($4::boolean IS NULL OR c.private = $4)
 	) ELSE 0 END
 ` + visibleChildren + `
 ORDER BY m.position DESC, m.id DESC
@@ -440,12 +440,12 @@ func (r *MessagesRepository) ResolvePath(ctx context.Context, viewerID, id int64
 WITH RECURSIVE path AS (
 	SELECT id, user_id, parent_id FROM %[1]s
 	WHERE id = $1 AND deleted = false
-	  AND ((user_id = $2 AND $2 <> $3) OR private = false)
+		AND ((user_id = $2 AND $2 <> $3) OR private = false)
 	UNION
 	SELECT m.id, m.user_id, m.parent_id FROM %[1]s m
 	JOIN path p ON p.parent_id = m.id AND p.user_id = m.user_id
 	WHERE p.parent_id <> 0 AND m.deleted = false
-	  AND ((m.user_id = $2 AND $2 <> $3) OR (m.private = false AND m.children_private = false))
+		AND ((m.user_id = $2 AND $2 <> $3) OR (m.private = false AND m.children_private = false))
 )
 SELECT id, parent_id FROM path
 `
