@@ -125,18 +125,21 @@ func (*MessagesSnapshot_Translation) isMessagesSnapshot_Item() {}
 func (*MessagesSnapshot_Comment) isMessagesSnapshot_Item() {}
 
 type MessageSnapshotItem struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
-	Private       bool                   `protobuf:"varint,3,opt,name=private,proto3" json:"private,omitempty"`
-	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
-	UserId        int64                  `protobuf:"varint,5,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	CreatedAt     string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     string                 `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	Title         string                 `protobuf:"bytes,8,opt,name=title,proto3" json:"title,omitempty"`
-	Deleted       bool                   `protobuf:"varint,9,opt,name=deleted,proto3" json:"deleted,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Text            string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	Private         bool                   `protobuf:"varint,3,opt,name=private,proto3" json:"private,omitempty"`
+	Name            string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	UserId          int64                  `protobuf:"varint,5,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	CreatedAt       string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt       string                 `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Title           string                 `protobuf:"bytes,8,opt,name=title,proto3" json:"title,omitempty"`
+	Deleted         bool                   `protobuf:"varint,9,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	ParentId        int64                  `protobuf:"varint,10,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	Position        int64                  `protobuf:"varint,11,opt,name=position,proto3" json:"position,omitempty"`
+	ChildrenPrivate bool                   `protobuf:"varint,12,opt,name=children_private,json=childrenPrivate,proto3" json:"children_private,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *MessageSnapshotItem) Reset() {
@@ -232,21 +235,45 @@ func (x *MessageSnapshotItem) GetDeleted() bool {
 	return false
 }
 
+func (x *MessageSnapshotItem) GetParentId() int64 {
+	if x != nil {
+		return x.ParentId
+	}
+	return 0
+}
+
+func (x *MessageSnapshotItem) GetPosition() int64 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *MessageSnapshotItem) GetChildrenPrivate() bool {
+	if x != nil {
+		return x.ChildrenPrivate
+	}
+	return false
+}
+
 type Message struct {
-	state         protoimpl.MessageState             `protogen:"open.v1"`
-	Id            int64                              `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	UserId        int64                              `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	CreatedAt     string                             `protobuf:"bytes,3,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     string                             `protobuf:"bytes,4,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	Text          string                             `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
-	Private       bool                               `protobuf:"varint,6,opt,name=private,proto3" json:"private,omitempty"`
-	Name          string                             `protobuf:"bytes,7,opt,name=name,proto3" json:"name,omitempty"`
-	FileIds       []int64                            `protobuf:"varint,8,rep,packed,name=file_ids,json=fileIds,proto3" json:"file_ids,omitempty"`
-	Title         string                             `protobuf:"bytes,9,opt,name=title,proto3" json:"title,omitempty"`
-	Translations  []*translations.TranslationPreview `protobuf:"bytes,10,rep,name=translations,proto3" json:"translations,omitempty"`
-	Files         []*files.File                      `protobuf:"bytes,11,rep,name=files,proto3" json:"files,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState             `protogen:"open.v1"`
+	Id              int64                              `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId          int64                              `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	CreatedAt       string                             `protobuf:"bytes,3,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt       string                             `protobuf:"bytes,4,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Text            string                             `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
+	Private         bool                               `protobuf:"varint,6,opt,name=private,proto3" json:"private,omitempty"`
+	Name            string                             `protobuf:"bytes,7,opt,name=name,proto3" json:"name,omitempty"`
+	FileIds         []int64                            `protobuf:"varint,8,rep,packed,name=file_ids,json=fileIds,proto3" json:"file_ids,omitempty"`
+	Title           string                             `protobuf:"bytes,9,opt,name=title,proto3" json:"title,omitempty"`
+	Translations    []*translations.TranslationPreview `protobuf:"bytes,10,rep,name=translations,proto3" json:"translations,omitempty"`
+	Files           []*files.File                      `protobuf:"bytes,11,rep,name=files,proto3" json:"files,omitempty"`
+	ParentId        int64                              `protobuf:"varint,12,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	Position        int64                              `protobuf:"varint,13,opt,name=position,proto3" json:"position,omitempty"`
+	ChildrenPrivate bool                               `protobuf:"varint,14,opt,name=children_private,json=childrenPrivate,proto3" json:"children_private,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Message) Reset() {
@@ -354,6 +381,27 @@ func (x *Message) GetFiles() []*files.File {
 		return x.Files
 	}
 	return nil
+}
+
+func (x *Message) GetParentId() int64 {
+	if x != nil {
+		return x.ParentId
+	}
+	return 0
+}
+
+func (x *Message) GetPosition() int64 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *Message) GetChildrenPrivate() bool {
+	if x != nil {
+		return x.ChildrenPrivate
+	}
+	return false
 }
 
 type ReadMessagesRequest struct {
@@ -833,15 +881,18 @@ func (x *ReadTreeMessagesRequest) GetIds() []int64 {
 }
 
 type TreeMessage struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Private       bool                   `protobuf:"varint,4,opt,name=private,proto3" json:"private,omitempty"`
-	Title         string                 `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
-	Text          string                 `protobuf:"bytes,6,opt,name=text,proto3" json:"text,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId          int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Name            string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Private         bool                   `protobuf:"varint,4,opt,name=private,proto3" json:"private,omitempty"`
+	Title           string                 `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
+	Text            string                 `protobuf:"bytes,6,opt,name=text,proto3" json:"text,omitempty"`
+	ParentId        int64                  `protobuf:"varint,7,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	Position        int64                  `protobuf:"varint,8,opt,name=position,proto3" json:"position,omitempty"`
+	ChildrenPrivate bool                   `protobuf:"varint,9,opt,name=children_private,json=childrenPrivate,proto3" json:"children_private,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *TreeMessage) Reset() {
@@ -916,6 +967,27 @@ func (x *TreeMessage) GetText() string {
 	return ""
 }
 
+func (x *TreeMessage) GetParentId() int64 {
+	if x != nil {
+		return x.ParentId
+	}
+	return 0
+}
+
+func (x *TreeMessage) GetPosition() int64 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *TreeMessage) GetChildrenPrivate() bool {
+	if x != nil {
+		return x.ChildrenPrivate
+	}
+	return false
+}
+
 type ReadTreeMessagesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Messages      []*TreeMessage         `protobuf:"bytes,1,rep,name=messages,proto3" json:"messages,omitempty"`
@@ -969,7 +1041,7 @@ const file_protos_messages_proto_rawDesc = "" +
 	"\amessage\x18\x01 \x01(\v2 .messages.v1.MessageSnapshotItemH\x00R\amessage\x12L\n" +
 	"\vtranslation\x18\x03 \x01(\v2(.translations.v1.TranslationSnapshotItemH\x00R\vtranslation\x12<\n" +
 	"\acomment\x18\x04 \x01(\v2 .comments.v1.CommentSnapshotItemH\x00R\acommentB\x06\n" +
-	"\x04Item\"\xee\x01\n" +
+	"\x04Item\"\xd2\x02\n" +
 	"\x13MessageSnapshotItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x18\n" +
@@ -981,7 +1053,11 @@ const file_protos_messages_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\a \x01(\tR\tupdatedAt\x12\x14\n" +
 	"\x05title\x18\b \x01(\tR\x05title\x12\x18\n" +
-	"\adeleted\x18\t \x01(\bR\adeleted\"\xd2\x02\n" +
+	"\adeleted\x18\t \x01(\bR\adeleted\x12\x1b\n" +
+	"\tparent_id\x18\n" +
+	" \x01(\x03R\bparentId\x12\x1a\n" +
+	"\bposition\x18\v \x01(\x03R\bposition\x12)\n" +
+	"\x10children_private\x18\f \x01(\bR\x0fchildrenPrivate\"\xb6\x03\n" +
 	"\aMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1d\n" +
@@ -996,7 +1072,10 @@ const file_protos_messages_proto_rawDesc = "" +
 	"\x05title\x18\t \x01(\tR\x05title\x12G\n" +
 	"\ftranslations\x18\n" +
 	" \x03(\v2#.translations.v1.TranslationPreviewR\ftranslations\x12$\n" +
-	"\x05files\x18\v \x03(\v2\x0e.files.v1.FileR\x05files\"n\n" +
+	"\x05files\x18\v \x03(\v2\x0e.files.v1.FileR\x05files\x12\x1b\n" +
+	"\tparent_id\x18\f \x01(\x03R\bparentId\x12\x1a\n" +
+	"\bposition\x18\r \x01(\x03R\bposition\x12)\n" +
+	"\x10children_private\x18\x0e \x01(\bR\x0fchildrenPrivate\"n\n" +
 	"\x13ReadMessagesRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x16\n" +
 	"\x06offset\x18\x02 \x01(\x05R\x06offset\x12\x14\n" +
@@ -1027,14 +1106,17 @@ const file_protos_messages_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"D\n" +
 	"\x17ReadTreeMessagesRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x10\n" +
-	"\x03ids\x18\x02 \x03(\x03R\x03ids\"\x8e\x01\n" +
+	"\x03ids\x18\x02 \x03(\x03R\x03ids\"\xf2\x01\n" +
 	"\vTreeMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x18\n" +
 	"\aprivate\x18\x04 \x01(\bR\aprivate\x12\x14\n" +
 	"\x05title\x18\x05 \x01(\tR\x05title\x12\x12\n" +
-	"\x04text\x18\x06 \x01(\tR\x04text\"P\n" +
+	"\x04text\x18\x06 \x01(\tR\x04text\x12\x1b\n" +
+	"\tparent_id\x18\a \x01(\x03R\bparentId\x12\x1a\n" +
+	"\bposition\x18\b \x01(\x03R\bposition\x12)\n" +
+	"\x10children_private\x18\t \x01(\bR\x0fchildrenPrivate\"P\n" +
 	"\x18ReadTreeMessagesResponse\x124\n" +
 	"\bmessages\x18\x01 \x03(\v2\x18.messages.v1.TreeMessageR\bmessages2\xad\x04\n" +
 	"\bMessages\x12A\n" +

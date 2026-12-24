@@ -76,7 +76,8 @@ func (r *Dumper) Read() (*messages.MessagesSnapshot, error) {
 }
 
 func (r *Dumper) runMessages() {
-	query := "SELECT id, text, private, name, user_id, title, created_at, updated_at, deleted FROM %s"
+	const query = `SELECT id, text, private, name, user_id, title, created_at, updated_at, deleted,
+	parent_id, position, children_private FROM %s`
 
 	defer r.wg.Done()
 	defer slog.Debug("messages dump finished")
@@ -95,7 +96,8 @@ func (r *Dumper) runMessages() {
 
 		var createdAt, updatedAt *time.Time
 		err = rows.Scan(&message.Id, &message.Text, &message.Private, &message.Name,
-			&message.UserId, &message.Title, &createdAt, &updatedAt, &message.Deleted)
+			&message.UserId, &message.Title, &createdAt, &updatedAt, &message.Deleted,
+			&message.ParentId, &message.Position, &message.ChildrenPrivate)
 		if err != nil {
 			slog.Error(err.Error())
 			r.cancel(err)
@@ -256,10 +258,13 @@ func (r *Dumper) Restore(ctx context.Context, snapshot *messages.MessagesSnapsho
 	switch v := snapshot.Item.(type) {
 	case *messages.MessagesSnapshot_Message:
 
-		query := "INSERT INTO %s(id, text, private, name, user_id, title, created_at, updated_at, deleted) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)"
+		const query = `INSERT INTO %s(id, text, private, name, user_id, title, created_at, updated_at, deleted,
+	parent_id, position, children_private)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`
 
 		_, err = tx.Exec(ctx, r.messagesTable(query), v.Message.Id, v.Message.Text, v.Message.Private,
-			v.Message.Name, v.Message.UserId, v.Message.Title, v.Message.CreatedAt, v.Message.UpdatedAt, v.Message.Deleted)
+			v.Message.Name, v.Message.UserId, v.Message.Title, v.Message.CreatedAt, v.Message.UpdatedAt, v.Message.Deleted,
+			v.Message.ParentId, v.Message.Position, v.Message.ChildrenPrivate)
 
 		return
 

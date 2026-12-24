@@ -7,14 +7,14 @@ import (
 	"github.com/hashicorp/raft"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/comments"
+	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/translations"
 	"github.com/bd878/gallery/server/db/messages/pkg/machine"
 )
 
 type MessagesRepository interface {
-	Create(ctx context.Context, id int64, text, title string, userID int64, private bool, name, createdAt, updatedAt string) (err error)
+	Create(ctx context.Context, userID, id, parentID int64, text, title, name string, private, childrenPrivate bool, createdAt, updatedAt string) error
 	Update(ctx context.Context, userID, id int64, text, title, name *string, updatedAt string) (err error)
 	DeleteMessage(ctx context.Context, userID, id int64) (err error)
 	RestoreMessage(ctx context.Context, userID, id int64) (err error)
@@ -106,10 +106,12 @@ func (f *Machine) Apply(record *raft.Log) interface{} {
 
 func (f *Machine) applyAppend(raw []byte) interface{} {
 	var cmd messages.AppendCommand
-	proto.Unmarshal(raw, &cmd)
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
 
-	// Put does not put message with same id twice
-	return f.messagesRepo.Create(context.TODO(), cmd.Id, cmd.Text, cmd.Title, cmd.UserId, cmd.Private, cmd.Name, cmd.CreatedAt, cmd.UpdatedAt)
+	return f.messagesRepo.Create(context.TODO(), cmd.UserId, cmd.Id, cmd.ParentId,
+		cmd.Text, cmd.Title, cmd.Name, cmd.Private, cmd.ChildrenPrivate, cmd.CreatedAt, cmd.UpdatedAt)
 }
 
 func (f *Machine) applyUpdate(raw []byte) interface{} {

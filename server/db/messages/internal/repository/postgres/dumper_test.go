@@ -113,6 +113,7 @@ func snapshotDB(count int) *dumpDB {
 		rows: map[string]*dumpRows{
 			"messages": {remaining: count, values: []any{
 				int64(7), "note", true, "note-7", int64(3), "title", &created, &updated, false,
+				int64(4), int64(2048), true,
 			}},
 			"translations": {remaining: count, values: []any{
 				int64(7), "fr", "texte", "titre", &created, &updated, true,
@@ -164,7 +165,7 @@ func TestDumperReadAndRestore(t *testing.T) {
 	}
 	const created, updated = "2026-01-02T03:04:05Z", "2026-01-02T04:04:05Z"
 	want := map[string][]any{
-		"messages":     {int64(7), "note", true, "note-7", int64(3), "title", created, updated, false},
+		"messages":     {int64(7), "note", true, "note-7", int64(3), "title", created, updated, false, int64(4), int64(2048), true},
 		"translations": {int64(7), "fr", "texte", "titre", created, updated, true},
 		"comments":     {int64(9), int64(7), int64(3), "comment", []byte{0, 255}, created, updated},
 	}
