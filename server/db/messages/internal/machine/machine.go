@@ -2,13 +2,14 @@ package machine
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 
 	"github.com/hashicorp/raft"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/comments"
+	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/translations"
 	"github.com/bd878/gallery/server/db/messages/pkg/machine"
 )
@@ -21,6 +22,10 @@ type MessagesRepository interface {
 	Publish(ctx context.Context, userID int64, ids []int64, updatedAt string) (err error)
 	Private(ctx context.Context, userID int64, ids []int64, updatedAt string) (err error)
 	DeleteUserMessages(ctx context.Context, userID int64) (err error)
+}
+
+type MessageReorderer interface {
+	ReorderMessage(ctx context.Context, userID, id, parentID, beforeID, afterID int64, updatedAt string) error
 }
 
 type TranslationsRepository interface {
@@ -74,6 +79,8 @@ func (f *Machine) Apply(record *raft.Log) interface{} {
 		return f.applyAppend(buf[1:])
 	case machine.UpdateRequest:
 		return f.applyUpdate(buf[1:])
+	case machine.ReorderRequest:
+		return f.applyReorder(buf[1:])
 	case machine.DeleteUserMessagesRequest:
 		return f.applyDeleteUserMessages(buf[1:])
 	case machine.RestoreMessageRequest:
@@ -117,6 +124,21 @@ func (f *Machine) applyUpdate(raw []byte) interface{} {
 	proto.Unmarshal(raw, &cmd)
 
 	return f.messagesRepo.Update(context.TODO(), cmd.UserId, cmd.Id, cmd.Text, cmd.Title, cmd.Name, cmd.UpdatedAt)
+}
+
+func (f *Machine) applyReorder(raw []byte) error {
+	var cmd messages.ReorderCommand
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
+
+	repo, ok := f.messagesRepo.(MessageReorderer)
+	if !ok {
+		return errors.ErrUnsupported
+	}
+
+	return repo.ReorderMessage(context.Background(), cmd.UserId, cmd.Id, cmd.ParentId,
+		cmd.BeforeId, cmd.AfterId, cmd.UpdatedAt)
 }
 
 func (f *Machine) applyDeleteUserMessages(raw []byte) interface{} {

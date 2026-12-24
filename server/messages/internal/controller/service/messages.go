@@ -323,6 +323,29 @@ func (s MessagesController) UpdateMessage(ctx context.Context, id int64, text, t
 	return
 }
 
+func (s MessagesController) ReorderMessage(ctx context.Context, userID int64, request model.ReorderRequest) error {
+	// The next sibling follows the moved message, so place the message before it.
+	cmd, err := proto.Marshal(&messages.ReorderCommand{
+		Id:        request.ID,
+		UserId:    userID,
+		ParentId:  request.ParentID,
+		BeforeId:  request.NextID,
+		AfterId:   request.PrevID,
+		UpdatedAt: time.Now().UTC().Format(time.RFC3339),
+	})
+	if err != nil {
+		return err
+	}
+
+	_, err = s.client.Apply(ctx, &api.Command{
+		ReqType:  int32(machine.ReorderRequest),
+		Cmd:      cmd,
+		Duration: "10s",
+	})
+
+	return err
+}
+
 // Read messages by given ids
 func (s MessagesController) ReadBatchMessages(ctx context.Context, userID int64, ids []int64) (list []*model.Message, err error) {
 	slog.Debug("read batch messages", slog.Int64("user_id", userID), slog.String("ids", fmt.Sprintf("%v", ids)))

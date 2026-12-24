@@ -2,8 +2,12 @@ package grpc
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/bd878/gallery/server/api"
 	"github.com/bd878/gallery/server/api/messages"
@@ -39,7 +43,16 @@ func (h *MessagesHandler) Apply(ctx context.Context, req *api.Command) (resp *ap
 		return nil, err
 	}
 
-	err = h.controller.Apply(ctx, machine.RequestType(req.ReqType), req.Cmd, duration)
+	reqType := machine.RequestType(req.ReqType)
+	err = h.controller.Apply(ctx, reqType, req.Cmd, duration)
+	if reqType == machine.ReorderRequest {
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			return nil, status.Error(codes.NotFound, "message or sibling not found")
+		case errors.Is(err, errors.ErrUnsupported):
+			return nil, status.Error(codes.Unavailable, "message reordering unavailable")
+		}
+	}
 
 	resp = &api.CommandResponse{}
 

@@ -19,5 +19,6 @@ var (
 	CodePrivateFailed  int = 216
 	CodeDeleteFailed   int = 217
 
-	CodeNoCommentID int = 218
+	CodeNoCommentID   int = 218
+	CodeReorderFailed int = 219
 )

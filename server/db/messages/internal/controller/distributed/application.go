@@ -15,6 +15,7 @@ import (
 	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/translations"
 	"github.com/bd878/gallery/server/db/messages/internal/controller"
+	fsm "github.com/bd878/gallery/server/db/messages/internal/machine"
 	"github.com/bd878/gallery/server/db/messages/pkg/machine"
 	users "github.com/bd878/gallery/server/users/pkg/model"
 )
@@ -78,6 +79,13 @@ func New(consensus Consensus, messagesRepo MessagesRepository,
 }
 
 func (m *Distributed) Apply(ctx context.Context, reqType machine.RequestType, cmd []byte, duration time.Duration) (err error) {
+	// Keep moves out of the Raft log until the repository supports message ordering.
+	if reqType == machine.ReorderRequest {
+		if _, ok := m.messagesRepo.(fsm.MessageReorderer); !ok {
+			return errors.ErrUnsupported
+		}
+	}
+
 	var buf bytes.Buffer
 	_, err = buf.Write([]byte{byte(reqType)})
 	if err != nil {

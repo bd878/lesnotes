@@ -49,3 +49,12 @@ message PrivateCommand {
 	int64   user_id = 2;
 	string  updated_at = 3;
 }
+
+message ReorderCommand {
+	int64  id = 1;
+	int64  user_id = 2;
+	int64  parent_id = 3;
+	int64  before_id = 4;
+	int64  after_id = 5;
+	string updated_at = 6;
+}

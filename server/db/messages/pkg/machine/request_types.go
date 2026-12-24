@@ -18,4 +18,5 @@ const (
 	DeleteCommentRequest
 	DeleteMessageCommentsRequest
 	RestoreMessageRequest
+	ReorderRequest
 )

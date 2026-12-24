@@ -1,44 +1,44 @@
 package messages
 
 import (
-	"log/slog"
 	"context"
+	"log/slog"
 
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 
-	"github.com/bd878/gallery/server/messages/config"
-	"github.com/bd878/gallery/server/internal/system"
-	"github.com/bd878/gallery/server/internal/jetstream"
 	"github.com/bd878/gallery/server/internal/am"
-	"github.com/bd878/gallery/server/internal/sec"
-	"github.com/bd878/gallery/server/internal/di"
 	"github.com/bd878/gallery/server/internal/ddd"
-	"github.com/bd878/gallery/server/internal/tm"
-	"github.com/bd878/gallery/server/internal/rpc"
+	"github.com/bd878/gallery/server/internal/di"
+	"github.com/bd878/gallery/server/internal/jetstream"
 	pg "github.com/bd878/gallery/server/internal/postgres"
+	"github.com/bd878/gallery/server/internal/rpc"
+	"github.com/bd878/gallery/server/internal/sec"
+	"github.com/bd878/gallery/server/internal/system"
+	"github.com/bd878/gallery/server/internal/tm"
+	"github.com/bd878/gallery/server/messages/config"
 
-	"github.com/bd878/gallery/server/api/messages"
-	"github.com/bd878/gallery/server/api/translations"
 	"github.com/bd878/gallery/server/api/comments"
-	"github.com/bd878/gallery/server/api/users"
+	"github.com/bd878/gallery/server/api/files"
+	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/sessions"
 	"github.com/bd878/gallery/server/api/threads"
-	"github.com/bd878/gallery/server/api/files"
-	"github.com/bd878/gallery/server/messages/internal/handler/stream"
-	"github.com/bd878/gallery/server/messages/internal/saga"
+	"github.com/bd878/gallery/server/api/translations"
+	"github.com/bd878/gallery/server/api/users"
 	sessionsgateway "github.com/bd878/gallery/server/internal/gateway/sessions"
 	usersgateway "github.com/bd878/gallery/server/internal/gateway/users"
 	httpmiddleware "github.com/bd878/gallery/server/internal/middleware/http"
 	controller "github.com/bd878/gallery/server/messages/internal/controller/service"
-	threadsgateway "github.com/bd878/gallery/server/messages/internal/gateway/threads/grpc"
 	filesgateway "github.com/bd878/gallery/server/messages/internal/gateway/files/grpc"
+	threadsgateway "github.com/bd878/gallery/server/messages/internal/gateway/threads/grpc"
 	httphandler "github.com/bd878/gallery/server/messages/internal/handler/http"
+	"github.com/bd878/gallery/server/messages/internal/handler/stream"
+	"github.com/bd878/gallery/server/messages/internal/saga"
 	usermodel "github.com/bd878/gallery/server/users/pkg/model"
 )
 
@@ -256,6 +256,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	svc.ServeMux().Handle("/messages/v2/private", middleware.Build(handler.PrivateMessagesJsonAPI))
 	svc.ServeMux().Handle("/messages/v2/delete", middleware.Build(handler.DeleteMessagesJsonAPI))
 	svc.ServeMux().Handle("/messages/v2/update", middleware.Build(handler.UpdateMessageJsonAPI))
+	svc.ServeMux().Handle("POST /messages/v2/reorder", middleware.Build(handler.ReorderMessageJsonAPI))
 
 	svc.ServeMux().Handle("/translations/v2/send", middleware.Build(handler.SendTranslationJsonAPI))
 	svc.ServeMux().Handle("/translations/v2/update", middleware.Build(handler.UpdateTranslationJsonAPI))
