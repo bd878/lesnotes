@@ -1,7 +1,7 @@
 import api from './api';
 import models from './models';
 
-async function sendMessage(text: string, title?: string, fileIDs?: number[], thread?: number) {
+async function sendMessage(text: string, title?: string, fileIDs?: number[], parentID?: number) {
 	let result = {
 		error:   models.error(),
 		message: models.message(),
@@ -21,8 +21,8 @@ async function sendMessage(text: string, title?: string, fileIDs?: number[], thr
 		form.append("title", title);
 	}
 
-	if (thread) {
-		form.append("thread", `${thread}`)
+	if (parentID) {
+		form.append("thread", `${parentID}`)
 	}
 
 	try {

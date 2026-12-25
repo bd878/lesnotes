@@ -14,7 +14,7 @@ async function onNewMessageFormSubmit(elems, e) {
 	let fileID = 0;
 
 	const params = new URL(location.toString()).searchParams
-	const threadID = parseInt(elems.newMessageFormElem.thread.value) || 0
+	const parentID = parseInt(elems.newMessageFormElem.message_id.value) || 0
 
 	const fileIDs = []
 

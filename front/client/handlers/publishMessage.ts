@@ -13,15 +13,7 @@ async function publishMessage(ctx, next) {
 	const redirectUrl = form.redirectUrl
 	const id = parseInt(form.id) || 0
 
-	let response = await api.publishMessageJson(ctx.state.token, id)
-	if (response.error.error) {
-		ctx.log.error(response.error)
-		ctx.state.error = response.error.human
-		ctx.body = "error"
-		return
-	}
-
-	response = await api.publishThreadJson(ctx.state.token, id)
+	const response = await api.publishMessageJson(ctx.state.token, id)
 	if (response.error.error) {
 		ctx.log.error(response.error)
 		ctx.state.error = response.error.human

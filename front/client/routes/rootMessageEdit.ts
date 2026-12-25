@@ -6,7 +6,7 @@ import MessagesTreeBuilder from '../builders/messagesTreeBuilder';
 import LayoutBuilder from '../builders/layoutBuilder';
 import AuthBuilder from '../builders/authBuilder';
 import HeaderBuilder from '../builders/headerBuilder';
-import ThreadPathBuilder from '../builders/threadPathBuilder';
+import MessagePathBuilder from '../builders/messagePathBuilder';
 import MessageHeaderBuilder from '../builders/messageHeaderBuilder';
 import SearchFormBuilder from '../builders/searchFormBuilder';
 import MessagesListBuilder from '../builders/messagesListBuilder';
@@ -21,7 +21,7 @@ async function rootMessageEdit(ctx) {
 	const header = new HeaderBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
 	const auth = new AuthBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
 	const messageHeader = new MessageHeaderBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const threadPath = new ThreadPathBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
+	const messagePath = new MessagePathBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
 	const searchForm = new SearchFormBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
 	const messagesList = new MessagesListBuilder(ctx.state.isAuthed, ctx.state.parentName, ctx.state.messageName, ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
 	const tree = new MessagesTreeBuilder(ctx.state.isAuthed, ctx.state.parentName, ctx.state.messageName,
@@ -32,7 +32,7 @@ async function rootMessageEdit(ctx) {
 	}
 
 	if (ctx.userAgent.isMobile) {
-		content.addThreadPath(threadPath.addPath(ctx.state.threadPath || []))
+		content.addMessagePath(messagePath.addPath(ctx.state.messagePath || []))
 	} else {
 		content.addMessagesTree(tree.addList(messagesList.addTree(ctx.state.tree)))
 	}

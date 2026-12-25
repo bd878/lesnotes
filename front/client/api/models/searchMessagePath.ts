@@ -8,14 +8,14 @@ export interface SearchMessagePath {
 	title:    string;
 	name:     string;
 	private:  boolean;
-	threadID: number;
-	path:     string[]; // thread paths, empty for root
+	parentID: number;
+	path:     string[]; // child paths, empty for root
 }
 
 const EmptySearchMessagePath: SearchMessagePath = Object.freeze({
 	ID:       0,
 	userID:   0,
-	threadID: 0,
+	parentID: 0,
 	text:     "",
 	title:    "",
 	name:     "",
@@ -23,7 +23,7 @@ const EmptySearchMessagePath: SearchMessagePath = Object.freeze({
 	path:     [],
 })
 
-export default function mapMessageFromProto(message?: SearchMessage, threadID: number = 0, path: Message[] = []): SearchMessagePath {
+export default function mapMessageFromProto(message?: SearchMessage, parentID: number = 0, path: Message[] = []): SearchMessagePath {
 	if (!message) {
 		return EmptySearchMessagePath
 	}
@@ -35,8 +35,8 @@ export default function mapMessageFromProto(message?: SearchMessage, threadID: n
 		name:      message.name,
 		title:     message.title,
 		private:   message.private,
-		threadID:  threadID,
-		path:      path.map(thread => thread.title), // TODO: title or text
+		parentID: parentID,
+		path:      path.map(message => message.title), // TODO: title or text
 	}
 
 	return res

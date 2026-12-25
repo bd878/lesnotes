@@ -22,7 +22,7 @@ class SearchContentBuilder extends ContentBuilder {
 		this.messagesList = mustache.render(this.isMobile ? searchListTemplateMobile : searchListTemplate, {
 			messages:          list.messages,
 			noMessagesText:    this.i18n("noMessagesText"),
-			showThreadLink:    true,
+			showMessageLink:  true,
 
 			messageHref:       function() {
 				const params = new URLSearchParams(search);
@@ -30,7 +30,7 @@ class SearchContentBuilder extends ContentBuilder {
 				params.delete("trans");
 				return `/search/${this.ID}` + search;
 			},
-			openThreadHref:    function() {
+			openMessageHref:  function() {
 				const params = new URLSearchParams(search);
 				params.delete("nav");
 				params.delete("trans");
@@ -48,7 +48,7 @@ class SearchContentBuilder extends ContentBuilder {
 			hasMessage: this.messageView != undefined,
 		}, {
 			header: this.header,
-			threadPath: this.threadPath,
+			messagePath: this.messagePath,
 			controlPanel: this.controlPanel,
 			messageView: this.messageView,
 			messagesList: this.messagesList,

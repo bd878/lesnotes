@@ -14,8 +14,8 @@ let newMessageFormTemplateMobile = readFileSync(resolve(join(Config.get('basedir
 
 class NewMessageBuilder extends AbstractBuilder {
 	filesList = undefined
-	threadID  = 0
-	threadName = ""
+	messageID = 0
+	messageName = ""
 	redirectUrl = ""
 
 	addFilesList(files: FileWithMime[]) {
@@ -25,13 +25,13 @@ class NewMessageBuilder extends AbstractBuilder {
 		return this
 	}
 
-	addThreadID(threadID: number) {
-		this.threadID = threadID
+	addMessageID(messageID: number) {
+		this.messageID = messageID
 		return this
 	}
 
-	addThreadName(name: string) {
-		this.threadName = name
+	addMessageName(name: string) {
+		this.messageName = name
 		return this
 	}
 
@@ -48,12 +48,11 @@ class NewMessageBuilder extends AbstractBuilder {
 			textPlaceholder:  this.i18n("textPlaceholder"),
 			sendButton:       this.i18n("sendButton"),
 			sendAction:       "/message/send" + this.search,
-			threadID:         this.threadID,
-			threadName:       this.threadName,
+			messageID:       this.messageID,
+			messageName:     this.messageName,
 			redirectUrl:      this.redirectUrl,
 		}, {
 			filesList:        this.filesList,
-			threadPath:       this.threadPath,
 		})
 	}
 }

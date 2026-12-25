@@ -7,7 +7,6 @@ import deleteTranslationJson from './deleteTranslationJson';
 import readPathJson from './readPathJson';
 import readBatchMessagesJson from './readBatchMessagesJson';
 import readMessage from './readMessage';
-import readThreadJson from './readThreadJson';
 import readMessageJson from './readMessageJson';
 import searchMessagesJson from './searchMessagesJson';
 import sendMessageJson from './sendMessageJson';
@@ -17,16 +16,11 @@ import sendCommentJson from './sendCommentJson';
 import updateMessage from './updateMessage';
 import updateMessageJson from './updateMessageJson';
 import updateTranslationJson from './updateTranslationJson';
-import updateThreadJson from './updateThreadJson';
-import updateThread from './updateThread';
+import reorderMessageJson from './reorderMessageJson';
 import updateCommentJson from './updateCommentJson';
-import privateThread from './privateThread';
-import privateThreadJson from './privateThreadJson';
-import publishThread from './publishThread';
 import listFilesJson from './listFilesJson';
 import listCommentsJson from './listCommentsJson';
 import listTranslationsJson from './listTranslationsJson';
-import publishThreadJson from './publishThreadJson';
 import deleteMessage from './deleteMessage';
 import deleteMessageJson from './deleteMessageJson';
 import deleteCommentJson from './deleteCommentJson';
@@ -37,13 +31,11 @@ import privateMessages from './privateMessages';
 import privateMessageJson from './privateMessageJson';
 import privateFileJson from './privateFileJson';
 import publishFileJson from './publishFileJson';
-import moveMessage from './moveMessage';
 import uploadFile from './uploadFile';
 import validateMiniappData from './validateMiniappData';
 import validateTgAuthData from './validateTgAuthData';
 import auth from './auth';
 import authJson from './authJson';
-import reorderThread from './reorderThread';
 import login from './login';
 import logout from './logout';
 import getMe from './getMe';
@@ -71,9 +63,6 @@ export default {
 	deleteTranslationJson,
 	updateTranslationJson,
 	readMessage,
-	readThreadJson,
-	publishThreadJson,
-	privateThreadJson,
 	listFilesJson,
 	listCommentsJson,
 	listTranslationsJson,
@@ -84,8 +73,7 @@ export default {
 	updateMessage,
 	updateMessageJson,
 	updateCommentJson,
-	updateThreadJson,
-	updateThread,
+	reorderMessageJson,
 	deleteMessage,
 	deleteMessageJson,
 	deleteMessages,
@@ -93,16 +81,12 @@ export default {
 	publishMessageJson,
 	privateMessages,
 	privateMessageJson,
-	privateThread,
-	publishThread,
 	publishFileJson,
 	privateFileJson,
-	moveMessage,
 	uploadFile,
 	getFileDownloadUrl,
 	validateMiniappData,
 	validateTgAuthData,
-	reorderThread,
 	readTreeJson,
 	searchMessagesJson,
 }

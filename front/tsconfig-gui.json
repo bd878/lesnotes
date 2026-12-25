@@ -1,7 +1,7 @@
 {
   "include": [
     "./client/api/*",
-    "./client/gui/components/content/contenScript.ts",
+    "./client/gui/components/content/contentScript.ts",
     "environment.d.ts"
   ],
   "compilerOptions": {

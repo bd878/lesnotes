@@ -1,13 +1,13 @@
 import api from './api';
 import models from './models';
 
-async function searchMessagesJson(token: string, query: string, thread: number, name: string, isPublic: number) {
+async function searchMessagesJson(token: string, query: string, parentID: number, name: string, isPublic: number) {
 	let result = {
 		error: models.error(),
-		list: models.EmptySearchList,
+		list: models.searchMessagesList(),
 	}
 
-	console.log("searchMessagesJson", "token", token, "query", query, "thread", thread, "name", name, "public", isPublic)
+	console.log("searchMessagesJson", "token", token, "query", query, "parentID", parentID, "name", name, "public", isPublic)
 
 	try {
 		const [response, error] = await api("/search/v2/messages", {
@@ -17,7 +17,7 @@ async function searchMessagesJson(token: string, query: string, thread: number, 
 				req: {
 					query: query,
 					public: isPublic,
-					thread: thread,
+					thread: parentID,
 					name:   name,
 				}
 			}

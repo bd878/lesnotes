@@ -20,7 +20,6 @@ import loadTree from './handlers/loadTree';
 import messageFeatures from './handlers/messageFeatures'
 import loadFiles from './handlers/loadFiles';
 import loadMessage from './handlers/loadMessage';
-import loadThread from './handlers/loadThread';
 import formatTextarea from './handlers/formatTextarea';
 import formatView from './handlers/formatView';
 import getState from './handlers/getState';
@@ -37,13 +36,14 @@ import publishMessage from './handlers/publishMessage';
 import privateMessage from './handlers/privateMessage';
 import sendMessage from './handlers/sendMessage';
 import updateMessage from './handlers/updateMessage';
+import reorderMessage from './handlers/reorderMessage';
 import sendComment from './handlers/sendComment';
 import sendTranslation from './handlers/sendTranslation';
 import loadParentMessage from './handlers/loadParentMessage';
 import searchMessages from './handlers/searchMessages';
-import threadPath from './handlers/threadPath';
-import newNoteHref from './handlers/newNoteHref';
-import newThreadNoteHref from './handlers/newThreadNoteHref';
+import messagePath from './handlers/messagePath';
+import newRootNoteHref from './handlers/newRootNoteHref';
+import newChildNoteHref from './handlers/newChildNoteHref';
 import messageEditHref from './handlers/messageEditHref';
 import searchMessageEditHref from './handlers/searchMessageEditHref';
 import editHrefRedirect from './handlers/editHrefRedirect';
@@ -60,11 +60,11 @@ import xxx from './routes/xxx';
 import rootMessage from './routes/rootMessage';
 import newRootMessage from './routes/newRootMessage';
 import rootMessageEdit from './routes/rootMessageEdit';
-import threadMessage from './routes/threadMessage';
-import newThreadMessage from './routes/newThreadMessage'
-import threadMessageEdit from './routes/threadMessageEdit';
-import threadTree from './routes/threadTree'
-import threadOrMessage from './routes/threadOrMessage';
+import publicMessage from './routes/publicMessage';
+import newMessage from './routes/newMessage'
+import publicMessageEdit from './routes/publicMessageEdit';
+import messageTree from './routes/messageTree'
+import treeOrMessage from './routes/treeOrMessage';
 import searchMessage from './routes/searchMessage';
 import searchResult from './routes/searchResult';
 import status from './routes/status';
@@ -93,13 +93,13 @@ router
 	.get("login",                  "/login",                        etag, noCache, getState, notAuthed, login)
 	.get("logout",                 "/logout",                       etag, noCache, getState, expireToken, redirectLogin)
 	.get("signup",                 "/signup",                       etag, noCache, getState, notAuthed, signup)
-	.get("home",                   "/home",                         etag, noCache, getMe, getState, authed, newNoteHref, loadTree, loadFiles, home)
-	.get("newRootMessage",         "/new",                          etag, noCache, getMe, getState, authed, newNoteHref, loadTree, newRootMessage)
-	.get("message",                "/messages/:idOrName",           etag, noCache, getMe, getState, authed, newNoteHref, loadTree, loadThread, loadMessage, messageParentName, threadPath, formatView, messageFeatures, rootMessage)
-	.get("editMessage",            "/messages/:idOrName/edit",      etag, noCache, getMe, getState, authed, newNoteHref, loadTree, loadMessage, messageParentName, threadPath, loadFiles, formatTextarea, messageFeatures, rootMessageEdit)
+	.get("home",                   "/home",                         etag, noCache, getMe, getState, authed, newRootNoteHref, loadTree, loadFiles, home)
+	.get("newRootMessage",         "/new",                          etag, noCache, getMe, getState, authed, newRootNoteHref, loadTree, newRootMessage)
+	.get("message",                "/messages/:idOrName",           etag, noCache, getMe, getState, authed, newRootNoteHref, loadTree, loadMessage, messageParentName, messagePath, formatView, messageFeatures, rootMessage)
+	.get("editMessage",            "/messages/:idOrName/edit",      etag, noCache, getMe, getState, authed, newRootNoteHref, loadTree, loadMessage, messageParentName, messagePath, loadFiles, formatTextarea, messageFeatures, rootMessageEdit)
 	.get("status",                 "/status",                       status, noCache, getState)
-	.get("search",                 "/search",                       etag, noCache, getMe, getState, newNoteHref, searchMessages, searchResult)
-	.get("searchMessage",          "/search/:idOrName",             etag, noCache, getMe, getState, newNoteHref, searchMessages, loadMessage, messageParentName, threadPath, loadFiles, searchMessageEditHref, searchMessageDeleteRedirectUrl, formatView, messageFeatures, searchMessage)
+	.get("search",                 "/search",                       etag, noCache, getMe, getState, newRootNoteHref, searchMessages, searchResult)
+	.get("searchMessage",          "/search/:idOrName",             etag, noCache, getMe, getState, newRootNoteHref, searchMessages, loadMessage, messageParentName, messagePath, loadFiles, searchMessageEditHref, searchMessageDeleteRedirectUrl, formatView, messageFeatures, searchMessage)
 	.post("doLogin",               "/login",                        etag, getState, doLogin, redirectHome)
 	.post("doSignup",              "/signup",                       etag, getState, doSignup, redirectHome)
 	.post("doSendMessage",         "/message/send",                 getState, authed, sendMessage)
@@ -108,16 +108,17 @@ router
 	.post("doPublishMessage",      "/message/publish",              getState, authed, publishMessage)
 	.post("doPrivateMessage",      "/message/private",              getState, authed, privateMessage)
 	.post("doUpdateMessage",       "/message/update",               getState, authed, updateMessage)
+	.post("doReorderMessage",      "/message/reorder",              getState, reorderMessage)
 	.post("doDeleteTranslation",   "/translation/delete",           getState, authed, deleteTranslation)
 	.post("doUpdateTranslation",   "/translation/update",           getState, authed, updateTranslation)
 	.post("doSendComment",         "/comment/send",                 getState, sendComment)
 	.post("doSendTranslation",     "/translation/send",             getState, authed, sendTranslation)
-	.get("publicMessage",          "/:messageOrParentName",         etag, noCache, getMe, getState, loadMessage, threadPath, newThreadNoteHref, messageEditHref, deleteRedirectUrl, loadTree, formatView, messageFeatures, threadOrMessage)
-	.get("publicMessageTree",      "/:messageOrParentName/tree",    etag, noCache, getMe, getState, loadMessage, threadPath, newThreadNoteHref, messageEditHref, deleteRedirectUrl, loadTree, formatView, messageFeatures, threadTree)
-	.get("publicMessageEdit",      "/:messageOrParentName/edit",    etag, noCache, getMe, getState, authed, loadMessage, threadPath, newThreadNoteHref, editHrefRedirect, loadTree, loadFiles, messageFeatures, formatTextarea, threadMessageEdit)
-	.get("newMessage",             "/:messageOrParentName/new",     etag, noCache, getMe, getState, authed, loadMessage, threadPath, newThreadNoteHref, loadTree, formatView, newThreadMessage)
-	.get("publicThreadMessage",    "/:parentName/:messageName",         etag, noCache, getMe, getState, loadMessage, threadPath, newThreadNoteHref, messageEditHref, deleteRedirectUrl, loadParentMessage, loadTree, formatView, messageFeatures, threadMessage)
-	.get("publicThreadMessageEdit",  "/:parentName/:messageName/edit",  etag, noCache, getMe, getState, authed, loadMessage, threadPath, newThreadNoteHref, editHrefRedirect, loadTree, loadFiles, messageFeatures, formatTextarea, threadMessageEdit)
+	.get("publicMessage",          "/:messageOrParentName",         etag, noCache, getMe, getState, loadMessage, messagePath, newChildNoteHref, messageEditHref, deleteRedirectUrl, loadTree, formatView, messageFeatures, treeOrMessage)
+	.get("publicMessageTree",      "/:messageOrParentName/tree",    etag, noCache, getMe, getState, loadMessage, messagePath, newChildNoteHref, messageEditHref, deleteRedirectUrl, loadTree, formatView, messageFeatures, messageTree)
+	.get("publicMessageEdit",      "/:messageOrParentName/edit",    etag, noCache, getMe, getState, authed, loadMessage, messagePath, newChildNoteHref, editHrefRedirect, loadTree, loadFiles, messageFeatures, formatTextarea, publicMessageEdit)
+	.get("newMessage",             "/:messageOrParentName/new",     etag, noCache, getMe, getState, authed, loadMessage, messagePath, newChildNoteHref, loadTree, formatView, newMessage)
+	.get("publicChildMessage",    "/:parentName/:messageName",         etag, noCache, getMe, getState, loadMessage, messagePath, newChildNoteHref, messageEditHref, deleteRedirectUrl, loadParentMessage, loadTree, formatView, messageFeatures, publicMessage)
+	.get("publicChildMessageEdit",  "/:parentName/:messageName/edit",  etag, noCache, getMe, getState, authed, loadMessage, messagePath, newChildNoteHref, editHrefRedirect, loadTree, loadFiles, messageFeatures, formatTextarea, publicMessageEdit)
 	.get("any",                    "/:any*",                        getState, xxx)
 
 app.use(router.routes());

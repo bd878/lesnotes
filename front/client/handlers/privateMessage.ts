@@ -13,15 +13,7 @@ async function privateMessage(ctx) {
 	const redirectUrl = form.redirectUrl
 	const id = parseInt(form.id) || 0
 
-	let response = await api.privateMessageJson(ctx.state.token, id)
-	if (response.error.error) {
-		ctx.log.error(response.error)
-		ctx.state.error = response.error.human
-		ctx.body = "error"
-		return
-	}
-
-	response = await api.privateThreadJson(ctx.state.token, id)
+	const response = await api.privateMessageJson(ctx.state.token, id)
 	if (response.error.error) {
 		ctx.log.error(response.error)
 		ctx.state.error = response.error.human

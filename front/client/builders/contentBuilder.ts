@@ -12,8 +12,8 @@ class ContentBuilder extends AbstractBuilder {
 	messageEditForm      = undefined;
 	messageView          = undefined;
 	newMessageForm       = undefined;
-	threadView           = undefined;
-	threadPath           = undefined;
+	nestedMessageView   = undefined;
+	messagePath         = undefined;
 	header               = undefined;
 	messagesTree         = undefined;
 	messageFeatures      = undefined;
@@ -52,8 +52,8 @@ class ContentBuilder extends AbstractBuilder {
 		return this
 	}
 
-	addThreadView(view: ScriptsBuilder) {
-		this.threadView = view.build()
+	addNestedMessageView(view: ScriptsBuilder) {
+		this.nestedMessageView = view.build()
 		this.scripts.push(...view.scripts)
 		return this
 	}
@@ -68,8 +68,8 @@ class ContentBuilder extends AbstractBuilder {
 		return this
 	}
 
-	addThreadPath(threadPath: Builder) {
-		this.threadPath = threadPath.build()
+	addMessagePath(messagePath: Builder) {
+		this.messagePath = messagePath.build()
 		return this
 	}
 
@@ -81,10 +81,10 @@ class ContentBuilder extends AbstractBuilder {
 						|| this.newMessageForm != undefined,
 			hasMessagesTree:      this.messagesTree != undefined,
 		}, {
-			threadPath:           this.threadPath,
+			messagePath:         this.messagePath,
 			messageEditForm:      this.messageEditForm,
 			messageView:          this.messageView,
-			threadView:           this.threadView,
+			nestedMessageView:   this.nestedMessageView,
 			header:               this.header,
 			messageFeatures:      this.messageFeatures,
 			newMessageForm:       this.newMessageForm,
