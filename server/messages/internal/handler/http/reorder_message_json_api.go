@@ -45,13 +45,46 @@ func (h *Handler) ReorderMessageJsonAPI(w http.ResponseWriter, req *http.Request
 		return err
 	}
 
-	if err := request.Validate(); err != nil {
+	if request.ID <= 0 {
 		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
 			Code:    server.CodeWrongFormat,
-			Explain: err.Error(),
+			Explain: "a positive message id is required",
 		})
 
-		return err
+		return nil
+	}
+
+	if request.ParentID < -1 || request.ParentID == request.ID {
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "invalid destination parent",
+		})
+
+		return nil
+	}
+
+	var siblingID int64
+	switch {
+	case request.NextID > 0 && request.PrevID == 0:
+		siblingID = request.NextID
+	case request.PrevID > 0 && request.NextID == 0:
+		siblingID = request.PrevID
+	default:
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "provide exactly one positive sibling id in next or prev",
+		})
+
+		return nil
+	}
+
+	if siblingID == request.ID || siblingID == request.ParentID {
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongFormat,
+			Explain: "the sibling must differ from the message and its parent",
+		})
+
+		return nil
 	}
 
 	if err := h.controller.ReorderMessage(req.Context(), user.ID, request); err != nil {

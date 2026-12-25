@@ -6,41 +6,41 @@ import (
 
 type (
 	Message struct {
-		ID           int64                 `json:"id"`
-		CreatedAt    string                `json:"created_at,omitempty"`
-		UpdatedAt    string                `json:"updated_at,omitempty"`
-		UserID       int64                 `json:"user_id"` // TODO: load user, == 0 for public user
-		Name         string                `json:"name"`
-		Count        int32                 `json:"count"` // count messages in this message thread
-		FileIDs      []int64               `json:"-"`
-		Files        []*files.File         `json:"files"`
-		Translations []*TranslationPreview `json:"translations"`
-		Messages     *MessagesList         `json:"messages,omitempty"`
-		Thread       *Identity             `json:"thread,omitempty"`
-		ParentThread *Identity             `json:"parent_thread,omitempty"`
-		ParentMessage *Identity            `json:"parent_message,omitempty"`
-		Text         string                `json:"text"`
-		Title        string                `json:"title"`
-		Highlight    bool                  `json:"highlight"`
-		Private      bool                  `json:"private"`
+		ID            int64                 `json:"id"`
+		CreatedAt     string                `json:"created_at,omitempty"`
+		UpdatedAt     string                `json:"updated_at,omitempty"`
+		UserID        int64                 `json:"user_id"` // TODO: load user, == 0 for public user
+		Name          string                `json:"name"`
+		Count         int32                 `json:"count"` // count messages in this message thread
+		FileIDs       []int64               `json:"-"`
+		Files         []*files.File         `json:"files"`
+		Translations  []*TranslationPreview `json:"translations"`
+		Messages      *MessagesList         `json:"messages,omitempty"`
+		Thread        *Identity             `json:"thread,omitempty"`
+		ParentThread  *Identity             `json:"parent_thread,omitempty"`
+		ParentMessage *Identity             `json:"parent_message,omitempty"`
+		Text          string                `json:"text"`
+		Title         string                `json:"title"`
+		Highlight     bool                  `json:"highlight"`
+		Private       bool                  `json:"private"`
 	}
 
 	Identity struct {
-		ID           int64                 `json:"id"`
-		Title        string                `json:"title"`
-		Name         string                `json:"name"`
-		Private      bool                  `json:"private"`
+		ID      int64  `json:"id"`
+		Title   string `json:"title"`
+		Name    string `json:"name"`
+		Private bool   `json:"private"`
 	}
 
 	MessagesList struct {
-		Messages    []*Message   `json:"messages"`
-		Name        string       `json:"name"` // thread name
-		ID          int64        `json:"id"`   // thread id
-		IsLastPage  bool         `json:"is_last_page"`
-		IsFirstPage bool         `json:"is_first_page"`
-		Total       int32        `json:"total"`
-		Count       int32        `json:"count"`
-		Offset      int32        `json:"offset"`
+		Messages    []*Message `json:"messages"`
+		Name        string     `json:"name"` // thread name
+		ID          int64      `json:"id"`   // thread id
+		IsLastPage  bool       `json:"is_last_page"`
+		IsFirstPage bool       `json:"is_first_page"`
+		Total       int32      `json:"total"`
+		Count       int32      `json:"count"`
+		Offset      int32      `json:"offset"`
 	}
 
 	SendRequest struct {
@@ -53,6 +53,18 @@ type (
 
 	SendResponse struct {
 		Message *Message `json:"message"`
+	}
+
+	ReorderRequest struct {
+		ID       int64 `json:"id"`
+		ParentID int64 `json:"parent"`
+		NextID   int64 `json:"next"`
+		PrevID   int64 `json:"prev"`
+	}
+
+	ReorderResponse struct {
+		ID          int64  `json:"id"`
+		Description string `json:"description"`
 	}
 
 	PublishRequest struct {
@@ -96,27 +108,27 @@ type (
 	}
 
 	IDLimitOffset struct {
-		ID     int64  `json:"id"`
-		Limit  int32  `json:"limit"`
-		Offset int32  `json:"offset"`
+		ID     int64 `json:"id"`
+		Limit  int32 `json:"limit"`
+		Offset int32 `json:"offset"`
 	}
 
 	ReadTreeRequest struct {
-		HighlightID int64             `json:"highlight"`
-		HighlightName string          `json:"highlight_name"`
-		MessageID   int64             `json:"root"`
-		Name        string            `json:"name"`
-		Limit       int32             `json:"limit"`
-		Offset      int32             `json:"offset"`
-		Leaves      []*IDLimitOffset   `json:"leaves"`
+		HighlightID   int64            `json:"highlight"`
+		HighlightName string           `json:"highlight_name"`
+		MessageID     int64            `json:"root"`
+		Name          string           `json:"name"`
+		Limit         int32            `json:"limit"`
+		Offset        int32            `json:"offset"`
+		Leaves        []*IDLimitOffset `json:"leaves"`
 	}
 
 	ReadTreeResponse struct {
-		List      *MessagesList `json:"list"`
+		List *MessagesList `json:"list"`
 	}
 
 	ReadPathRequest struct {
-		ID int64 `json:"id"`
+		ID   int64  `json:"id"`
 		Name string `json:"name"`
 	}
 
