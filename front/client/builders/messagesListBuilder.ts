@@ -9,11 +9,11 @@ let messagesListTemplate = readFileSync(resolve(join(Config.get('basedir'),'temp
 let messagesListTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/messages_tree/mobile/messages_list.mustache')), { encoding: 'utf-8' });
 
 class MessagesListBuilder extends AbstractPublicBuilder {
-	threadID = 0
+	messageID = 0
 	tree = undefined
 
-	addThreadID(id: number) {
-		this.threadID = id
+	addMessageID(id: number) {
+		this.messageID = id
 		return this
 	}
 
@@ -28,7 +28,7 @@ class MessagesListBuilder extends AbstractPublicBuilder {
 		const parentName = this.parentName
 		const isAuthed = this.isAuthed
 		const isMobile = this.isMobile
-		const threadID = this.threadID
+		const messageID = this.messageID
 		const tree = this.tree
 
 		const close = ((new URLSearchParams(search)).get("close") || "").split(",").map(parseFloat).filter(v => !isNaN(v))
@@ -42,10 +42,10 @@ class MessagesListBuilder extends AbstractPublicBuilder {
 			offset:            tree.offset,
 			count:             tree.count,
 			messages:          tree.messages,
-			threadID:          threadID,
+			messageID:        messageID,
 			draggable:         isAuthed,
-			// read_tree counts only children visible to the current viewer.
-			showThreadLink:    function() { return isAuthed || this.count > 0 },
+			// read_tree counts only messages visible to the current viewer.
+			showMessageLink:  function() { return isAuthed || this.count > 0 },
 
 			hasMessages:       function() { return this.messages.messages.length > 0 },
 			isFolded:          function() { return this.messages.messages.length > 0 },
@@ -62,7 +62,7 @@ class MessagesListBuilder extends AbstractPublicBuilder {
 					return `/${parentName}/${this.name}?` + params.toString();
 				}
 			},
-			openThreadHref:    function() { 
+			openMessageHref:  function() {
 				if (isMobile) {
 					return `/${this.name}/tree` + search
 				} else {
@@ -71,7 +71,7 @@ class MessagesListBuilder extends AbstractPublicBuilder {
 			},
 			unfoldHref:        function() { const params = new URLSearchParams(search); params.set(this.ID || 0, `${limit},0`); return path + "?" + params.toString(); },
 			foldHref:          function() { const params = new URLSearchParams(search); params.delete(this.ID || 0); return path + "?" + params.toString(); },
-			loadMoreHref:      function() { const params = new URLSearchParams(search); params.set(this.threadID || 0, `${this.count+limit},${this.offset}`); return path + "?" + params.toString(); },
+			loadMoreHref:      function() { const params = new URLSearchParams(search); params.set(this.messageID || 0, `${this.count+limit},${this.offset}`); return path + "?" + params.toString(); },
 		}, {
 			list: this.isMobile ? messagesListTemplateMobile : messagesListTemplate,
 		})

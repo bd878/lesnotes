@@ -52,7 +52,7 @@ function updateParentCount(list: HTMLElement, delta: number) {
 		return
 	}
 
-	const link = parent.querySelector<HTMLAnchorElement>(`a[data-thread-id="${parent.dataset.messageId}"]`)
+	const link = parent.querySelector<HTMLAnchorElement>(`a[data-message-count-id="${parent.dataset.messageId}"]`)
 	const counter = link?.querySelector("span")
 	if (!counter) {
 		return

@@ -1,4 +1,4 @@
-async function newNoteHref(ctx, next) {
+async function newRootNoteHref(ctx, next) {
 	if (ctx.userAgent.isMobile) {
 		ctx.state.newNoteHref = "/new" + ctx.search
 	} else {
@@ -7,4 +7,4 @@ async function newNoteHref(ctx, next) {
 	await next()
 }
 
-export default newNoteHref;
+export default newRootNoteHref;

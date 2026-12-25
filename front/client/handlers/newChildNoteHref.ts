@@ -1,7 +1,7 @@
 import * as is from '../third_party/is'
 
-async function newThreadNoteHref(ctx, next) {
-	ctx.log.info("--> newThreadNoteHref")
+async function newChildNoteHref(ctx, next) {
+	ctx.log.info("--> newChildNoteHref")
 
 	if (is.notEmpty(ctx.state.parentName)) {
 		ctx.state.newNoteHref = "/" + ctx.state.parentName + "/new" + ctx.search
@@ -11,7 +11,7 @@ async function newThreadNoteHref(ctx, next) {
 
 	await next()
 
-	ctx.log.info("<-- newThreadNoteHref")
+	ctx.log.info("<-- newChildNoteHref")
 }
 
-export default newThreadNoteHref
+export default newChildNoteHref

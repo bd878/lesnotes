@@ -5,7 +5,7 @@ import models from './models';
 interface ReadPathResponse {
 	error:    Error;
 	path:     Message[];
-	threadID: number;
+	parentID: number;
 }
 
 // id = 0 : path = []
@@ -13,7 +13,7 @@ async function readPathJson(token: string, id: number, name: string): Promise<Re
 	let result: ReadPathResponse = {
 		error:       models.error(),
 		path:        [],
-		threadID:    0,
+		parentID:   0,
 	}
 
 	console.log("readPathJson", "token", token, "id", id, "name", name)
@@ -33,9 +33,9 @@ async function readPathJson(token: string, id: number, name: string): Promise<Re
 		if (error.error) {
 			result.error = models.error(error)
 		} else {
-			// do not .reverse() here; client may append NullThread and then reverse
+			// do not .reverse() here; client may append NullChild and then reverse
 			result.path     = response.path.map(models.message)
-			result.threadID = response.thread
+			result.parentID = response.thread
 		}
 
 	} catch (e) {

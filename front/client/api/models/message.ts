@@ -11,7 +11,7 @@ const ns_in_ms = 10**6
 export interface MessagesList extends Paging {
 	messages: Message[]
 	name: string
-	threadID: number
+	parentID: number
 }
 
 export interface Message {
@@ -41,7 +41,7 @@ export interface Identity {
 const EmptyMessagesList: MessagesList = Object.freeze({
 	...EmptyPaging,
 	name: "",
-	threadID: 0,
+	parentID: 0,
 	messages: [],
 })
 
@@ -77,7 +77,7 @@ function mapMessagesListFromProto(list?: any): MessagesList {
 	const res = {
 		...paging(list),
 		name: list.name,
-		threadID: list.id,
+		parentID: list.id,
 		messages: list.messages.map(mapMessageFromProto),
 	}
 

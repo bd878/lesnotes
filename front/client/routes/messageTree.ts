@@ -1,22 +1,22 @@
 import * as is from '../third_party/is';
 import mobileTree from './mobileTree';
-import threadMessage from './threadMessage'
-import newThreadMessage from './newThreadMessage';
+import publicMessage from './publicMessage'
+import newMessage from './newMessage';
 
-async function threadTree(ctx) {
-	ctx.log.info("--> threadTree")
+async function messageTree(ctx) {
+	ctx.log.info("--> messageTree")
 
 	if (is.notEmpty(ctx.state.tree) && ctx.state.tree.count > 0 && ctx.userAgent.isMobile) {
 		await mobileTree(ctx)
 	} else {
 		if (ctx.state.isAuthed && ctx.userAgent.isMobile) {
-			await newThreadMessage(ctx)
+			await newMessage(ctx)
 		} else {
-			await threadMessage(ctx)
+			await publicMessage(ctx)
 		}
 	}
 
-	ctx.log.info("<-- threadTree")
+	ctx.log.info("<-- messageTree")
 }
 
-export default threadTree
+export default messageTree

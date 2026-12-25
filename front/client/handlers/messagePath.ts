@@ -2,10 +2,10 @@ import * as is from '../third_party/is';
 import {EmptyMessage} from '../api/models/message';
 import readPathJson from '../api/readPathJson';
 
-async function threadPath(ctx, next) {
+async function messagePath(ctx, next) {
 	const token = ctx.state.token
 
-	ctx.log.info("--> threadPath")
+	ctx.log.info("--> messagePath")
 
 	if (is.notEmpty(ctx.state.parentName)) {
 		const result = await readPathJson(token, 0, ctx.state.parentName)
@@ -24,17 +24,17 @@ async function threadPath(ctx, next) {
 
 			result.path.reverse()
 
-			ctx.state.threadPath = result.path
+			ctx.state.messagePath = result.path
 		} else {
-			ctx.state.threadPath = []
+			ctx.state.messagePath = []
 		}
 	} else  if (is.notEmpty(ctx.state.message)) {
-		ctx.state.threadPath = [ctx.state.isAuthed && EmptyMessage, ctx.state.message].filter(Boolean)
+		ctx.state.messagePath = [ctx.state.isAuthed && EmptyMessage, ctx.state.message].filter(Boolean)
 	}
 
 	await next()
 
-	ctx.log.info("<-- threadPath")
+	ctx.log.info("<-- messagePath")
 }
 
-export default threadPath
+export default messagePath

@@ -25,9 +25,9 @@ async function sendMessage(ctx) {
 	}
 
 	fileIDs = fileIDs.map(id => parseInt(id) || 0).filter(is.notEmpty)
-	const threadID = parseInt(form.thread) || 0
+	const parentID = parseInt(form.message_id) || 0
 
-	const response = await api.sendMessageJson(ctx.state.token, form.text, form.title, fileIDs, threadID, true)
+	const response = await api.sendMessageJson(ctx.state.token, form.text, form.title, fileIDs, parentID, true)
 
 	if (response.error.error) {
 		ctx.log.error(response.error)
@@ -40,8 +40,8 @@ async function sendMessage(ctx) {
 		ctx.redirect(form.redirectUrl)
 	} else {
 		const params = new URLSearchParams(ctx.query)
-		if (is.notEmpty(threadID)) {
-			ctx.redirect(ctx.router.url('publicThreadMessage', {parentName: form.thread_name, messageName: response.message.name}, {query: params.toString()}))
+		if (is.notEmpty(parentID)) {
+			ctx.redirect(ctx.router.url('publicChildMessage', {parentName: form.name, messageName: response.message.name}, {query: params.toString()}))
 		} else {
 			ctx.redirect(ctx.router.url('message', {idOrName: response.message.ID}, {query: params.toString()}))
 		}
