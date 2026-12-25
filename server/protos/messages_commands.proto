@@ -12,6 +12,8 @@ message AppendCommand {
 	string  title = 7;
 	string  created_at = 8;
 	string  updated_at = 9;
+	int64   parent_id = 10;
+	bool    children_private = 11;
 }
 
 message UpdateCommand {

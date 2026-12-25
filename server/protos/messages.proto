@@ -37,6 +37,9 @@ message MessageSnapshotItem {
 	string   updated_at = 7;
 	string   title = 8;
 	bool     deleted = 9;
+	int64    parent_id = 10;
+	int64    position = 11;
+	bool     children_private = 12;
 }
 
 message Message {
@@ -51,6 +54,9 @@ message Message {
 	string   title = 9;
 	repeated translations.v1.TranslationPreview translations = 10;
 	repeated files.v1.File files = 11;
+	int64    parent_id = 12;
+	int64    position = 13;
+	bool     children_private = 14;
 }
 
 message ReadMessagesRequest {
@@ -108,6 +114,9 @@ message TreeMessage {
 	bool   private = 4;
 	string title = 5;
 	string text = 6;
+	int64  parent_id = 7;
+	int64  position = 8;
+	bool   children_private = 9;
 }
 
 message ReadTreeMessagesResponse {

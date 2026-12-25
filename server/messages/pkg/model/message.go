@@ -6,23 +6,26 @@ import (
 
 type (
 	Message struct {
-		ID            int64                 `json:"id"`
-		CreatedAt     string                `json:"created_at,omitempty"`
-		UpdatedAt     string                `json:"updated_at,omitempty"`
-		UserID        int64                 `json:"user_id"` // TODO: load user, == 0 for public user
-		Name          string                `json:"name"`
-		Count         int32                 `json:"count"` // count messages in this message thread
-		FileIDs       []int64               `json:"-"`
-		Files         []*files.File         `json:"files"`
-		Translations  []*TranslationPreview `json:"translations"`
-		Messages      *MessagesList         `json:"messages,omitempty"`
-		Thread        *Identity             `json:"thread,omitempty"`
-		ParentThread  *Identity             `json:"parent_thread,omitempty"`
-		ParentMessage *Identity             `json:"parent_message,omitempty"`
-		Text          string                `json:"text"`
-		Title         string                `json:"title"`
-		Highlight     bool                  `json:"highlight"`
-		Private       bool                  `json:"private"`
+		ID              int64                 `json:"id"`
+		CreatedAt       string                `json:"created_at,omitempty"`
+		UpdatedAt       string                `json:"updated_at,omitempty"`
+		UserID          int64                 `json:"user_id"` // TODO: load user, == 0 for public user
+		ParentID        int64                 `json:"-"`
+		Position        int64                 `json:"-"`
+		ChildrenPrivate bool                  `json:"-"`
+		Name            string                `json:"name"`
+		Count           int32                 `json:"count"` // count messages in this message thread
+		FileIDs         []int64               `json:"-"`
+		Files           []*files.File         `json:"files"`
+		Translations    []*TranslationPreview `json:"translations"`
+		Messages        *MessagesList         `json:"messages,omitempty"`
+		Thread          *Identity             `json:"thread,omitempty"`
+		ParentThread    *Identity             `json:"parent_thread,omitempty"`
+		ParentMessage   *Identity             `json:"parent_message,omitempty"`
+		Text            string                `json:"text"`
+		Title           string                `json:"title"`
+		Highlight       bool                  `json:"highlight"`
+		Private         bool                  `json:"private"`
 	}
 
 	Identity struct {

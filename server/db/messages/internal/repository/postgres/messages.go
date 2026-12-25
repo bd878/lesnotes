@@ -24,12 +24,32 @@ func NewMessagesRepository(pool *pgxpool.Pool, tableName string) *MessagesReposi
 	}
 }
 
-func (r *MessagesRepository) Create(ctx context.Context, id int64, text string, title string, userID int64, private bool, name, createdAt, updatedAt string) (err error) {
-	const query = "INSERT INTO %s(id, text, private, name, user_id, title, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"
+func (r *MessagesRepository) Create(ctx context.Context, userID, id, parentID int64,
+	text, title, name string, private, childrenPrivate bool, createdAt, updatedAt string) error {
 
-	_, err = r.pool.Exec(ctx, r.table(query), id, text, private, name, userID, title, createdAt, updatedAt)
+	// Raft applies inserts in order. Leave room between siblings for later moves.
+	const query = `
+INSERT INTO %[1]s (id, user_id, parent_id, position, text, title, name, private, children_private, created_at, updated_at)
+SELECT $1, $2, $3, (
+	SELECT COALESCE(MAX(position), 0) + $11 FROM %[1]s
+	WHERE user_id = $2 AND parent_id = $3 AND deleted = false
+), $4, $5, $6, $7, $8, $9, $10
+WHERE $3::bigint = 0 OR EXISTS (
+	SELECT 1 FROM %[1]s WHERE user_id = $2 AND id = $3 AND deleted = false
+)
+`
 
-	return
+	tag, err := r.pool.Exec(ctx, r.table(query), id, userID, parentID,
+		text, title, name, private, childrenPrivate, createdAt, updatedAt, positionStep)
+	if err != nil {
+		return err
+	}
+
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+
+	return nil
 }
 
 func (r *MessagesRepository) Update(ctx context.Context, userID, id int64, text, title, name *string, updatedAt string) (err error) {
@@ -101,64 +121,43 @@ func (r *MessagesRepository) Read(ctx context.Context, userIDs []int64, id int64
 	return r.ReadByID(ctx, userIDs, id)
 }
 
-func (r *MessagesRepository) ReadByID(ctx context.Context, userIDs []int64, id int64) (message *messages.Message, err error) {
-	message = &messages.Message{
-		Id: id,
-	}
+func scanMessage(row pgx.Row) (*messages.Message, error) {
+	message := &messages.Message{}
+	var createdAt, updatedAt time.Time
 
-	var createdAt, updatedAt *time.Time
-
-	ids := "$2"
-	for i := 1; i < len(userIDs); i++ {
-		ids += fmt.Sprintf(",$%d", i+2)
-	}
-
-	list := make([]interface{}, len(userIDs))
-	for i, id := range userIDs {
-		list[i] = id
-	}
-
-	err = r.pool.QueryRow(ctx, r.table(`
-SELECT user_id, created_at, updated_at, text, private, name, title FROM %s WHERE id = $1 AND deleted = false AND (user_id IN (`+ids+`) OR private = false)
-`), append([]interface{}{id}, list...)...).Scan(&message.UserId, &createdAt, &updatedAt, &message.Text, &message.Private, &message.Name, &message.Title)
+	err := row.Scan(&message.Id, &message.UserId, &message.Name, &message.Private,
+		&message.Title, &message.Text, &createdAt, &updatedAt,
+		&message.ParentId, &message.Position, &message.ChildrenPrivate)
 	if err != nil {
-		return
+		return nil, err
 	}
 
 	message.CreatedAt = createdAt.Format(time.RFC3339)
 	message.UpdatedAt = updatedAt.Format(time.RFC3339)
 
-	return
+	return message, nil
 }
 
-func (r *MessagesRepository) ReadByName(ctx context.Context, userIDs []int64, name string) (message *messages.Message, err error) {
-	message = &messages.Message{
-		Name: name,
-	}
+func (r *MessagesRepository) ReadByID(ctx context.Context, userIDs []int64, id int64) (*messages.Message, error) {
+	const query = `
+SELECT id, user_id, name, private, title, text, created_at, updated_at,
+	parent_id, position, children_private
+FROM %s
+WHERE id = $1 AND deleted = false AND (user_id = ANY($2) OR private = false)
+`
 
-	var createdAt, updatedAt *time.Time
+	return scanMessage(r.pool.QueryRow(ctx, r.table(query), id, userIDs))
+}
 
-	ids := "$2"
-	for i := 1; i < len(userIDs); i++ {
-		ids += fmt.Sprintf(",$%d", i+2)
-	}
+func (r *MessagesRepository) ReadByName(ctx context.Context, userIDs []int64, name string) (*messages.Message, error) {
+	const query = `
+SELECT id, user_id, name, private, title, text, created_at, updated_at,
+	parent_id, position, children_private
+FROM %s
+WHERE name = $1 AND deleted = false AND (user_id = ANY($2) OR private = false)
+`
 
-	list := make([]interface{}, len(userIDs))
-	for i, id := range userIDs {
-		list[i] = id
-	}
-
-	err = r.pool.QueryRow(ctx, r.table(`
-SELECT id, user_id, created_at, updated_at, text, private, title FROM %s WHERE name = $1 AND deleted = false AND (user_id IN (`+ids+`) OR private = false)
-`), append([]interface{}{name}, list...)...).Scan(&message.Id, &message.UserId, &createdAt, &updatedAt, &message.Text, &message.Private, &message.Title)
-	if err != nil {
-		return
-	}
-
-	message.CreatedAt = createdAt.Format(time.RFC3339)
-	message.UpdatedAt = updatedAt.Format(time.RFC3339)
-
-	return
+	return scanMessage(r.pool.QueryRow(ctx, r.table(query), name, userIDs))
 }
 
 func (r *MessagesRepository) ReadMessageIDByName(ctx context.Context, userIDs []int64, name string) (int64, error) {
@@ -182,7 +181,8 @@ func (r *MessagesRepository) ReadBatchMessages(ctx context.Context, userID int64
 	}
 
 	const query = `
-SELECT m.id, m.user_id, m.name, m.private, m.title, m.text, m.created_at, m.updated_at
+SELECT m.id, m.user_id, m.name, m.private, m.title, m.text, m.created_at, m.updated_at,
+	m.parent_id, m.position, m.children_private
 FROM %s m
 JOIN unnest($2::bigint[]) WITH ORDINALITY AS x(id, ordering) ON m.id = x.id
 WHERE m.deleted = false AND (m.user_id = $1 OR m.private = false)
@@ -197,16 +197,10 @@ ORDER BY x.ordering
 	defer rows.Close()
 
 	for rows.Next() {
-		message := &messages.Message{}
-		var createdAt, updatedAt time.Time
-
-		if err := rows.Scan(&message.Id, &message.UserId, &message.Name, &message.Private,
-			&message.Title, &message.Text, &createdAt, &updatedAt); err != nil {
+		message, err := scanMessage(rows)
+		if err != nil {
 			return nil, err
 		}
-
-		message.CreatedAt = createdAt.Format(time.RFC3339)
-		message.UpdatedAt = updatedAt.Format(time.RFC3339)
 
 		list = append(list, message)
 	}
@@ -222,7 +216,8 @@ func (r *MessagesRepository) ReadTreeMessages(ctx context.Context, userID int64,
 
 	// The tree uses the body as a label only when the title is empty.
 	const query = `
-SELECT id, user_id, name, private, title, CASE WHEN title = '' THEN text ELSE '' END
+SELECT id, user_id, name, private, title, CASE WHEN title = '' THEN text ELSE '' END,
+	parent_id, position, children_private
 FROM %s
 WHERE deleted = false AND (user_id = $1 OR private = false)
   AND id = ANY($2::bigint[])
@@ -233,20 +228,15 @@ WHERE deleted = false AND (user_id = $1 OR private = false)
 		return nil, err
 	}
 
-	defer rows.Close()
-
-	for rows.Next() {
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (*messages.TreeMessage, error) {
 		message := &messages.TreeMessage{}
-
-		if err := rows.Scan(&message.Id, &message.UserId, &message.Name, &message.Private,
-			&message.Title, &message.Text); err != nil {
+		if err := row.Scan(&message.Id, &message.UserId, &message.Name, &message.Private,
+			&message.Title, &message.Text, &message.ParentId, &message.Position, &message.ChildrenPrivate); err != nil {
 			return nil, err
 		}
 
-		list = append(list, message)
-	}
-
-	return list, rows.Err()
+		return message, nil
+	})
 }
 
 func (r *MessagesRepository) DeleteUserMessages(ctx context.Context, userID int64) (err error) {
@@ -287,7 +277,7 @@ func (r *MessagesRepository) ReadMessages(ctx context.Context, userID int64, lim
 			panic(p)
 		case err != nil:
 			fmt.Fprintf(os.Stderr, "[ReadMessages]: rollback with error: %v\n", err)
-			err = tx.Rollback(ctx)
+			_ = tx.Rollback(ctx)
 		default:
 			err = tx.Commit(ctx)
 		}
@@ -296,29 +286,26 @@ func (r *MessagesRepository) ReadMessages(ctx context.Context, userID int64, lim
 	var rows pgx.Rows
 
 	query := `
-SELECT id, user_id, name, text, private, created_at, updated_at, title FROM %s
+SELECT id, user_id, name, private, title, text, created_at, updated_at,
+	parent_id, position, children_private
+FROM %s
 WHERE user_id = $1 AND deleted = false ORDER BY created_at DESC LIMIT $2 OFFSET $3
 `
 
 	rows, err = tx.Query(ctx, r.table(query), userID, limit, offset)
-	defer rows.Close()
 	if err != nil {
 		return
 	}
 
+	defer rows.Close()
+
 	list = make([]*messages.Message, 0)
 	for rows.Next() {
-		message := &messages.Message{}
-
-		var createdAt, updatedAt time.Time
-
-		err = rows.Scan(&message.Id, &message.UserId, &message.Name, &message.Text, &message.Private, &createdAt, &updatedAt, &message.Title)
+		var message *messages.Message
+		message, err = scanMessage(rows)
 		if err != nil {
 			return
 		}
-
-		message.CreatedAt = createdAt.Format(time.RFC3339)
-		message.UpdatedAt = updatedAt.Format(time.RFC3339)
 
 		list = append(list, message)
 	}

@@ -72,16 +72,21 @@ func (s MessagesController) SaveMessage(ctx context.Context, id int64, text, tit
 	createdAt := time.Now().UTC().Format(time.RFC3339)
 	updatedAt := time.Now().UTC().Format(time.RFC3339)
 
+	// A new child list starts private, even for a public message.
+	const childrenPrivate = true
+
 	cmd, err := proto.Marshal(&messages.AppendCommand{
-		Id:        id,
-		Text:      text,
-		Title:     title,
-		FileIds:   fileIDs,
-		UserId:    userID,
-		Private:   private,
-		Name:      name,
-		CreatedAt: createdAt,
-		UpdatedAt: updatedAt,
+		Id:              id,
+		Text:            text,
+		Title:           title,
+		FileIds:         fileIDs,
+		UserId:          userID,
+		ParentId:        threadID,
+		ChildrenPrivate: childrenPrivate,
+		Private:         private,
+		Name:            name,
+		CreatedAt:       createdAt,
+		UpdatedAt:       updatedAt,
 	})
 	if err != nil {
 		return nil, err
@@ -108,13 +113,15 @@ func (s MessagesController) SaveMessage(ctx context.Context, id int64, text, tit
 	}
 
 	message = &model.Message{
-		ID:      id,
-		Text:    text,
-		Title:   title,
-		Name:    name,
-		FileIDs: fileIDs,
-		UserID:  userID,
-		Private: private,
+		ID:              id,
+		Text:            text,
+		Title:           title,
+		Name:            name,
+		FileIDs:         fileIDs,
+		UserID:          userID,
+		ParentID:        threadID,
+		ChildrenPrivate: childrenPrivate,
+		Private:         private,
 	}
 
 	s.messagesSaved.Inc()
