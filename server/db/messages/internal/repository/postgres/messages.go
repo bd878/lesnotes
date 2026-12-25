@@ -228,20 +228,15 @@ WHERE deleted = false AND (user_id = $1 OR private = false)
 		return nil, err
 	}
 
-	defer rows.Close()
-
-	for rows.Next() {
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (*messages.TreeMessage, error) {
 		message := &messages.TreeMessage{}
-
-		if err := rows.Scan(&message.Id, &message.UserId, &message.Name, &message.Private,
+		if err := row.Scan(&message.Id, &message.UserId, &message.Name, &message.Private,
 			&message.Title, &message.Text, &message.ParentId, &message.Position, &message.ChildrenPrivate); err != nil {
 			return nil, err
 		}
 
-		list = append(list, message)
-	}
-
-	return list, rows.Err()
+		return message, nil
+	})
 }
 
 func (r *MessagesRepository) DeleteUserMessages(ctx context.Context, userID int64) (err error) {
