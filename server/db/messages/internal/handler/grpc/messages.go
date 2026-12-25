@@ -46,11 +46,8 @@ func (h *MessagesHandler) Apply(ctx context.Context, req *api.Command) (resp *ap
 	reqType := machine.RequestType(req.ReqType)
 	err = h.controller.Apply(ctx, reqType, req.Cmd, duration)
 	if reqType == machine.ReorderRequest {
-		switch {
-		case errors.Is(err, sql.ErrNoRows):
+		if errors.Is(err, sql.ErrNoRows) {
 			return nil, status.Error(codes.NotFound, "message or sibling not found")
-		case errors.Is(err, errors.ErrUnsupported):
-			return nil, status.Error(codes.Unavailable, "message reordering unavailable")
 		}
 	}
 

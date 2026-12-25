@@ -2,7 +2,6 @@ package machine
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 
 	"github.com/hashicorp/raft"
@@ -16,16 +15,13 @@ import (
 
 type MessagesRepository interface {
 	Create(ctx context.Context, userID, id, parentID int64, text, title, name string, private, childrenPrivate bool, createdAt, updatedAt string) error
+	ReorderMessage(ctx context.Context, userID, id, parentID, beforeID, afterID int64, updatedAt string) error
 	Update(ctx context.Context, userID, id int64, text, title, name *string, updatedAt string) (err error)
 	DeleteMessage(ctx context.Context, userID, id int64) (err error)
 	RestoreMessage(ctx context.Context, userID, id int64) (err error)
 	Publish(ctx context.Context, userID int64, ids []int64, updatedAt string) (err error)
 	Private(ctx context.Context, userID int64, ids []int64, updatedAt string) (err error)
 	DeleteUserMessages(ctx context.Context, userID int64) (err error)
-}
-
-type MessageReorderer interface {
-	ReorderMessage(ctx context.Context, userID, id, parentID, beforeID, afterID int64, updatedAt string) error
 }
 
 type TranslationsRepository interface {
@@ -136,12 +132,7 @@ func (f *Machine) applyReorder(raw []byte) error {
 		return err
 	}
 
-	repo, ok := f.messagesRepo.(MessageReorderer)
-	if !ok {
-		return errors.ErrUnsupported
-	}
-
-	return repo.ReorderMessage(context.Background(), cmd.UserId, cmd.Id, cmd.ParentId,
+	return f.messagesRepo.ReorderMessage(context.Background(), cmd.UserId, cmd.Id, cmd.ParentId,
 		cmd.BeforeId, cmd.AfterId, cmd.UpdatedAt)
 }
 
