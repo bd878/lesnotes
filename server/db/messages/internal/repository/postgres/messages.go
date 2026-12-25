@@ -108,19 +108,10 @@ func (r *MessagesRepository) ReadByID(ctx context.Context, userIDs []int64, id i
 
 	var createdAt, updatedAt *time.Time
 
-	ids := "$2"
-	for i := 1; i < len(userIDs); i++ {
-		ids += fmt.Sprintf(",$%d", i+2)
-	}
-
-	list := make([]interface{}, len(userIDs))
-	for i, id := range userIDs {
-		list[i] = id
-	}
-
 	err = r.pool.QueryRow(ctx, r.table(`
-SELECT user_id, created_at, updated_at, text, private, name, title FROM %s WHERE id = $1 AND deleted = false AND (user_id IN (`+ids+`) OR private = false)
-`), append([]interface{}{id}, list...)...).Scan(&message.UserId, &createdAt, &updatedAt, &message.Text, &message.Private, &message.Name, &message.Title)
+SELECT user_id, created_at, updated_at, text, private, name, title FROM %s
+WHERE id = $1 AND deleted = false AND (user_id = ANY($2) OR private = false)
+`), id, userIDs).Scan(&message.UserId, &createdAt, &updatedAt, &message.Text, &message.Private, &message.Name, &message.Title)
 	if err != nil {
 		return
 	}
@@ -138,19 +129,10 @@ func (r *MessagesRepository) ReadByName(ctx context.Context, userIDs []int64, na
 
 	var createdAt, updatedAt *time.Time
 
-	ids := "$2"
-	for i := 1; i < len(userIDs); i++ {
-		ids += fmt.Sprintf(",$%d", i+2)
-	}
-
-	list := make([]interface{}, len(userIDs))
-	for i, id := range userIDs {
-		list[i] = id
-	}
-
 	err = r.pool.QueryRow(ctx, r.table(`
-SELECT id, user_id, created_at, updated_at, text, private, title FROM %s WHERE name = $1 AND deleted = false AND (user_id IN (`+ids+`) OR private = false)
-`), append([]interface{}{name}, list...)...).Scan(&message.Id, &message.UserId, &createdAt, &updatedAt, &message.Text, &message.Private, &message.Title)
+SELECT id, user_id, created_at, updated_at, text, private, title FROM %s
+WHERE name = $1 AND deleted = false AND (user_id = ANY($2) OR private = false)
+`), name, userIDs).Scan(&message.Id, &message.UserId, &createdAt, &updatedAt, &message.Text, &message.Private, &message.Title)
 	if err != nil {
 		return
 	}
