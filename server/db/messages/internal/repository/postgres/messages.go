@@ -31,7 +31,7 @@ func (r *MessagesRepository) Create(ctx context.Context, userID, id, parentID in
 	const query = `
 INSERT INTO %[1]s (id, user_id, parent_id, position, text, title, name, private, children_private, created_at, updated_at)
 SELECT $1, $2, $3, (
-	SELECT COALESCE(MAX(position), 0) + 1024 FROM %[1]s
+	SELECT COALESCE(MAX(position), 0) + $11 FROM %[1]s
 	WHERE user_id = $2 AND parent_id = $3 AND deleted = false
 ), $4, $5, $6, $7, $8, $9, $10
 WHERE $3::bigint = 0 OR EXISTS (
@@ -40,7 +40,7 @@ WHERE $3::bigint = 0 OR EXISTS (
 `
 
 	tag, err := r.pool.Exec(ctx, r.table(query), id, userID, parentID,
-		text, title, name, private, childrenPrivate, createdAt, updatedAt)
+		text, title, name, private, childrenPrivate, createdAt, updatedAt, positionStep)
 	if err != nil {
 		return err
 	}
