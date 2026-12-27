@@ -21,7 +21,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	filesRepo := postgres.NewFilesRepository(svc.Pool(), "search.files")
 	threadsRepo := postgres.NewThreadsRepository(svc.Pool(), "search.threads")
 	translationsRepo := postgres.NewTranslationsRepository(svc.Pool(), "search.translations")
-	dumper := postgres.NewDumper(svc.Pool(), "search.messages", "search.files", "search.threads", "search.translations")
+	dumper := postgres.NewDumper(svc.Pool(), "search.messages", "search.files", "search.translations")
 
 	consensus, err := setupRaft(svc, cfg, messagesRepo, threadsRepo, filesRepo, translationsRepo, dumper)
 	if err != nil {

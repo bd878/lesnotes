@@ -26,7 +26,6 @@ type Dumper struct {
 	pool                  dumperPool
 	messagesTableName     string
 	filesTableName        string
-	threadsTableName      string
 	translationsTableName string
 
 	ctx     context.Context
@@ -35,12 +34,11 @@ type Dumper struct {
 	rows    pgx.Rows
 }
 
-func NewDumper(pool dumperPool, messagesTableName, filesTableName, threadsTableName, translationsTableName string) *Dumper {
+func NewDumper(pool dumperPool, messagesTableName, filesTableName, translationsTableName string) *Dumper {
 	return &Dumper{
 		pool:                  pool,
 		messagesTableName:     messagesTableName,
 		filesTableName:        filesTableName,
-		threadsTableName:      threadsTableName,
 		translationsTableName: translationsTableName,
 	}
 }
@@ -60,7 +58,7 @@ func (r *Dumper) Open(ctx context.Context) error {
 	r.queries = []snapshotQuery{
 		{
 			table: r.messagesTableName,
-			sql:   "SELECT id, user_id, name, text, title, private, created_at, updated_at FROM %s",
+			sql:   "SELECT id, user_id, name, text, title, private, created_at, updated_at, parent_id, children_private FROM %s",
 			scan:  scanMessage,
 		},
 		{
@@ -69,18 +67,13 @@ func (r *Dumper) Open(ctx context.Context) error {
 			scan:  scanFile,
 		},
 		{
-			table: r.threadsTableName,
-			sql:   "SELECT id, user_id, parent_id, name, description, private, created_at, updated_at FROM %s",
-			scan:  scanThread,
-		},
-		{
 			table: r.translationsTableName,
 			sql:   "SELECT message_id, user_id, lang, text, title, created_at, updated_at FROM %s",
 			scan:  scanTranslation,
 		},
 	}
 
-	// PostgreSQL fixes the view for all four tables at the first SELECT.
+	// PostgreSQL fixes the view for all tables at the first SELECT.
 	if err := r.openQuery(); err != nil {
 		if closeErr := r.Close(); closeErr != nil {
 			return errors.Join(err, closeErr)
@@ -168,7 +161,7 @@ func scanMessage(row pgx.Row) (*search.SearchSnapshot, error) {
 	var createdAt, updatedAt time.Time
 
 	err := row.Scan(&message.Id, &message.UserId, &message.Name, &message.Text, &message.Title,
-		&message.Private, &createdAt, &updatedAt)
+		&message.Private, &createdAt, &updatedAt, &message.ParentId, &message.ChildrenPrivate)
 	if err != nil {
 		return nil, err
 	}
@@ -199,24 +192,6 @@ func scanFile(row pgx.Row) (*search.SearchSnapshot, error) {
 	}, nil
 }
 
-func scanThread(row pgx.Row) (*search.SearchSnapshot, error) {
-	thread := &search.SearchThreadSnapshotItem{}
-	var createdAt, updatedAt time.Time
-
-	err := row.Scan(&thread.Id, &thread.UserId, &thread.ParentId, &thread.Name,
-		&thread.Description, &thread.Private, &createdAt, &updatedAt)
-	if err != nil {
-		return nil, err
-	}
-
-	thread.CreatedAt = createdAt.Format(time.RFC3339Nano)
-	thread.UpdatedAt = updatedAt.Format(time.RFC3339Nano)
-
-	return &search.SearchSnapshot{
-		Item: &search.SearchSnapshot_Thread{Thread: thread},
-	}, nil
-}
-
 func scanTranslation(row pgx.Row) (*search.SearchSnapshot, error) {
 	translation := &search.SearchTranslationSnapshotItem{}
 	var createdAt, updatedAt time.Time
@@ -239,8 +214,8 @@ type restoreTxKey struct{}
 
 func (r *Dumper) WithRestoreTx(ctx context.Context, restore func(context.Context) error) error {
 	return pgx.BeginTxFunc(ctx, r.pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
-		query := fmt.Sprintf("TRUNCATE TABLE %s, %s, %s, %s", r.messagesTableName, r.filesTableName,
-			r.threadsTableName, r.translationsTableName)
+		query := fmt.Sprintf("TRUNCATE TABLE %s, %s, %s", r.messagesTableName, r.filesTableName,
+			r.translationsTableName)
 
 		if _, err := tx.Exec(ctx, query); err != nil {
 			return fmt.Errorf("clear search tables for snapshot restore: %w", err)
@@ -258,12 +233,12 @@ func (r *Dumper) Restore(ctx context.Context, snapshot *search.SearchSnapshot) e
 
 	switch v := snapshot.GetItem().(type) {
 	case *search.SearchSnapshot_Message:
-		const query = "INSERT INTO %s(id, user_id, name, text, title, private, created_at, updated_at) " +
-			"VALUES ($1,$2,$3,$4,$5,$6,$7,$8)"
+		const query = "INSERT INTO %s(id, user_id, name, text, title, private, created_at, updated_at, parent_id, children_private) " +
+			"VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,COALESCE($10, true))"
 
 		m := v.Message
 		_, err := tx.Exec(ctx, fmt.Sprintf(query, r.messagesTableName), m.Id, m.UserId, m.Name,
-			m.Text, m.Title, m.Private, m.CreatedAt, m.UpdatedAt)
+			m.Text, m.Title, m.Private, m.CreatedAt, m.UpdatedAt, m.ParentId, m.ChildrenPrivate)
 
 		return err
 
@@ -278,12 +253,11 @@ func (r *Dumper) Restore(ctx context.Context, snapshot *search.SearchSnapshot) e
 		return err
 
 	case *search.SearchSnapshot_Thread:
-		const query = "INSERT INTO %s(id, user_id, parent_id, name, description, private, created_at, updated_at) " +
-			"VALUES ($1,$2,$3,$4,$5,$6,$7,$8)"
+		// Older snapshots stored hierarchy and privacy after the message records.
+		const query = "UPDATE %s SET parent_id = $3, children_private = $4 WHERE id = $1 AND user_id = $2"
 
 		t := v.Thread
-		_, err := tx.Exec(ctx, fmt.Sprintf(query, r.threadsTableName), t.Id, t.UserId, t.ParentId,
-			t.Name, t.Description, t.Private, t.CreatedAt, t.UpdatedAt)
+		_, err := tx.Exec(ctx, fmt.Sprintf(query, r.messagesTableName), t.Id, t.UserId, t.ParentId, t.Private)
 
 		return err
 

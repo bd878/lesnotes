@@ -85,7 +85,7 @@ func main() {
 	filesRepo := postgres.NewFilesRepository(pool, "search.files")
 	threadsRepo := postgres.NewThreadsRepository(pool, "search.threads")
 	translationsRepo := postgres.NewTranslationsRepository(pool, "search.translations")
-	dumper := postgres.NewDumper(pool, "search.messages", "search.files", "search.threads", "search.translations")
+	dumper := postgres.NewDumper(pool, "search.messages", "search.files", "search.translations")
 
 	fsm := machine.New(messagesRepo, filesRepo, threadsRepo, translationsRepo, dumper)
 

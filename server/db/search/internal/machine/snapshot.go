@@ -84,7 +84,7 @@ func (f *Machine) restoreRecords(ctx context.Context, s *store.Reader) error {
 func (s *snapshot) Persist(sink raft.SnapshotSink) error {
 	slog.Debug("persisting search snapshot")
 
-	// Finish reading all four tables before writing any records to Raft.
+	// Finish reading all tables before writing any records to Raft.
 	file, err := os.CreateTemp("", "search_*.bin")
 	if err != nil {
 		return err

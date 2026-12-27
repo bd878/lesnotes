@@ -30,6 +30,8 @@ message SearchMessageSnapshotItem {
 	bool    private = 6;
 	string  created_at = 7;
 	string  updated_at = 8;
+	int64   parent_id = 9;
+	optional bool children_private = 10;
 }
 
 message SearchFileSnapshotItem {
