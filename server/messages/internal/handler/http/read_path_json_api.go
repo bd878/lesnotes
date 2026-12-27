@@ -54,6 +54,6 @@ func (h *Handler) ReadPathJsonAPI(w http.ResponseWriter, req *http.Request) (err
 
 	return response.WriteOK(w, messages.ReadPathResponse{
 		Messages: list,
-		ThreadID: parentID,
+		ParentID: parentID,
 	})
 }

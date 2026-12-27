@@ -14,13 +14,11 @@ type (
 		Position        int64                 `json:"-"`
 		ChildrenPrivate bool                  `json:"-"`
 		Name            string                `json:"name"`
-		Count           int32                 `json:"count"` // count messages in this message thread
+		Count           int32                 `json:"count"` // number of visible children
 		FileIDs         []int64               `json:"-"`
 		Files           []*files.File         `json:"files"`
 		Translations    []*TranslationPreview `json:"translations"`
 		Messages        *MessagesList         `json:"messages,omitempty"`
-		Thread          *Identity             `json:"thread,omitempty"`
-		ParentThread    *Identity             `json:"parent_thread,omitempty"`
 		ParentMessage   *Identity             `json:"parent_message,omitempty"`
 		Text            string                `json:"text"`
 		Title           string                `json:"title"`
@@ -37,8 +35,8 @@ type (
 
 	MessagesList struct {
 		Messages    []*Message `json:"messages"`
-		Name        string     `json:"name"` // thread name
-		ID          int64      `json:"id"`   // thread id
+		Name        string     `json:"name"` // parent name
+		ID          int64      `json:"id"`   // parent id
 		IsLastPage  bool       `json:"is_last_page"`
 		IsFirstPage bool       `json:"is_first_page"`
 		Total       int32      `json:"total"`
@@ -51,7 +49,7 @@ type (
 		Title    string  `json:"title"`
 		FileIDs  []int64 `json:"file_ids,omitempty"`
 		Private  bool    `json:"private"`
-		ThreadID int64   `json:"thread"`
+		ParentID int64   `json:"parent"`
 	}
 
 	SendResponse struct {
@@ -89,7 +87,7 @@ type (
 	}
 
 	ReadResponse struct {
-		ThreadID    *int64     `json:"thread,omitempty"`
+		ParentID    *int64     `json:"parent,omitempty"`
 		Messages    []*Message `json:"messages"`
 		IsLastPage  *bool      `json:"is_last_page"`
 		IsFirstPage *bool      `json:"is_first_page,omitempty"`
@@ -102,7 +100,7 @@ type (
 	ReadRequest struct {
 		UserID    int64   `json:"user"`
 		MessageID int64   `json:"id"`
-		ThreadID  *int64  `json:"thread"`
+		ParentID  *int64  `json:"parent"`
 		Limit     int     `json:"limit"`
 		Offset    int     `json:"offset"`
 		Asc       int     `json:"asc"`
@@ -137,7 +135,7 @@ type (
 
 	ReadPathResponse struct {
 		Messages []*Message `json:"path"`
-		ThreadID int64      `json:"thread"`
+		ParentID int64      `json:"parent"`
 	}
 
 	DeleteRequest struct {

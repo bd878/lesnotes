@@ -133,7 +133,7 @@ message ListChildrenRequest {
 	int64 parent_id = 3;
 	int32 limit = 4;
 	int32 offset = 5;
-	optional bool private = 6;
+	reserved 6;
 }
 
 message ListChildrenResponse {
@@ -145,7 +145,7 @@ message CountChildrenRequest {
 	int64 viewer_id = 1;
 	int64 owner_id = 2;
 	int64 parent_id = 3;
-	optional bool private = 4;
+	reserved 4;
 }
 
 message CountChildrenResponse {

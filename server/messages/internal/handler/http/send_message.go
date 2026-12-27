@@ -15,7 +15,7 @@ import (
 
 func (h *Handler) SendMessage(w http.ResponseWriter, req *http.Request) (err error) {
 	var (
-		threadID int64
+		parentID int64
 		fileIDs  []int64
 		private  bool
 	)
@@ -55,18 +55,18 @@ func (h *Handler) SendMessage(w http.ResponseWriter, req *http.Request) (err err
 		}
 	}
 
-	if req.PostFormValue("thread") != "" {
-		id, err := strconv.Atoi(req.PostFormValue("thread"))
+	if req.PostFormValue("parent") != "" {
+		id, err := strconv.Atoi(req.PostFormValue("parent"))
 		if err != nil {
 			response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
-				Code:    messages.CodeWrongThreadID,
-				Explain: "invalid thread",
+				Code:    messages.CodeWrongParentID,
+				Explain: "invalid parent ID",
 			})
 
 			return err
 		}
 
-		threadID = int64(id)
+		parentID = int64(id)
 	}
 
 	if req.PostFormValue("public") != "" {
@@ -107,11 +107,11 @@ func (h *Handler) SendMessage(w http.ResponseWriter, req *http.Request) (err err
 	id := utils.RandomID()
 	name := utils.RandomString(8)
 
-	return h.saveMessage(w, req, int64(id), text, title, fileIDs, threadID, user.ID, private, name)
+	return h.saveMessage(w, req, int64(id), text, title, fileIDs, parentID, user.ID, private, name)
 }
 
-func (h *Handler) saveMessage(w http.ResponseWriter, req *http.Request, id int64, text, title string, fileIDs []int64, threadID int64, userID int64, private bool, name string) error {
-	message, err := h.controller.SaveMessage(req.Context(), id, text, title, fileIDs, threadID, userID, private, name)
+func (h *Handler) saveMessage(w http.ResponseWriter, req *http.Request, id int64, text, title string, fileIDs []int64, parentID int64, userID int64, private bool, name string) error {
+	message, err := h.controller.SaveMessage(req.Context(), id, text, title, fileIDs, parentID, userID, private, name)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
 			Code:    messages.CodeSaveFailed,

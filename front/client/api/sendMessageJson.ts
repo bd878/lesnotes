@@ -17,7 +17,7 @@ async function sendMessageJson(token: string, text: string, title: string, fileI
 				req: {
 					text:       text,
 					title:      title,
-					thread:    parentID,
+					parent:    parentID,
 					file_ids:   fileIDs,
 					private:    isPrivate,
 				},

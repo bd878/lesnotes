@@ -16,7 +16,7 @@ async function readMessagesJson(token: string, user: number, parentID: number, o
 			body: {
 				token: token,
 				req:   {
-					thread: parentID,
+					parent: parentID,
 					user:   user,
 					limit:  limit,
 					offset: offset,

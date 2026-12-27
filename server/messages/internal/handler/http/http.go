@@ -9,18 +9,18 @@ import (
 )
 
 type MessagesController interface {
-	SaveMessage(ctx context.Context, id int64, text, title string, fileIDs []int64, threadID int64, userID int64, private bool, name string) (message *messages.Message, err error)
+	SaveMessage(ctx context.Context, id int64, text, title string, fileIDs []int64, parentID int64, userID int64, private bool, name string) (message *messages.Message, err error)
 	UpdateMessage(ctx context.Context, id int64, text, title, name *string, fileIDs []int64, userID int64) (err error)
 	ReorderMessage(ctx context.Context, userID, id, parentID, nextID, prevID int64) error
 	DeleteMessages(ctx context.Context, ids []int64, userID int64) (err error)
 	PublishMessages(ctx context.Context, ids []int64, userID int64) (err error)
 	PrivateMessages(ctx context.Context, ids []int64, userID int64) (err error)
-	ReadMessage(ctx context.Context, id int64, name string, userIDs []int64, publicOnly bool) (message *messages.Message, err error)
+	ReadMessage(ctx context.Context, id int64, name string, userID int64, publicOnly bool) (message *messages.Message, err error)
 	ReadMessages(ctx context.Context, userID int64, limit, offset int32, ascending bool) (list *messages.MessagesList, err error)
 	ReadChildren(ctx context.Context, viewerID, ownerID, parentID int64, limit, offset int32) (*messages.MessagesList, error)
 	ReadBatchMessages(ctx context.Context, userID int64, ids []int64) (messages []*messages.Message, err error)
 	ReadPath(ctx context.Context, userID, id int64, name string) (messages []*messages.Message, parentID int64, err error)
-	ReadTree(ctx context.Context, userID, highlightID int64, highlightName string, messageID int64, name string, limit, offset int32, privateMessage *bool, pairs []*messages.IDLimitOffset) (list *messages.MessagesList, err error)
+	ReadTree(ctx context.Context, userID, highlightID int64, highlightName string, messageID int64, name string, limit, offset int32, pairs []*messages.IDLimitOffset) (list *messages.MessagesList, err error)
 }
 
 type TranslationsController interface {

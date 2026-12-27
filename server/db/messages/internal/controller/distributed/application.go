@@ -26,8 +26,8 @@ type (
 		ReadMessages(ctx context.Context, userID int64, limit, offset int32) (messages []*messages.Message, isLastPage bool, err error)
 		ReadBatchMessages(ctx context.Context, userID int64, ids []int64) (messages []*messages.Message, err error)
 		ReadTreeMessages(ctx context.Context, userID int64, ids []int64) ([]*messages.TreeMessage, error)
-		ListChildren(ctx context.Context, viewerID, ownerID, parentID int64, limit, offset int32, private *bool) ([]*messages.TreeMessage, bool, error)
-		CountChildren(ctx context.Context, viewerID, ownerID, parentID int64, private *bool) (int32, error)
+		ListChildren(ctx context.Context, viewerID, ownerID, parentID int64, limit, offset int32) ([]*messages.TreeMessage, bool, error)
+		CountChildren(ctx context.Context, viewerID, ownerID, parentID int64) (int32, error)
 		ResolvePath(ctx context.Context, viewerID, id int64) ([]int64, error)
 	}
 
@@ -53,8 +53,8 @@ type (
 		ReadMessages(ctx context.Context, userID int64, limit, offset int32, ascending bool) (messages []*messages.Message, isLastPage bool, err error)
 		ReadBatchMessages(ctx context.Context, userID int64, ids []int64) (messages []*messages.Message, err error)
 		ReadTreeMessages(ctx context.Context, userID int64, ids []int64) ([]*messages.TreeMessage, error)
-		ListChildren(ctx context.Context, viewerID, ownerID, parentID int64, limit, offset int32, private *bool) ([]*messages.TreeMessage, bool, error)
-		CountChildren(ctx context.Context, viewerID, ownerID, parentID int64, private *bool) (int32, error)
+		ListChildren(ctx context.Context, viewerID, ownerID, parentID int64, limit, offset int32) ([]*messages.TreeMessage, bool, error)
+		CountChildren(ctx context.Context, viewerID, ownerID, parentID int64) (int32, error)
 		ResolvePath(ctx context.Context, viewerID, id int64) ([]int64, error)
 		ReadTranslation(ctx context.Context, userID, messageID int64, lang string, name string) (translation *translations.Translation, err error)
 		ListTranslations(ctx context.Context, userID, messageID int64, name string) (translations []*translations.Translation, err error)
@@ -163,12 +163,12 @@ func (m *Distributed) ReadBatchMessages(ctx context.Context, userID int64, ids [
 	return
 }
 
-func (m *Distributed) ListChildren(ctx context.Context, viewerID, ownerID, parentID int64, limit, offset int32, private *bool) ([]*messages.TreeMessage, bool, error) {
-	return m.messagesRepo.ListChildren(ctx, viewerID, ownerID, parentID, limit, offset, private)
+func (m *Distributed) ListChildren(ctx context.Context, viewerID, ownerID, parentID int64, limit, offset int32) ([]*messages.TreeMessage, bool, error) {
+	return m.messagesRepo.ListChildren(ctx, viewerID, ownerID, parentID, limit, offset)
 }
 
-func (m *Distributed) CountChildren(ctx context.Context, viewerID, ownerID, parentID int64, private *bool) (int32, error) {
-	return m.messagesRepo.CountChildren(ctx, viewerID, ownerID, parentID, private)
+func (m *Distributed) CountChildren(ctx context.Context, viewerID, ownerID, parentID int64) (int32, error) {
+	return m.messagesRepo.CountChildren(ctx, viewerID, ownerID, parentID)
 }
 
 func (m *Distributed) ResolvePath(ctx context.Context, viewerID, id int64) ([]int64, error) {

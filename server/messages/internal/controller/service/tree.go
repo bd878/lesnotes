@@ -18,7 +18,7 @@ type treeRequest struct {
 }
 
 func (s MessagesController) ReadTree(ctx context.Context, userID, highlightID int64, highlightName string,
-	rootID int64, rootName string, limit, offset int32, privateMessage *bool, pairs []*model.IDLimitOffset) (*model.MessagesList, error) {
+	rootID int64, rootName string, limit, offset int32, pairs []*model.IDLimitOffset) (*model.MessagesList, error) {
 
 	if limit < 0 || offset < 0 {
 		return nil, controller.ErrInvalidTreePage
@@ -59,15 +59,15 @@ func (s MessagesController) ReadTree(ctx context.Context, userID, highlightID in
 		}
 	}
 
-	return s.readChildren(ctx, userID, userID, rootID, rootName, limit, offset, privateMessage, tree)
+	return s.readChildren(ctx, userID, userID, rootID, rootName, limit, offset, tree)
 }
 
 func (s MessagesController) ReadChildren(ctx context.Context, viewerID, ownerID, parentID int64, limit, offset int32) (*model.MessagesList, error) {
-	return s.readChildren(ctx, viewerID, ownerID, parentID, "", limit, offset, nil, nil)
+	return s.readChildren(ctx, viewerID, ownerID, parentID, "", limit, offset, nil)
 }
 
 func (s MessagesController) readChildren(ctx context.Context, viewerID, ownerID, parentID int64, name string,
-	limit, offset int32, private *bool, tree *treeRequest) (*model.MessagesList, error) {
+	limit, offset int32, tree *treeRequest) (*model.MessagesList, error) {
 
 	parent := &model.Message{UserID: ownerID}
 	if name != "" || parentID != 0 {
@@ -86,26 +86,25 @@ func (s MessagesController) readChildren(ctx context.Context, viewerID, ownerID,
 		}
 	}
 
-	count, err := s.countChildren(ctx, viewerID, parent, private)
+	count, err := s.countChildren(ctx, viewerID, parent)
 	if err != nil {
 		return nil, err
 	}
 
 	parent.Count = count
 
-	return s.readChildrenPage(ctx, viewerID, parent, limit, offset, private, tree, 0)
+	return s.readChildrenPage(ctx, viewerID, parent, limit, offset, tree, 0)
 }
 
 func ownsMessage(viewerID int64, message *model.Message) bool {
 	return viewerID == message.UserID && viewerID != users.PublicUserID
 }
 
-func (s MessagesController) countChildren(ctx context.Context, viewerID int64, parent *model.Message, private *bool) (int32, error) {
+func (s MessagesController) countChildren(ctx context.Context, viewerID int64, parent *model.Message) (int32, error) {
 	res, err := s.client.CountChildren(ctx, &messages.CountChildrenRequest{
 		ViewerId: viewerID,
 		OwnerId:  parent.UserID,
 		ParentId: parent.ID,
-		Private:  private,
 	})
 	if err != nil {
 		return 0, err
@@ -115,7 +114,7 @@ func (s MessagesController) countChildren(ctx context.Context, viewerID int64, p
 }
 
 func (s MessagesController) readChildrenPage(ctx context.Context, viewerID int64, parent *model.Message,
-	limit, offset int32, private *bool, tree *treeRequest, depth int) (*model.MessagesList, error) {
+	limit, offset int32, tree *treeRequest, depth int) (*model.MessagesList, error) {
 
 	if depth > maxTreeDepth {
 		return nil, controller.ErrTreeTooDeep
@@ -127,7 +126,6 @@ func (s MessagesController) readChildrenPage(ctx context.Context, viewerID int64
 		ParentId: parent.ID,
 		Limit:    limit,
 		Offset:   offset,
-		Private:  private,
 	})
 	if err != nil {
 		return nil, err
@@ -174,12 +172,11 @@ func (s MessagesController) readChildrenPage(ctx context.Context, viewerID int64
 	}
 
 	list.Count = int32(len(list.Messages))
-	for _, note := range list.Messages {
-		note.Thread = childListIdentity(viewerID, note)
-		if tree == nil {
-			continue
-		}
+	if tree == nil {
+		return list, nil
+	}
 
+	for _, note := range list.Messages {
 		note.Highlight = tree.highlighted[note.ID]
 		pair, open := tree.open[note.ID]
 		if !open || (note.ChildrenPrivate && !ownsMessage(viewerID, note)) {
@@ -189,21 +186,13 @@ func (s MessagesController) readChildrenPage(ctx context.Context, viewerID int64
 		// Each requested branch can be expanded only once.
 		delete(tree.open, note.ID)
 
-		note.Messages, err = s.readChildrenPage(ctx, viewerID, note, pair.Limit, pair.Offset, private, tree, depth+1)
+		note.Messages, err = s.readChildrenPage(ctx, viewerID, note, pair.Limit, pair.Offset, tree, depth+1)
 		if err != nil {
 			return nil, fmt.Errorf("read children of note %d: %w", note.ID, err)
 		}
 	}
 
 	return list, nil
-}
-
-func childListIdentity(viewerID int64, note *model.Message) *model.Identity {
-	if note.ChildrenPrivate && !ownsMessage(viewerID, note) {
-		return &model.Identity{Private: true}
-	}
-
-	return &model.Identity{ID: note.ID, Name: note.Name, Title: note.Title, Private: note.ChildrenPrivate}
 }
 
 func (s MessagesController) resolvePath(ctx context.Context, viewerID, id int64) ([]int64, error) {

@@ -44,13 +44,13 @@ func NewMessagesController(container di.Container, publisher ddd.EventPublisher[
 	}
 }
 
-func (s MessagesController) SaveMessage(ctx context.Context, id int64, text, title string, fileIDs []int64, threadID int64, userID int64, private bool, name string) (message *model.Message, err error) {
+func (s MessagesController) SaveMessage(ctx context.Context, id int64, text, title string, fileIDs []int64, parentID int64, userID int64, private bool, name string) (message *model.Message, err error) {
 	slog.Debug("save message",
 		slog.Int64("id", id),
 		slog.String("text", text),
 		slog.String("title", title),
 		slog.String("file_ids", fmt.Sprintf("%v", fileIDs)),
-		slog.Int64("thread_id", threadID),
+		slog.Int64("parent_id", parentID),
 		slog.Int64("user_id", userID),
 		slog.Bool("private", private),
 		slog.String("name", name),
@@ -68,7 +68,7 @@ func (s MessagesController) SaveMessage(ctx context.Context, id int64, text, tit
 		Title:           title,
 		FileIds:         fileIDs,
 		UserId:          userID,
-		ParentId:        threadID,
+		ParentId:        parentID,
 		ChildrenPrivate: childrenPrivate,
 		Private:         private,
 		Name:            name,
@@ -80,7 +80,7 @@ func (s MessagesController) SaveMessage(ctx context.Context, id int64, text, tit
 	}
 
 	// save in outbox first in a transaction
-	event, err := domain.CreateMessage(id, threadID, text, title, fileIDs, userID, private, childrenPrivate, name, createdAt, updatedAt)
+	event, err := domain.CreateMessage(id, parentID, text, title, fileIDs, userID, private, childrenPrivate, name, createdAt, updatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -106,7 +106,7 @@ func (s MessagesController) SaveMessage(ctx context.Context, id int64, text, tit
 		Name:            name,
 		FileIDs:         fileIDs,
 		UserID:          userID,
-		ParentID:        threadID,
+		ParentID:        parentID,
 		ChildrenPrivate: childrenPrivate,
 		Private:         private,
 	}
@@ -431,14 +431,15 @@ func (s MessagesController) ReadMessages(ctx context.Context, userID int64, limi
 	return
 }
 
-func (s MessagesController) ReadMessage(ctx context.Context, id int64, name string, userIDs []int64, publicOnly bool) (message *model.Message, err error) {
+func (s MessagesController) ReadMessage(ctx context.Context, id int64, name string, userID int64, publicOnly bool) (message *model.Message, err error) {
 	slog.Debug("read message",
 		slog.Int64("id", id),
 		slog.String("name", name),
-		slog.String("user_ids", fmt.Sprintf("%v", userIDs)),
+		slog.Int64("user_id", userID),
 		slog.Bool("public_only", publicOnly),
 	)
 
+	userIDs := []int64{userID, users.PublicUserID}
 	res, err := s.client.ReadMessage(ctx, &messages.ReadMessageRequest{
 		Id:      id,
 		UserIds: userIDs,
@@ -455,17 +456,16 @@ func (s MessagesController) ReadMessage(ctx context.Context, id int64, name stri
 
 	message = model.MessageFromProto(res.Message)
 
-	viewerID := users.PublicUserID
-	if !publicOnly && len(userIDs) > 0 {
-		viewerID = userIDs[0]
+	viewerID := userID
+	if publicOnly {
+		viewerID = users.PublicUserID
 	}
 
-	message.Count, err = s.countChildren(ctx, viewerID, message, nil)
+	message.Count, err = s.countChildren(ctx, viewerID, message)
 	if err != nil {
 		return nil, err
 	}
 
-	message.ParentThread = &model.Identity{Private: true}
 	message.ParentMessage = &model.Identity{Private: true}
 	if message.ParentID == 0 {
 		return message, nil
@@ -487,7 +487,6 @@ func (s MessagesController) ReadMessage(ctx context.Context, id int64, name stri
 		return message, nil
 	}
 
-	message.ParentThread = &model.Identity{ID: p.Id, Title: p.Title, Name: p.Name, Private: p.ChildrenPrivate}
 	message.ParentMessage = &model.Identity{ID: p.Id, Title: p.Title, Name: p.Name, Private: p.Private}
 
 	return message, nil
@@ -528,10 +527,6 @@ func (s MessagesController) ReadPath(ctx context.Context, userID, id int64, name
 	// The path starts at the selected message and stops at the first hidden ancestor.
 	if len(path) > 1 && path[0].ID == id && path[0].ParentID == path[1].ID {
 		parentID = path[1].ID
-	}
-
-	for _, message := range path {
-		message.Thread = childListIdentity(userID, message)
 	}
 
 	return path, parentID, nil

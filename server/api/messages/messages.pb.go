@@ -1047,7 +1047,6 @@ type ListChildrenRequest struct {
 	ParentId      int64                  `protobuf:"varint,3,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
 	Limit         int32                  `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"`
 	Offset        int32                  `protobuf:"varint,5,opt,name=offset,proto3" json:"offset,omitempty"`
-	Private       *bool                  `protobuf:"varint,6,opt,name=private,proto3,oneof" json:"private,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1117,13 +1116,6 @@ func (x *ListChildrenRequest) GetOffset() int32 {
 	return 0
 }
 
-func (x *ListChildrenRequest) GetPrivate() bool {
-	if x != nil && x.Private != nil {
-		return *x.Private
-	}
-	return false
-}
-
 type ListChildrenResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Messages      []*TreeMessage         `protobuf:"bytes,1,rep,name=messages,proto3" json:"messages,omitempty"`
@@ -1181,7 +1173,6 @@ type CountChildrenRequest struct {
 	ViewerId      int64                  `protobuf:"varint,1,opt,name=viewer_id,json=viewerId,proto3" json:"viewer_id,omitempty"`
 	OwnerId       int64                  `protobuf:"varint,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
 	ParentId      int64                  `protobuf:"varint,3,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
-	Private       *bool                  `protobuf:"varint,4,opt,name=private,proto3,oneof" json:"private,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1235,13 +1226,6 @@ func (x *CountChildrenRequest) GetParentId() int64 {
 		return x.ParentId
 	}
 	return 0
-}
-
-func (x *CountChildrenRequest) GetPrivate() bool {
-	if x != nil && x.Private != nil {
-		return *x.Private
-	}
-	return false
 }
 
 type CountChildrenResponse struct {
@@ -1472,27 +1456,21 @@ const file_protos_messages_proto_rawDesc = "" +
 	"\x05count\x18\n" +
 	" \x01(\x05R\x05count\"P\n" +
 	"\x18ReadTreeMessagesResponse\x124\n" +
-	"\bmessages\x18\x01 \x03(\v2\x18.messages.v1.TreeMessageR\bmessages\"\xc3\x01\n" +
+	"\bmessages\x18\x01 \x03(\v2\x18.messages.v1.TreeMessageR\bmessages\"\x9e\x01\n" +
 	"\x13ListChildrenRequest\x12\x1b\n" +
 	"\tviewer_id\x18\x01 \x01(\x03R\bviewerId\x12\x19\n" +
 	"\bowner_id\x18\x02 \x01(\x03R\aownerId\x12\x1b\n" +
 	"\tparent_id\x18\x03 \x01(\x03R\bparentId\x12\x14\n" +
 	"\x05limit\x18\x04 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x05 \x01(\x05R\x06offset\x12\x1d\n" +
-	"\aprivate\x18\x06 \x01(\bH\x00R\aprivate\x88\x01\x01B\n" +
-	"\n" +
-	"\b_private\"n\n" +
+	"\x06offset\x18\x05 \x01(\x05R\x06offsetJ\x04\b\x06\x10\a\"n\n" +
 	"\x14ListChildrenResponse\x124\n" +
 	"\bmessages\x18\x01 \x03(\v2\x18.messages.v1.TreeMessageR\bmessages\x12 \n" +
 	"\fis_last_page\x18\x02 \x01(\bR\n" +
-	"isLastPage\"\x96\x01\n" +
+	"isLastPage\"q\n" +
 	"\x14CountChildrenRequest\x12\x1b\n" +
 	"\tviewer_id\x18\x01 \x01(\x03R\bviewerId\x12\x19\n" +
 	"\bowner_id\x18\x02 \x01(\x03R\aownerId\x12\x1b\n" +
-	"\tparent_id\x18\x03 \x01(\x03R\bparentId\x12\x1d\n" +
-	"\aprivate\x18\x04 \x01(\bH\x00R\aprivate\x88\x01\x01B\n" +
-	"\n" +
-	"\b_private\"-\n" +
+	"\tparent_id\x18\x03 \x01(\x03R\bparentIdJ\x04\b\x04\x10\x05\"-\n" +
 	"\x15CountChildrenResponse\x12\x14\n" +
 	"\x05count\x18\x01 \x01(\x05R\x05count\"A\n" +
 	"\x12ResolvePathRequest\x12\x1b\n" +
@@ -1599,8 +1577,6 @@ func file_protos_messages_proto_init() {
 		(*MessagesSnapshot_Comment)(nil),
 	}
 	file_protos_messages_proto_msgTypes[8].OneofWrappers = []any{}
-	file_protos_messages_proto_msgTypes[14].OneofWrappers = []any{}
-	file_protos_messages_proto_msgTypes[16].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

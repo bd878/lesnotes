@@ -22,7 +22,7 @@ async function sendMessage(text: string, title?: string, fileIDs?: number[], par
 	}
 
 	if (parentID) {
-		form.append("thread", `${parentID}`)
+		form.append("parent", `${parentID}`)
 	}
 
 	try {

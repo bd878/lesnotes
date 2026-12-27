@@ -13,7 +13,7 @@ async function readMessages(parentID: number, order: number, limit: number, offs
 	try {
 		const [response, error] = await api('/messages/v1/read', {
 			queryParams: {
-				thread: parentID,
+				parent: parentID,
 				limit:  limit,
 				order:  order,
 				offset: offset,

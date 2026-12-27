@@ -20,10 +20,10 @@ func NewMessagesControllerTx(container di.Container, controller MessagesControll
 	}
 }
 
-func (s messagesControllerTx) SaveMessage(ctx context.Context, id int64, text, title string, fileIDs []int64, threadID, userID int64, private bool, name string) (*model.Message, error) {
+func (s messagesControllerTx) SaveMessage(ctx context.Context, id int64, text, title string, fileIDs []int64, parentID, userID int64, private bool, name string) (*model.Message, error) {
 	var message *model.Message
 	err := postgres.WithTx(ctx, s.container, "save message", func(ctx context.Context) (err error) {
-		message, err = s.MessagesController.SaveMessage(ctx, id, text, title, fileIDs, threadID, userID, private, name)
+		message, err = s.MessagesController.SaveMessage(ctx, id, text, title, fileIDs, parentID, userID, private, name)
 		return err
 	})
 	return message, err

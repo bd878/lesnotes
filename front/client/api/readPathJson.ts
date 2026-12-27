@@ -35,7 +35,7 @@ async function readPathJson(token: string, id: number, name: string): Promise<Re
 		} else {
 			// do not .reverse() here; client may append NullChild and then reverse
 			result.path     = response.path.map(models.message)
-			result.parentID = response.thread
+			result.parentID = response.parent
 		}
 
 	} catch (e) {

@@ -349,7 +349,6 @@ const visibleChildren = `
 FROM %[1]s m
 WHERE m.user_id = $1 AND m.parent_id = $2 AND m.deleted = false
 	AND ($3 OR m.private = false)
-	AND ($4::boolean IS NULL OR m.private = $4)
 	AND ($2 = 0 OR EXISTS (
 		SELECT 1 FROM %[1]s p
 		WHERE p.user_id = $1 AND p.id = $2 AND p.deleted = false
@@ -357,11 +356,11 @@ WHERE m.user_id = $1 AND m.parent_id = $2 AND m.deleted = false
 	))
 `
 
-func (r *MessagesRepository) CountChildren(ctx context.Context, viewerID, ownerID, parentID int64, private *bool) (int32, error) {
-	owner := viewerID == ownerID && viewerID != users.PublicUserID
+func (r *MessagesRepository) CountChildren(ctx context.Context, viewerID, ownerID, parentID int64) (int32, error) {
+	isOwner := viewerID == ownerID && viewerID != users.PublicUserID
 
 	var count int32
-	err := r.pool.QueryRow(ctx, r.table("SELECT COUNT(*)"+visibleChildren), ownerID, parentID, owner, private).Scan(&count)
+	err := r.pool.QueryRow(ctx, r.table("SELECT COUNT(*)"+visibleChildren), ownerID, parentID, isOwner).Scan(&count)
 
 	return count, err
 }
@@ -369,7 +368,7 @@ func (r *MessagesRepository) CountChildren(ctx context.Context, viewerID, ownerI
 // ListChildren returns a page in display order, with visible child counts and
 // an indication of whether this is the last page.
 func (r *MessagesRepository) ListChildren(ctx context.Context, viewerID, ownerID, parentID int64,
-	limit, offset int32, private *bool) ([]*messages.TreeMessage, bool, error) {
+	limit, offset int32) ([]*messages.TreeMessage, bool, error) {
 
 	if limit < 0 || offset < 0 {
 		return nil, false, fmt.Errorf("invalid children page: limit %d, offset %d", limit, offset)
@@ -382,15 +381,14 @@ SELECT m.id, m.user_id, m.name, m.private, m.title,
 		SELECT COUNT(*) FROM %[1]s c
 		WHERE c.user_id = m.user_id AND c.parent_id = m.id AND c.deleted = false
 			AND ($3 OR c.private = false)
-			AND ($4::boolean IS NULL OR c.private = $4)
 	) ELSE 0 END
 ` + visibleChildren + `
 ORDER BY m.position DESC, m.id DESC
-LIMIT $5 OFFSET $6
+LIMIT $4 OFFSET $5
 `
 
-	owner := viewerID == ownerID && viewerID != users.PublicUserID
-	rows, err := r.pool.Query(ctx, r.table(query), ownerID, parentID, owner, private, int64(limit)+1, offset)
+	isOwner := viewerID == ownerID && viewerID != users.PublicUserID
+	rows, err := r.pool.Query(ctx, r.table(query), ownerID, parentID, isOwner, int64(limit)+1, offset)
 	if err != nil {
 		return nil, false, err
 	}

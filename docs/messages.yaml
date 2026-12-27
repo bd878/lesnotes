@@ -54,7 +54,7 @@ paths:
             example:
               token: session-token
               req:
-                thread: 42
+                parent: 42
                 title: Packing list
                 text: Notebook
                 file_ids:
@@ -391,13 +391,13 @@ paths:
     get:
       summary: Read a message, batch or page
       description: |
-        Use id or name with no limit to read one note. Use thread and a limit to
+        Use id or name with no limit to read one note. Use parent and a limit to
         page through siblings, or a limit alone to page through all messages.
         A nonempty ids array selects a batch in the requested order unless user
         selects a public account view. A name cannot be combined with a nonzero
-        id, a thread or positive pagination values. A single ID with no limit
-        cannot be combined with a thread. The public user cannot list the root
-        thread without selecting an account.
+        id, a parent ID or positive pagination values. A single ID with no limit
+        cannot be combined with a parent ID. Public users must select an account to list
+        root messages.
       operationId: readMessages
       security:
         - cookieAuth: []
@@ -427,7 +427,7 @@ paths:
           schema:
             type: integer
             format: int64
-        - name: thread
+        - name: parent
           in: query
           description: Use 0 for the root and omit for an unscoped read.
           schema:
@@ -475,13 +475,13 @@ paths:
     post:
       summary: Read a message, batch or page using JSON
       description: |
-        Use id or name with no limit to read one note. Use thread and a limit to
+        Use id or name with no limit to read one note. Use parent and a limit to
         page through siblings, or a limit alone to page through all messages.
         A nonempty ids array selects a batch in the requested order unless user
         selects a public account view. A name cannot be combined with a nonzero
-        id, a thread or positive pagination values. A single ID with no limit
-        cannot be combined with a thread. The public user cannot list the root
-        thread without selecting an account.
+        id, a parent ID or positive pagination values. A single ID with no limit
+        cannot be combined with a parent ID. Public users must select an account to list
+        root messages.
       operationId: readMessagesJson
       requestBody:
         required: true
@@ -492,7 +492,7 @@ paths:
             example:
               token: session-token
               req:
-                thread: 0
+                parent: 0
                 limit: 20
                 offset: 0
       responses:
@@ -619,11 +619,6 @@ paths:
                         count: 1
                         files: []
                         translations: []
-                        thread:
-                          id: 42
-                          name: travel-notes
-                          title: Travel notes
-                          private: true
                         messages:
                           id: 42
                           name: travel-notes
@@ -643,11 +638,6 @@ paths:
                               count: 0
                               files: []
                               translations: []
-                              thread:
-                                id: 43
-                                name: packing-list
-                                title: ''
-                                private: true
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -769,7 +759,7 @@ components:
               format: int64
           description: A JSON array of uploaded file IDs encoded as a single form field.
           minLength: 1
-        thread:
+        parent:
           type: integer
           format: int64
           default: 0
@@ -814,7 +804,7 @@ components:
               items:
                 type: integer
                 format: int64
-            thread:
+            parent:
               type: integer
               format: int64
               default: 0
@@ -1136,7 +1126,7 @@ components:
               items:
                 type: integer
                 format: int64
-            thread:
+            parent:
               type: integer
               format: int64
               description: Use 0 for the root. Omit for an unscoped read.
@@ -1167,7 +1157,7 @@ components:
           type: object
           required: [messages, is_last_page, description]
           properties:
-            thread:
+            parent:
               type: integer
               format: int64
             messages:
@@ -1216,13 +1206,13 @@ components:
           enum: [ok]
         response:
           type: object
-          required: [path, thread]
+          required: [path, parent]
           properties:
             path:
               type: array
               items:
                 $ref: '#/components/schemas/message'
-            thread:
+            parent:
               type: integer
               format: int64
               description: Immediate parent ID of the selected message, or 0 at the root.
@@ -1244,7 +1234,7 @@ components:
               description: Parent ID of the page to read. Zero selects the root.
             name:
               type: string
-              description: Select a parent thread by name. A nonempty name takes precedence over root.
+              description: Select a parent message by name. A nonempty name takes precedence over root.
             limit:
               type: integer
               format: int32
@@ -1345,7 +1335,7 @@ components:
         count:
           type: integer
           format: int32
-          description: Child count on a thread page or tree. Zero when no count was loaded.
+          description: Child count on a child page or tree. Zero when no count was loaded.
         title:
           type: string
         text:
@@ -1372,10 +1362,6 @@ components:
         messages:
           $ref: '#/components/schemas/list'
           description: Child page returned for an expanded tree branch.
-        thread:
-          $ref: '#/components/schemas/identity'
-        parent_thread:
-          $ref: '#/components/schemas/identity'
         parent_message:
           $ref: '#/components/schemas/identity'
 
