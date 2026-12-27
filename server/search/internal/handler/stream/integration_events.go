@@ -59,8 +59,6 @@ func (h integrationHandlers) HandleMessage(ctx context.Context, msg am.EventMess
 	switch msg.MessageName() {
 	case messageevents.MessageCreatedEvent:
 		return h.handleMessageCreated(ctx, msg)
-	case messageevents.MessageRestoredEvent:
-		return h.handleMessageRestored(ctx, msg)
 	case messageevents.MessageDeletedEvent:
 		return h.handleMessageDeleted(ctx, msg)
 	case messageevents.MessageParentChangedEvent:
@@ -100,16 +98,6 @@ func (h integrationHandlers) handleMessageCreated(ctx context.Context, msg am.Ev
 
 	return h.messages.SaveMessage(ctx, m.GetId(), m.GetUserId(), m.GetParentId(), m.GetName(),
 		m.GetTitle(), m.GetText(), m.GetPrivate(), m.GetChildrenPrivate(), m.GetCreatedAt(), m.GetUpdatedAt())
-}
-
-func (h integrationHandlers) handleMessageRestored(ctx context.Context, msg am.EventMessage) error {
-	m := &messages.MessageRestored{}
-	if err := proto.Unmarshal(msg.Data(), m); err != nil {
-		return err
-	}
-
-	return h.messages.SaveMessage(ctx, m.Id, m.UserId, m.ParentId, m.Name,
-		m.Title, m.Text, m.Private, m.ChildrenPrivate, m.CreatedAt, m.UpdatedAt)
 }
 
 func (h integrationHandlers) handleMessageDeleted(ctx context.Context, msg am.EventMessage) error {

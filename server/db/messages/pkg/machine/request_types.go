@@ -17,6 +17,6 @@ const (
 	UpdateCommentRequest
 	DeleteCommentRequest
 	DeleteMessageCommentsRequest
-	RestoreMessageRequest
+	_ // Reserved for the former message restore command.
 	ReorderRequest
 )

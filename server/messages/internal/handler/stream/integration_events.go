@@ -6,14 +6,12 @@ import (
 
 	"log/slog"
 
-	"github.com/bd878/gallery/server/internal/am"
 	"github.com/bd878/gallery/server/api/users"
+	"github.com/bd878/gallery/server/internal/am"
 	"github.com/bd878/gallery/server/users/pkg/events"
 )
 
 type MessagesController interface {
-	DeleteMessages(ctx context.Context, ids []int64, userID int64) (err error)
-	RestoreMessage(ctx context.Context, id, userID int64) (err error)
 	DeleteUserMessages(ctx context.Context, userID int64) (err error)
 }
 

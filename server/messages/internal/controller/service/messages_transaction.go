@@ -41,12 +41,6 @@ func (s messagesControllerTx) DeleteMessages(ctx context.Context, ids []int64, u
 	})
 }
 
-func (s messagesControllerTx) RestoreMessage(ctx context.Context, id, userID int64) error {
-	return postgres.WithTx(ctx, s.container, "restore message", func(ctx context.Context) error {
-		return s.MessagesController.RestoreMessage(ctx, id, userID)
-	})
-}
-
 func (s messagesControllerTx) PublishMessages(ctx context.Context, ids []int64, userID int64) error {
 	return postgres.WithTx(ctx, s.container, "publish message", func(ctx context.Context) error {
 		return s.MessagesController.PublishMessages(ctx, ids, userID)

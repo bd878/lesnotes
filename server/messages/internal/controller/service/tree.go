@@ -82,7 +82,7 @@ func (s MessagesController) readChildren(ctx context.Context, viewerID, ownerID,
 
 		parent = model.MessageFromProto(res.Message)
 		if !ownsMessage(viewerID, parent) && (parent.Private || parent.ChildrenPrivate) {
-			return nil, controller.ErrPrivateThread
+			return nil, controller.ErrPrivateParent
 		}
 	}
 

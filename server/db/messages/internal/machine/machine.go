@@ -18,7 +18,6 @@ type MessagesRepository interface {
 	ReorderMessage(ctx context.Context, userID, id, parentID, beforeID, afterID int64, updatedAt string) error
 	Update(ctx context.Context, userID, id int64, text, title, name *string, updatedAt string) (err error)
 	DeleteMessage(ctx context.Context, userID, id int64) error
-	RestoreMessage(ctx context.Context, userID, id int64) error
 	Publish(ctx context.Context, userID int64, ids []int64, updatedAt string) (err error)
 	Private(ctx context.Context, userID int64, ids []int64, updatedAt string) (err error)
 	DeleteUserMessages(ctx context.Context, userID int64) (err error)
@@ -29,7 +28,6 @@ type TranslationsRepository interface {
 	UpdateTranslation(ctx context.Context, messageID int64, lang string, text, title *string, updatedAt string) (err error)
 	DeleteTranslation(ctx context.Context, messageID int64, lang string) (err error)
 	DeleteMessageTranslations(ctx context.Context, messageID int64) (err error)
-	RestoreMessageTranslations(ctx context.Context, messageID int64) (err error)
 }
 
 type CommentsRepository interface {
@@ -79,8 +77,6 @@ func (f *Machine) Apply(record *raft.Log) interface{} {
 		return f.applyReorder(buf[1:])
 	case machine.DeleteUserMessagesRequest:
 		return f.applyDeleteUserMessages(buf[1:])
-	case machine.RestoreMessageRequest:
-		return f.applyRestoreMessage(buf[1:])
 	case machine.DeleteRequest:
 		return f.applyDelete(buf[1:])
 	case machine.PublishRequest:
@@ -145,7 +141,7 @@ func (f *Machine) applyDeleteUserMessages(raw []byte) interface{} {
 	return f.messagesRepo.DeleteUserMessages(context.TODO(), cmd.UserId)
 }
 
-// TODO: Make delete and restore atomic across repositories.
+// TODO: Make deletion atomic across repositories.
 // Translation updates or comment deletion can fail after the message change commits.
 func (f *Machine) applyDelete(raw []byte) interface{} {
 	var cmd messages.DeleteCommand
@@ -163,20 +159,6 @@ func (f *Machine) applyDelete(raw []byte) interface{} {
 	}
 
 	return f.commentsRepo.DeleteMessageComments(ctx, cmd.Id)
-}
-
-func (f *Machine) applyRestoreMessage(raw []byte) interface{} {
-	var cmd messages.RestoreCommand
-	if err := proto.Unmarshal(raw, &cmd); err != nil {
-		return err
-	}
-
-	ctx := context.Background()
-	if err := f.messagesRepo.RestoreMessage(ctx, cmd.UserId, cmd.Id); err != nil {
-		return err
-	}
-
-	return f.translationsRepo.RestoreMessageTranslations(ctx, cmd.Id)
 }
 
 func (f *Machine) applyPublish(raw []byte) interface{} {

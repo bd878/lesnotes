@@ -18,7 +18,6 @@ import (
 	"github.com/bd878/gallery/server/internal/jetstream"
 	pg "github.com/bd878/gallery/server/internal/postgres"
 	"github.com/bd878/gallery/server/internal/rpc"
-	"github.com/bd878/gallery/server/internal/sec"
 	"github.com/bd878/gallery/server/internal/system"
 	"github.com/bd878/gallery/server/internal/tm"
 	"github.com/bd878/gallery/server/messages/config"
@@ -36,7 +35,6 @@ import (
 	filesgateway "github.com/bd878/gallery/server/messages/internal/gateway/files/grpc"
 	httphandler "github.com/bd878/gallery/server/messages/internal/handler/http"
 	"github.com/bd878/gallery/server/messages/internal/handler/stream"
-	"github.com/bd878/gallery/server/messages/internal/saga"
 	usermodel "github.com/bd878/gallery/server/users/pkg/model"
 )
 
@@ -99,12 +97,6 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 		js := jetstream.NewStream(svc.Config().NatsStream, svc.JS())
 		return js, nil
 	})
-	container.AddSingleton("createMessageSaga", func(c di.Container) (any, error) {
-		return saga.NewCreateMessageSaga(cfg.NodeName), nil
-	})
-	container.AddSingleton("deleteMessageSaga", func(c di.Container) (any, error) {
-		return saga.NewDeleteMessageSaga(cfg.NodeName), nil
-	})
 	container.AddScoped("tx", func(c di.Container) (any, error) {
 		pool := c.Get("db").(*pgxpool.Pool)
 		return pool.BeginTx(ctx, pgx.TxOptions{})
@@ -125,20 +117,6 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	container.AddScoped("eventStream", func(c di.Container) (any, error) {
 		return am.NewEventStream(c.Get("txStream").(am.RawMessageStream)), nil
 	})
-	container.AddScoped("commandStream", func(c di.Container) (any, error) {
-		return am.NewCommandStream(c.Get("txStream").(am.RawMessageStream)), nil
-	})
-	container.AddScoped("replyStream", func(c di.Container) (any, error) {
-		return am.NewReplyStream(c.Get("txStream").(am.RawMessageStream)), nil
-	})
-	container.AddScoped("sagaRepo", func(c di.Container) (any, error) {
-		return sec.NewSagaRepository(
-			pg.NewSagaStore(
-				"messages_stream.sagas",
-				c.Get("tx").(pgx.Tx),
-			),
-		), nil
-	})
 
 	middleware := httpmiddleware.NewBuilder().WithLog(httpmiddleware.Log)
 
@@ -150,36 +128,9 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	container.AddScoped("domainEventHandlers", func(c di.Container) (any, error) {
 		return stream.NewDomainEventHandlers(c.Get("eventStream").(am.EventStream)), nil
 	})
-	container.AddScoped("createMessageOrchestrator", func(c di.Container) (any, error) {
-		return sec.NewOrchestrator(
-			c.Get("createMessageSaga").(sec.Saga),
-			c.Get("sagaRepo").(sec.SagaRepository),
-			c.Get("commandStream").(am.CommandStream),
-		), nil
-	})
-	container.AddScoped("deleteMessageOrchestrator", func(c di.Container) (any, error) {
-		return sec.NewOrchestrator(
-			c.Get("deleteMessageSaga").(sec.Saga),
-			c.Get("sagaRepo").(sec.SagaRepository),
-			c.Get("commandStream").(am.CommandStream),
-		), nil
-	})
-	container.AddScoped("sagaEventHandlers", func(c di.Container) (any, error) {
-		return saga.NewEventHandlers(
-			c.Get("createMessageOrchestrator").(sec.Orchestrator),
-			c.Get("deleteMessageOrchestrator").(sec.Orchestrator),
-		), nil
-	})
-	container.AddScoped("replyEventHandlers", func(c di.Container) (any, error) {
-		return saga.NewReplyEventHandlers(
-			c.Get("createMessageOrchestrator").(sec.Orchestrator),
-			c.Get("deleteMessageOrchestrator").(sec.Orchestrator),
-		), nil
-	})
 
 	dispatcher := ddd.NewEventDispatcher[ddd.Event]()
 	stream.RegisterDomainEventHandlersTx(dispatcher)
-	saga.RegisterDomainEventHandlers(dispatcher)
 
 	startOutboxProcessor(ctx, container)
 
@@ -205,19 +156,10 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	container.AddScoped("integrationEventHandlers", func(c di.Container) (any, error) {
 		return stream.NewIntegrationEventHandlers(messagesController), nil
 	})
-	container.AddScoped("commandHandlers", func(c di.Container) (any, error) {
-		return stream.NewCommandHandlers(messagesController), nil
-	})
 
-	if err = stream.RegisterCommandHandlersTx(container); err != nil {
+	if err = stream.RegisterIntegrationEventHandlersTx(container); err != nil {
 		return err
 	}
-
-	if err = saga.RegisterReplyHandlersTx(container); err != nil {
-		return err
-	}
-
-	stream.RegisterIntegrationEventHandlersTx(container)
 
 	handler := httphandler.New(messagesController, translationsController, commentsController)
 

@@ -57,8 +57,8 @@ func (h *Handler) ReadTreeJsonAPI(w http.ResponseWriter, req *http.Request) (err
 			httpCode, code, explain = http.StatusBadRequest, server.CodeWrongQuery, controller.ErrInvalidTreePage.Error()
 		case errors.Is(err, controller.ErrTreeTooDeep):
 			httpCode, code, explain = http.StatusBadRequest, server.CodeWrongQuery, controller.ErrTreeTooDeep.Error()
-		case errors.Is(err, controller.ErrPrivateThread), status.Code(err) == codes.NotFound:
-			httpCode, explain = http.StatusNotFound, "thread not found"
+		case errors.Is(err, controller.ErrPrivateParent), status.Code(err) == codes.NotFound:
+			httpCode, explain = http.StatusNotFound, "parent message not found"
 		}
 
 		response.WriteError(w, httpCode, server.ErrorCode{

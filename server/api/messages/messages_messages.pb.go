@@ -265,122 +265,6 @@ func (x *MessageDeleted) GetUserId() int64 {
 	return 0
 }
 
-type MessageRestored struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	UserId          int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Text            string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
-	Title           string                 `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
-	Name            string                 `protobuf:"bytes,5,opt,name=name,proto3" json:"name,omitempty"`
-	Private         bool                   `protobuf:"varint,6,opt,name=private,proto3" json:"private,omitempty"`
-	CreatedAt       string                 `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt       string                 `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	ParentId        int64                  `protobuf:"varint,9,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
-	ChildrenPrivate bool                   `protobuf:"varint,10,opt,name=children_private,json=childrenPrivate,proto3" json:"children_private,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
-}
-
-func (x *MessageRestored) Reset() {
-	*x = MessageRestored{}
-	mi := &file_protos_messages_messages_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *MessageRestored) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*MessageRestored) ProtoMessage() {}
-
-func (x *MessageRestored) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_messages_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use MessageRestored.ProtoReflect.Descriptor instead.
-func (*MessageRestored) Descriptor() ([]byte, []int) {
-	return file_protos_messages_messages_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *MessageRestored) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *MessageRestored) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-func (x *MessageRestored) GetText() string {
-	if x != nil {
-		return x.Text
-	}
-	return ""
-}
-
-func (x *MessageRestored) GetTitle() string {
-	if x != nil {
-		return x.Title
-	}
-	return ""
-}
-
-func (x *MessageRestored) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *MessageRestored) GetPrivate() bool {
-	if x != nil {
-		return x.Private
-	}
-	return false
-}
-
-func (x *MessageRestored) GetCreatedAt() string {
-	if x != nil {
-		return x.CreatedAt
-	}
-	return ""
-}
-
-func (x *MessageRestored) GetUpdatedAt() string {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return ""
-}
-
-func (x *MessageRestored) GetParentId() int64 {
-	if x != nil {
-		return x.ParentId
-	}
-	return 0
-}
-
-func (x *MessageRestored) GetChildrenPrivate() bool {
-	if x != nil {
-		return x.ChildrenPrivate
-	}
-	return false
-}
-
 type MessageUpdated struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -396,7 +280,7 @@ type MessageUpdated struct {
 
 func (x *MessageUpdated) Reset() {
 	*x = MessageUpdated{}
-	mi := &file_protos_messages_messages_proto_msgTypes[4]
+	mi := &file_protos_messages_messages_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -408,7 +292,7 @@ func (x *MessageUpdated) String() string {
 func (*MessageUpdated) ProtoMessage() {}
 
 func (x *MessageUpdated) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_messages_proto_msgTypes[4]
+	mi := &file_protos_messages_messages_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -421,7 +305,7 @@ func (x *MessageUpdated) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageUpdated.ProtoReflect.Descriptor instead.
 func (*MessageUpdated) Descriptor() ([]byte, []int) {
-	return file_protos_messages_messages_proto_rawDescGZIP(), []int{4}
+	return file_protos_messages_messages_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *MessageUpdated) GetId() int64 {
@@ -484,7 +368,7 @@ type MessagesPublished struct {
 
 func (x *MessagesPublished) Reset() {
 	*x = MessagesPublished{}
-	mi := &file_protos_messages_messages_proto_msgTypes[5]
+	mi := &file_protos_messages_messages_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -496,7 +380,7 @@ func (x *MessagesPublished) String() string {
 func (*MessagesPublished) ProtoMessage() {}
 
 func (x *MessagesPublished) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_messages_proto_msgTypes[5]
+	mi := &file_protos_messages_messages_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -509,7 +393,7 @@ func (x *MessagesPublished) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessagesPublished.ProtoReflect.Descriptor instead.
 func (*MessagesPublished) Descriptor() ([]byte, []int) {
-	return file_protos_messages_messages_proto_rawDescGZIP(), []int{5}
+	return file_protos_messages_messages_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *MessagesPublished) GetIds() []int64 {
@@ -544,7 +428,7 @@ type MessagesPrivated struct {
 
 func (x *MessagesPrivated) Reset() {
 	*x = MessagesPrivated{}
-	mi := &file_protos_messages_messages_proto_msgTypes[6]
+	mi := &file_protos_messages_messages_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -556,7 +440,7 @@ func (x *MessagesPrivated) String() string {
 func (*MessagesPrivated) ProtoMessage() {}
 
 func (x *MessagesPrivated) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_messages_proto_msgTypes[6]
+	mi := &file_protos_messages_messages_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -569,7 +453,7 @@ func (x *MessagesPrivated) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessagesPrivated.ProtoReflect.Descriptor instead.
 func (*MessagesPrivated) Descriptor() ([]byte, []int) {
-	return file_protos_messages_messages_proto_rawDescGZIP(), []int{6}
+	return file_protos_messages_messages_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *MessagesPrivated) GetIds() []int64 {
@@ -591,110 +475,6 @@ func (x *MessagesPrivated) GetUpdatedAt() string {
 		return x.UpdatedAt
 	}
 	return ""
-}
-
-type DeleteMessage struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DeleteMessage) Reset() {
-	*x = DeleteMessage{}
-	mi := &file_protos_messages_messages_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DeleteMessage) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DeleteMessage) ProtoMessage() {}
-
-func (x *DeleteMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_messages_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DeleteMessage.ProtoReflect.Descriptor instead.
-func (*DeleteMessage) Descriptor() ([]byte, []int) {
-	return file_protos_messages_messages_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *DeleteMessage) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *DeleteMessage) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-type RestoreMessage struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RestoreMessage) Reset() {
-	*x = RestoreMessage{}
-	mi := &file_protos_messages_messages_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RestoreMessage) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RestoreMessage) ProtoMessage() {}
-
-func (x *RestoreMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_messages_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RestoreMessage.ProtoReflect.Descriptor instead.
-func (*RestoreMessage) Descriptor() ([]byte, []int) {
-	return file_protos_messages_messages_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *RestoreMessage) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *RestoreMessage) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
 }
 
 var File_protos_messages_messages_proto protoreflect.FileDescriptor
@@ -726,21 +506,7 @@ const file_protos_messages_messages_proto_rawDesc = "" +
 	"updated_at\x18\x04 \x01(\tR\tupdatedAt\"9\n" +
 	"\x0eMessageDeleted\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userId\"\x98\x02\n" +
-	"\x0fMessageRestored\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x12\n" +
-	"\x04text\x18\x03 \x01(\tR\x04text\x12\x14\n" +
-	"\x05title\x18\x04 \x01(\tR\x05title\x12\x12\n" +
-	"\x04name\x18\x05 \x01(\tR\x04name\x12\x18\n" +
-	"\aprivate\x18\x06 \x01(\bR\aprivate\x12\x1d\n" +
-	"\n" +
-	"created_at\x18\a \x01(\tR\tcreatedAt\x12\x1d\n" +
-	"\n" +
-	"updated_at\x18\b \x01(\tR\tupdatedAt\x12\x1b\n" +
-	"\tparent_id\x18\t \x01(\x03R\bparentId\x12)\n" +
-	"\x10children_private\x18\n" +
-	" \x01(\bR\x0fchildrenPrivate\"\xdc\x01\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\"\xdc\x01\n" +
 	"\x0eMessageUpdated\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x17\n" +
@@ -762,13 +528,7 @@ const file_protos_messages_messages_proto_rawDesc = "" +
 	"\x03ids\x18\x01 \x03(\x03R\x03ids\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\x03 \x01(\tR\tupdatedAt\"8\n" +
-	"\rDeleteMessage\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userId\"9\n" +
-	"\x0eRestoreMessage\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userIdB.Z,github.com/bd878/gallery/server/api/messagesb\x06proto3"
+	"updated_at\x18\x03 \x01(\tR\tupdatedAtB.Z,github.com/bd878/gallery/server/api/messagesb\x06proto3"
 
 var (
 	file_protos_messages_messages_proto_rawDescOnce sync.Once
@@ -782,17 +542,14 @@ func file_protos_messages_messages_proto_rawDescGZIP() []byte {
 	return file_protos_messages_messages_proto_rawDescData
 }
 
-var file_protos_messages_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_protos_messages_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_protos_messages_messages_proto_goTypes = []any{
 	(*MessageCreated)(nil),       // 0: messages_messages.v1.MessageCreated
 	(*MessageParentChanged)(nil), // 1: messages_messages.v1.MessageParentChanged
 	(*MessageDeleted)(nil),       // 2: messages_messages.v1.MessageDeleted
-	(*MessageRestored)(nil),      // 3: messages_messages.v1.MessageRestored
-	(*MessageUpdated)(nil),       // 4: messages_messages.v1.MessageUpdated
-	(*MessagesPublished)(nil),    // 5: messages_messages.v1.MessagesPublished
-	(*MessagesPrivated)(nil),     // 6: messages_messages.v1.MessagesPrivated
-	(*DeleteMessage)(nil),        // 7: messages_messages.v1.DeleteMessage
-	(*RestoreMessage)(nil),       // 8: messages_messages.v1.RestoreMessage
+	(*MessageUpdated)(nil),       // 3: messages_messages.v1.MessageUpdated
+	(*MessagesPublished)(nil),    // 4: messages_messages.v1.MessagesPublished
+	(*MessagesPrivated)(nil),     // 5: messages_messages.v1.MessagesPrivated
 }
 var file_protos_messages_messages_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -808,14 +565,14 @@ func file_protos_messages_messages_proto_init() {
 		return
 	}
 	file_protos_messages_messages_proto_msgTypes[0].OneofWrappers = []any{}
-	file_protos_messages_messages_proto_msgTypes[4].OneofWrappers = []any{}
+	file_protos_messages_messages_proto_msgTypes[3].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protos_messages_messages_proto_rawDesc), len(file_protos_messages_messages_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

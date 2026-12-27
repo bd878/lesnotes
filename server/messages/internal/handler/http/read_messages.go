@@ -288,7 +288,7 @@ func (h *Handler) readChildren(ctx context.Context, w http.ResponseWriter, owner
 	list, err := h.controller.ReadChildren(ctx, viewerID, ownerID, parentID, limit, offset)
 	if err != nil {
 		httpCode, explain := http.StatusInternalServerError, "failed to read children"
-		if errors.Is(err, controller.ErrPrivateThread) || status.Code(err) == codes.NotFound {
+		if errors.Is(err, controller.ErrPrivateParent) || status.Code(err) == codes.NotFound {
 			httpCode, explain = http.StatusNotFound, "parent message not found"
 		}
 

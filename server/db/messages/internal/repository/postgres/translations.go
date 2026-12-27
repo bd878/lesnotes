@@ -59,8 +59,8 @@ func (r *TranslationsRepository) ReadTranslation(ctx context.Context, messageID 
 	var createdAt, updatedAt time.Time
 
 	translation = &translations.Translation{
-		Id:        messageID,
-		Lang:      lang,
+		Id:   messageID,
+		Lang: lang,
 	}
 
 	err = r.pool.QueryRow(ctx, r.table(query), messageID, lang).Scan(&translation.Title, &translation.Text, &createdAt, &updatedAt)
@@ -86,7 +86,7 @@ func (r *TranslationsRepository) ListTranslations(ctx context.Context, messageID
 	list = make([]*translations.Translation, 0)
 	for rows.Next() {
 		translation := &translations.Translation{
-			Id:  messageID,
+			Id: messageID,
 		}
 
 		var createdAt, updatedAt time.Time
@@ -142,14 +142,6 @@ func (r *TranslationsRepository) ReadMessageTranslations(ctx context.Context, me
 
 func (r *TranslationsRepository) DeleteMessageTranslations(ctx context.Context, messageID int64) (err error) {
 	query := "UPDATE %s SET deleted = true WHERE message_id = $1"
-
-	_, err = r.pool.Exec(ctx, r.table(query), messageID)
-
-	return
-}
-
-func (r *TranslationsRepository) RestoreMessageTranslations(ctx context.Context, messageID int64) (err error) {
-	query := "UPDATE %s SET deleted = false WHERE message_id = $1"
 
 	_, err = r.pool.Exec(ctx, r.table(query), messageID)
 

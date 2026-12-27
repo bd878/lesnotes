@@ -169,51 +169,6 @@ RETURNING parent_id
 	})
 }
 
-// RestoreMessage reuses the saved position if free, otherwise it inserts at
-// the top. Previously promoted children stay in their current list.
-func (r *MessagesRepository) RestoreMessage(ctx context.Context, userID, id int64) error {
-	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
-		const saved = `
-SELECT m.parent_id, m.position, m.deleted, EXISTS (
-	SELECT 1 FROM %[1]s s
-	WHERE s.user_id = m.user_id AND s.parent_id = m.parent_id
-		AND s.position = m.position AND s.deleted = false
-)
-FROM %[1]s m WHERE m.user_id = $1 AND m.id = $2
-`
-
-		var parentID, position int64
-		var deleted, occupied bool
-		if err := tx.QueryRow(ctx, r.table(saved), userID, id).Scan(&parentID, &position, &deleted, &occupied); err != nil {
-			return err
-		}
-
-		if !deleted {
-			return nil
-		}
-
-		if err := r.validateParent(ctx, tx, userID, id, parentID); err != nil {
-			return err
-		}
-
-		if occupied {
-			var err error
-			position, err = r.nextPosition(ctx, tx, userID, parentID, 1)
-			if err != nil {
-				return err
-			}
-		}
-
-		const restore = `
-UPDATE %s SET deleted = false, position = $3
-WHERE user_id = $1 AND id = $2 AND deleted = true
-`
-
-		_, err := tx.Exec(ctx, r.table(restore), userID, id, position)
-		return err
-	})
-}
-
 func (r *MessagesRepository) validateParent(ctx context.Context, tx pgx.Tx, userID, id, parentID int64) error {
 	if parentID == 0 {
 		return nil
@@ -299,25 +254,12 @@ FROM ranked WHERE m.id = ranked.id
 
 func (r *MessagesRepository) moveChildren(ctx context.Context, tx pgx.Tx, userID, id, parentID int64) error {
 	const count = `
-SELECT COUNT(*) FILTER (WHERE deleted = false), COUNT(*) FILTER (WHERE deleted = true)
-FROM %s WHERE user_id = $1 AND parent_id = $2
+SELECT COUNT(*) FROM %s WHERE user_id = $1 AND parent_id = $2 AND deleted = false
 `
 
-	var active, deleted int64
-	if err := tx.QueryRow(ctx, r.table(count), userID, id).Scan(&active, &deleted); err != nil {
+	var active int64
+	if err := tx.QueryRow(ctx, r.table(count), userID, id).Scan(&active); err != nil {
 		return err
-	}
-
-	// Deleted children need a live parent if restored, but take no positions.
-	if deleted > 0 {
-		const reparent = `
-UPDATE %s SET parent_id = $3
-WHERE user_id = $1 AND parent_id = $2 AND deleted = true
-`
-
-		if _, err := tx.Exec(ctx, r.table(reparent), userID, id, parentID); err != nil {
-			return err
-		}
 	}
 
 	if active == 0 {

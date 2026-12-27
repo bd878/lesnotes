@@ -172,57 +172,6 @@ func (s MessagesController) DeleteMessages(ctx context.Context, ids []int64, use
 	return
 }
 
-func (s MessagesController) RestoreMessage(ctx context.Context, id, userID int64) (err error) {
-	slog.Debug("restore message", slog.Int64("id", id), slog.Int64("user_id", userID))
-
-	cmd, err := proto.Marshal(&messages.RestoreCommand{
-		Id:     id,
-		UserId: userID,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.RestoreMessageRequest),
-		Cmd:      cmd,
-		Duration: "10s",
-	})
-
-	if err != nil {
-		return err
-	}
-
-	// Deleting a parent can change the saved parent of an already deleted note.
-	res, err := s.client.ReadMessage(ctx, &messages.ReadMessageRequest{
-		Id:      id,
-		UserIds: []int64{userID},
-	})
-	if err != nil {
-		return err
-	}
-
-	m := res.Message
-	if m == nil || m.UserId != userID {
-		return status.Error(codes.NotFound, "restored message not found")
-	}
-
-	event := domain.RestoreMessage(&domain.MessageRestored{
-		ID:              m.Id,
-		UserID:          m.UserId,
-		ParentID:        m.ParentId,
-		ChildrenPrivate: m.ChildrenPrivate,
-		Name:            m.Name,
-		Title:           m.Title,
-		Text:            m.Text,
-		Private:         m.Private,
-		CreatedAt:       m.CreatedAt,
-		UpdatedAt:       m.UpdatedAt,
-	})
-
-	return s.publisher.Publish(ctx, event)
-}
-
 func (s MessagesController) PublishMessages(ctx context.Context, ids []int64, userID int64) (err error) {
 	slog.Debug("publish messages", slog.String("ids", fmt.Sprintf("%v", ids)), slog.Int64("user_id", userID))
 
@@ -420,7 +369,7 @@ func (s MessagesController) ReadBatchMessages(ctx context.Context, userID int64,
 	return
 }
 
-// read all messages not concerning thread
+// ReadMessages lists messages regardless of parent.
 func (s MessagesController) ReadMessages(ctx context.Context, userID int64, limit, offset int32, ascending bool) (list *model.MessagesList, err error) {
 	slog.Debug("read messages", slog.Int64("user_id", userID), slog.Int("limit", int(limit)), slog.Int("offset", int(offset)), slog.Bool("ascending", ascending))
 

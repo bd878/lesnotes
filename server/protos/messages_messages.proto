@@ -32,19 +32,6 @@ message MessageDeleted {
 	int64   user_id = 2;
 }
 
-message MessageRestored {
-	int64   id = 1;
-	int64   user_id = 2;
-	string  text = 3;
-	string  title = 4;
-	string  name = 5;
-	bool    private = 6;
-	string  created_at = 7;
-	string  updated_at = 8;
-	int64   parent_id = 9;
-	bool    children_private = 10;
-}
-
 message MessageUpdated {
 	int64   id = 1;
 	int64   user_id = 2;
@@ -65,16 +52,4 @@ message MessagesPrivated {
 	repeated int64 ids = 1;
 	int64   user_id = 2;
 	string  updated_at = 3;
-}
-
-// commands
-
-message DeleteMessage {
-	int64 id = 1;
-	int64 user_id = 2;
-}
-
-message RestoreMessage {
-	int64 id = 1;
-	int64 user_id = 2;
 }

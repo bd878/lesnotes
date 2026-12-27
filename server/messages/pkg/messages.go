@@ -5,11 +5,8 @@ const (
 	TranslationsChannel = "gallery.messages.Translation"
 	CommentsChannel     = "gallery.messages.Comment"
 
-	CommandChannel = "gallery.messages.commands"
-
 	MessageCreatedEvent       = "messagesapi.MessageCreated"
 	MessageDeletedEvent       = "messagesapi.MessageDeleted"
-	MessageRestoredEvent      = "messagesapi.MessageRestored"
 	MessageParentChangedEvent = "messagesapi.MessageParentChanged"
 	MessageUpdatedEvent       = "messagesapi.MessageUpdated"
 	MessagesPublishEvent      = "messagesapi.MessagesPublished"
@@ -24,7 +21,4 @@ const (
 	CommentUpdatedEvent         = "messagesapi.CommentUpdated"
 	CommentDeletedEvent         = "messagesapi.CommentDeleted"
 	MessageCommentsDeletedEvent = "messagesapi.MessageCommentsDeleted"
-
-	DeleteMessageCommand  = "messagesapi.DeleteMessage"
-	RestoreMessageCommand = "messagesapi.RestoreMessage"
 )

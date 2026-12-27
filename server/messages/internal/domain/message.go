@@ -6,9 +6,8 @@ import (
 )
 
 const (
-	MessageCreatedEvent  = "messages.MessageCreated"
-	MessageDeletedEvent  = "messages.MessageDeleted"
-	MessageRestoredEvent = "messages.MessageRestored"
+	MessageCreatedEvent = "messages.MessageCreated"
+	MessageDeletedEvent = "messages.MessageDeleted"
 	// TODO: user deleted: delete all messages
 	MessageParentChangedEvent = "messages.MessageParentChanged"
 	MessageUpdatedEvent       = "messages.MessageUpdated"
@@ -70,25 +69,6 @@ func DeleteMessage(id, userID int64) (ddd.Event, error) {
 		ID:     id,
 		UserID: userID,
 	}), nil
-}
-
-type MessageRestored struct {
-	ID              int64
-	UserID          int64
-	ParentID        int64
-	ChildrenPrivate bool
-	Name            string
-	Title           string
-	Text            string
-	Private         bool
-	CreatedAt       string
-	UpdatedAt       string
-}
-
-func (MessageRestored) Key() string { return MessageRestoredEvent }
-
-func RestoreMessage(message *MessageRestored) ddd.Event {
-	return ddd.NewEvent(MessageRestoredEvent, message)
 }
 
 type MessageParentChanged struct {
