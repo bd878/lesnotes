@@ -54,6 +54,8 @@ func setupRaft(svc system.Service, cfg config.Config, messagesRepo *postgres.Mes
 		return nil, err
 	}
 
+	svc.Waiter().Add(consensus.WaitForSnapshotSignal)
+
 	svc.Waiter().Add(func(ctx context.Context) error {
 		<-ctx.Done()
 		fmt.Fprintln(os.Stdout, "raft is about to leave")
