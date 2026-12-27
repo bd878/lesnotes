@@ -148,7 +148,4 @@ func main() {
 		panic(err)
 	}
 
-	if err := goose.Reset(db, "."); err != nil {
-		fmt.Fprintln(os.Stderr, "failed to reset db", err)
-	}
 }

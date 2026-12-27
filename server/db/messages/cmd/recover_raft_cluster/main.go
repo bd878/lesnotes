@@ -1,27 +1,27 @@
 package main
 
 import (
-	"context"
-	"fmt"
-	"flag"
-	"time"
-	"net"
-	"io"
-	"os"
 	"bytes"
+	"context"
 	"database/sql"
-	"path/filepath"
-	"github.com/soheilhy/cmux"
-	"github.com/pressly/goose/v3"
-	raftboltdb "github.com/hashicorp/raft-boltdb"
+	"flag"
+	"fmt"
 	hclog "github.com/hashicorp/go-hclog"
 	"github.com/hashicorp/raft"
+	raftboltdb "github.com/hashicorp/raft-boltdb"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+	"github.com/soheilhy/cmux"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"time"
 
-	"github.com/bd878/gallery/server/db/messages/migrations"
 	"github.com/bd878/gallery/server/db/messages/internal/machine"
 	"github.com/bd878/gallery/server/db/messages/internal/repository/postgres"
+	"github.com/bd878/gallery/server/db/messages/migrations"
 )
 
 func init() {
@@ -48,8 +48,8 @@ func main() {
 
 	var configuration raft.Configuration
 	configuration.Servers = []raft.Server{{
-		ID:      raft.ServerID(flag.Arg(0)),
-		Address: raft.ServerAddress(myAddr),
+		ID:       raft.ServerID(flag.Arg(0)),
+		Address:  raft.ServerAddress(myAddr),
 		Suffrage: raft.Voter,
 	}}
 
@@ -69,7 +69,7 @@ func main() {
 		return bytes.Compare(b, []byte{byte(RaftRPC)}) == 0
 	})
 
-	transport := raft.NewNetworkTransport(NewStreamLayer(raftListener), 5, 10 * time.Second, os.Stderr)
+	transport := raft.NewNetworkTransport(NewStreamLayer(raftListener), 5, 10*time.Second, os.Stderr)
 	// END transport
 
 	// fsm
@@ -136,7 +136,4 @@ func main() {
 		panic(err)
 	}
 
-	if err := goose.Reset(db, "."); err != nil {
-		fmt.Fprintln(os.Stderr, "failed to reset db", err)
-	}
 }

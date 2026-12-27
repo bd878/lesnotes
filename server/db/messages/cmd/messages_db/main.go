@@ -1,15 +1,15 @@
 package main
 
 import (
+	"database/sql"
 	"flag"
 	"fmt"
 	"os"
-	"database/sql"
 
-	"github.com/bd878/gallery/server/internal/system"
 	"github.com/bd878/gallery/server/db/messages"
 	"github.com/bd878/gallery/server/db/messages/config"
 	"github.com/bd878/gallery/server/db/messages/migrations"
+	"github.com/bd878/gallery/server/internal/system"
 )
 
 func init() {
@@ -56,13 +56,6 @@ func main() {
 		fmt.Fprintf(os.Stderr, "server exited %v\n", err)
 		panic(err)
 	}
-
-	// Preserve the existing schema if Raft could not restore its snapshot.
-	defer func() {
-		if err := s.ResetDB(); err != nil {
-			fmt.Fprintln(os.Stderr, "failed to reset db", err)
-		}
-	}()
 
 	fmt.Println("starting messages db")
 	defer fmt.Println("stopped messages db")
