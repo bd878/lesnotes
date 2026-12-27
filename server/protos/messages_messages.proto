@@ -35,6 +35,14 @@ message MessageDeleted {
 message MessageRestored {
 	int64   id = 1;
 	int64   user_id = 2;
+	string  text = 3;
+	string  title = 4;
+	string  name = 5;
+	bool    private = 6;
+	string  created_at = 7;
+	string  updated_at = 8;
+	int64   parent_id = 9;
+	bool    children_private = 10;
 }
 
 message MessageUpdated {

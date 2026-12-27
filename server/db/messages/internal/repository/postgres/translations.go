@@ -140,7 +140,7 @@ func (r *TranslationsRepository) ReadMessageTranslations(ctx context.Context, me
 	return
 }
 
-func (r *TranslationsRepository) DeleteMessage(ctx context.Context, messageID int64) (err error) {
+func (r *TranslationsRepository) DeleteMessageTranslations(ctx context.Context, messageID int64) (err error) {
 	query := "UPDATE %s SET deleted = true WHERE message_id = $1"
 
 	_, err = r.pool.Exec(ctx, r.table(query), messageID)
@@ -148,7 +148,7 @@ func (r *TranslationsRepository) DeleteMessage(ctx context.Context, messageID in
 	return
 }
 
-func (r *TranslationsRepository) RestoreMessage(ctx context.Context, messageID int64) (err error) {
+func (r *TranslationsRepository) RestoreMessageTranslations(ctx context.Context, messageID int64) (err error) {
 	query := "UPDATE %s SET deleted = false WHERE message_id = $1"
 
 	_, err = r.pool.Exec(ctx, r.table(query), messageID)

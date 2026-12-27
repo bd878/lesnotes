@@ -73,18 +73,22 @@ func DeleteMessage(id, userID int64) (ddd.Event, error) {
 }
 
 type MessageRestored struct {
-	ID     int64
-	UserID int64
-	Name   string
+	ID              int64
+	UserID          int64
+	ParentID        int64
+	ChildrenPrivate bool
+	Name            string
+	Title           string
+	Text            string
+	Private         bool
+	CreatedAt       string
+	UpdatedAt       string
 }
 
 func (MessageRestored) Key() string { return MessageRestoredEvent }
 
-func RestoreMessage(id, userID int64) (ddd.Event, error) {
-	return ddd.NewEvent(MessageRestoredEvent, &MessageRestored{
-		ID:     id,
-		UserID: userID,
-	}), nil
+func RestoreMessage(message *MessageRestored) ddd.Event {
+	return ddd.NewEvent(MessageRestoredEvent, message)
 }
 
 type MessageParentChanged struct {

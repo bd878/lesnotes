@@ -24,7 +24,11 @@ func NewMessagesRepository(pool *pgxpool.Pool, tableName string) *MessagesReposi
 }
 
 func (r *MessagesRepository) SaveMessage(ctx context.Context, id, userID, parentID int64, name, title, text string, private, childrenPrivate bool, createdAt, updatedAt string) (err error) {
-	const query = "INSERT INTO %s(id, user_id, name, title, text, private, created_at, updated_at, parent_id, children_private) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
+	const query = `
+INSERT INTO %s(id, user_id, name, title, text, private, created_at, updated_at, parent_id, children_private)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+ON CONFLICT (id) DO NOTHING
+`
 
 	_, err = r.pool.Exec(ctx, r.table(query), id, userID, name, title, text, private, createdAt, updatedAt, parentID, childrenPrivate)
 

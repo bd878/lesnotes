@@ -13,8 +13,8 @@ import (
 
 const positionStep int64 = 1024
 
-// CreateTreeMessage inserts at the top of a list ordered by descending position.
-func (r *MessagesRepository) CreateTreeMessage(ctx context.Context, userID, id, parentID int64,
+// CreateMessage inserts at the top of a list ordered by descending position.
+func (r *MessagesRepository) CreateMessage(ctx context.Context, userID, id, parentID int64,
 	text, title, name string, private, childrenPrivate bool, createdAt, updatedAt string) error {
 
 	if id <= 0 {
@@ -151,12 +151,12 @@ func positionBetween(above, below *int64) (int64, bool) {
 	}
 }
 
-// DeleteTreeMessage soft-deletes one message and promotes its direct children.
-func (r *MessagesRepository) DeleteTreeMessage(ctx context.Context, userID, id int64) error {
+// DeleteMessage soft-deletes one message and promotes its direct children.
+func (r *MessagesRepository) DeleteMessage(ctx context.Context, userID, id int64) error {
 	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		const markDeleted = `
 UPDATE %s SET deleted = true
-WHERE user_id = $1 AND id = $2 AND deleted = false
+WHERE user_id = $1 AND id = $2
 RETURNING parent_id
 `
 
@@ -169,23 +169,27 @@ RETURNING parent_id
 	})
 }
 
-// RestoreTreeMessage reuses the saved position if free, otherwise it inserts at
+// RestoreMessage reuses the saved position if free, otherwise it inserts at
 // the top. Previously promoted children stay in their current list.
-func (r *MessagesRepository) RestoreTreeMessage(ctx context.Context, userID, id int64) error {
+func (r *MessagesRepository) RestoreMessage(ctx context.Context, userID, id int64) error {
 	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		const saved = `
-SELECT m.parent_id, m.position, EXISTS (
+SELECT m.parent_id, m.position, m.deleted, EXISTS (
 	SELECT 1 FROM %[1]s s
 	WHERE s.user_id = m.user_id AND s.parent_id = m.parent_id
 		AND s.position = m.position AND s.deleted = false
 )
-FROM %[1]s m WHERE m.user_id = $1 AND m.id = $2 AND m.deleted = true
+FROM %[1]s m WHERE m.user_id = $1 AND m.id = $2
 `
 
 		var parentID, position int64
-		var occupied bool
-		if err := tx.QueryRow(ctx, r.table(saved), userID, id).Scan(&parentID, &position, &occupied); err != nil {
+		var deleted, occupied bool
+		if err := tx.QueryRow(ctx, r.table(saved), userID, id).Scan(&parentID, &position, &deleted, &occupied); err != nil {
 			return err
+		}
+
+		if !deleted {
+			return nil
 		}
 
 		if err := r.validateParent(ctx, tx, userID, id, parentID); err != nil {
@@ -206,7 +210,6 @@ WHERE user_id = $1 AND id = $2 AND deleted = true
 `
 
 		_, err := tx.Exec(ctx, r.table(restore), userID, id, position)
-
 		return err
 	})
 }

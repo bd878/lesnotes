@@ -175,16 +175,6 @@ func (s MessagesController) DeleteMessages(ctx context.Context, ids []int64, use
 func (s MessagesController) RestoreMessage(ctx context.Context, id, userID int64) (err error) {
 	slog.Debug("restore message", slog.Int64("id", id), slog.Int64("user_id", userID))
 
-	event, err := domain.RestoreMessage(id, userID)
-	if err != nil {
-		return err
-	}
-
-	err = s.publisher.Publish(ctx, event)
-	if err != nil {
-		return err
-	}
-
 	cmd, err := proto.Marshal(&messages.RestoreCommand{
 		Id:     id,
 		UserId: userID,
@@ -199,7 +189,38 @@ func (s MessagesController) RestoreMessage(ctx context.Context, id, userID int64
 		Duration: "10s",
 	})
 
-	return
+	if err != nil {
+		return err
+	}
+
+	// Deleting a parent can change the saved parent of an already deleted note.
+	res, err := s.client.ReadMessage(ctx, &messages.ReadMessageRequest{
+		Id:      id,
+		UserIds: []int64{userID},
+	})
+	if err != nil {
+		return err
+	}
+
+	m := res.Message
+	if m == nil || m.UserId != userID {
+		return status.Error(codes.NotFound, "restored message not found")
+	}
+
+	event := domain.RestoreMessage(&domain.MessageRestored{
+		ID:              m.Id,
+		UserID:          m.UserId,
+		ParentID:        m.ParentId,
+		ChildrenPrivate: m.ChildrenPrivate,
+		Name:            m.Name,
+		Title:           m.Title,
+		Text:            m.Text,
+		Private:         m.Private,
+		CreatedAt:       m.CreatedAt,
+		UpdatedAt:       m.UpdatedAt,
+	})
+
+	return s.publisher.Publish(ctx, event)
 }
 
 func (s MessagesController) PublishMessages(ctx context.Context, ids []int64, userID int64) (err error) {

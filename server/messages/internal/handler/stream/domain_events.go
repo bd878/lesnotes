@@ -127,8 +127,16 @@ func (h domainHandler[T]) onMessageDeleted(ctx context.Context, event ddd.Event)
 func (h domainHandler[T]) onMessageRestored(ctx context.Context, event ddd.Event) error {
 	payload := event.Payload().(*domain.MessageRestored)
 	data, err := proto.Marshal(&messages.MessageRestored{
-		Id:     payload.ID,
-		UserId: payload.UserID,
+		Id:              payload.ID,
+		UserId:          payload.UserID,
+		ParentId:        payload.ParentID,
+		ChildrenPrivate: payload.ChildrenPrivate,
+		Name:            payload.Name,
+		Title:           payload.Title,
+		Text:            payload.Text,
+		Private:         payload.Private,
+		CreatedAt:       payload.CreatedAt,
+		UpdatedAt:       payload.UpdatedAt,
 	})
 	if err != nil {
 		return err

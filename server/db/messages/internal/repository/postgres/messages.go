@@ -24,60 +24,10 @@ func NewMessagesRepository(pool *pgxpool.Pool, tableName string) *MessagesReposi
 	}
 }
 
-func (r *MessagesRepository) Create(ctx context.Context, userID, id, parentID int64,
-	text, title, name string, private, childrenPrivate bool, createdAt, updatedAt string) error {
-
-	// Raft applies inserts in order. Leave room between siblings for later moves.
-	const query = `
-INSERT INTO %[1]s (id, user_id, parent_id, position, text, title, name, private, children_private, created_at, updated_at)
-SELECT $1, $2, $3, (
-	SELECT COALESCE(MAX(position), 0) + $11 FROM %[1]s
-	WHERE user_id = $2 AND parent_id = $3 AND deleted = false
-), $4, $5, $6, $7, $8, $9, $10
-WHERE $3::bigint = 0 OR EXISTS (
-	SELECT 1 FROM %[1]s WHERE user_id = $2 AND id = $3 AND deleted = false
-)
-`
-
-	tag, err := r.pool.Exec(ctx, r.table(query), id, userID, parentID,
-		text, title, name, private, childrenPrivate, createdAt, updatedAt, positionStep)
-	if err != nil {
-		return err
-	}
-
-	if tag.RowsAffected() == 0 {
-		return pgx.ErrNoRows
-	}
-
-	return nil
-}
-
 func (r *MessagesRepository) Update(ctx context.Context, userID, id int64, text, title, name *string, updatedAt string) (err error) {
 	const query = "UPDATE %s SET text = $3, title = $4, name = $5, updated_at = $6 WHERE user_id = $1 AND id = $2 AND deleted = false"
 
 	_, err = r.pool.Exec(ctx, r.table(query), userID, id, text, title, name, updatedAt)
-
-	return
-}
-
-func (r *MessagesRepository) RestoreMessage(ctx context.Context, userID, id int64) (err error) {
-	query := `
-UPDATE %s SET deleted = false
-WHERE id = $1 AND user_id = $2
-`
-
-	_, err = r.pool.Exec(ctx, r.table(query), id, userID)
-
-	return
-}
-
-func (r *MessagesRepository) DeleteMessage(ctx context.Context, userID, id int64) (err error) {
-	query := `
-UPDATE %s SET deleted = true
-WHERE id = $1 AND user_id = $2
-`
-
-	_, err = r.pool.Exec(ctx, r.table(query), id, userID)
 
 	return
 }

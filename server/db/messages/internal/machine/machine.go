@@ -14,11 +14,11 @@ import (
 )
 
 type MessagesRepository interface {
-	Create(ctx context.Context, userID, id, parentID int64, text, title, name string, private, childrenPrivate bool, createdAt, updatedAt string) error
+	CreateMessage(ctx context.Context, userID, id, parentID int64, text, title, name string, private, childrenPrivate bool, createdAt, updatedAt string) error
 	ReorderMessage(ctx context.Context, userID, id, parentID, beforeID, afterID int64, updatedAt string) error
 	Update(ctx context.Context, userID, id int64, text, title, name *string, updatedAt string) (err error)
-	DeleteMessage(ctx context.Context, userID, id int64) (err error)
-	RestoreMessage(ctx context.Context, userID, id int64) (err error)
+	DeleteMessage(ctx context.Context, userID, id int64) error
+	RestoreMessage(ctx context.Context, userID, id int64) error
 	Publish(ctx context.Context, userID int64, ids []int64, updatedAt string) (err error)
 	Private(ctx context.Context, userID int64, ids []int64, updatedAt string) (err error)
 	DeleteUserMessages(ctx context.Context, userID int64) (err error)
@@ -28,8 +28,8 @@ type TranslationsRepository interface {
 	SaveTranslation(ctx context.Context, messageID int64, lang, text, title, createdAt, updatedAt string) (err error)
 	UpdateTranslation(ctx context.Context, messageID int64, lang string, text, title *string, updatedAt string) (err error)
 	DeleteTranslation(ctx context.Context, messageID int64, lang string) (err error)
-	DeleteMessage(ctx context.Context, messageID int64) (err error)
-	RestoreMessage(ctx context.Context, messageID int64) (err error)
+	DeleteMessageTranslations(ctx context.Context, messageID int64) (err error)
+	RestoreMessageTranslations(ctx context.Context, messageID int64) (err error)
 }
 
 type CommentsRepository interface {
@@ -113,7 +113,7 @@ func (f *Machine) applyAppend(raw []byte) interface{} {
 		return err
 	}
 
-	return f.messagesRepo.Create(context.TODO(), cmd.UserId, cmd.Id, cmd.ParentId,
+	return f.messagesRepo.CreateMessage(context.TODO(), cmd.UserId, cmd.Id, cmd.ParentId,
 		cmd.Text, cmd.Title, cmd.Name, cmd.Private, cmd.ChildrenPrivate, cmd.CreatedAt, cmd.UpdatedAt)
 }
 
@@ -145,25 +145,24 @@ func (f *Machine) applyDeleteUserMessages(raw []byte) interface{} {
 	return f.messagesRepo.DeleteUserMessages(context.TODO(), cmd.UserId)
 }
 
+// TODO: Make delete and restore atomic across repositories.
+// Translation updates or comment deletion can fail after the message change commits.
 func (f *Machine) applyDelete(raw []byte) interface{} {
 	var cmd messages.DeleteCommand
 	if err := proto.Unmarshal(raw, &cmd); err != nil {
 		return err
 	}
 
-	err := f.messagesRepo.DeleteMessage(context.TODO(), cmd.UserId, cmd.Id)
-	if err != nil {
+	ctx := context.Background()
+	if err := f.messagesRepo.DeleteMessage(ctx, cmd.UserId, cmd.Id); err != nil {
 		return err
 	}
 
-	err = f.translationsRepo.DeleteMessage(context.TODO(), cmd.Id)
-	if err != nil {
+	if err := f.translationsRepo.DeleteMessageTranslations(ctx, cmd.Id); err != nil {
 		return err
 	}
 
-	// TODO: delete comments
-
-	return nil
+	return f.commentsRepo.DeleteMessageComments(ctx, cmd.Id)
 }
 
 func (f *Machine) applyRestoreMessage(raw []byte) interface{} {
@@ -172,17 +171,12 @@ func (f *Machine) applyRestoreMessage(raw []byte) interface{} {
 		return err
 	}
 
-	err := f.messagesRepo.RestoreMessage(context.TODO(), cmd.UserId, cmd.Id)
-	if err != nil {
+	ctx := context.Background()
+	if err := f.messagesRepo.RestoreMessage(ctx, cmd.UserId, cmd.Id); err != nil {
 		return err
 	}
 
-	err = f.translationsRepo.RestoreMessage(context.TODO(), cmd.Id)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return f.translationsRepo.RestoreMessageTranslations(ctx, cmd.Id)
 }
 
 func (f *Machine) applyPublish(raw []byte) interface{} {
