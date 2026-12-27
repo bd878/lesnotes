@@ -26,6 +26,9 @@ const (
 	Messages_ReadBatchMessages_FullMethodName   = "/messages.v1.Messages/ReadBatchMessages"
 	Messages_ReadMessageIDByName_FullMethodName = "/messages.v1.Messages/ReadMessageIDByName"
 	Messages_ReadTreeMessages_FullMethodName    = "/messages.v1.Messages/ReadTreeMessages"
+	Messages_ListChildren_FullMethodName        = "/messages.v1.Messages/ListChildren"
+	Messages_CountChildren_FullMethodName       = "/messages.v1.Messages/CountChildren"
+	Messages_ResolvePath_FullMethodName         = "/messages.v1.Messages/ResolvePath"
 )
 
 // MessagesClient is the client API for Messages service.
@@ -38,6 +41,9 @@ type MessagesClient interface {
 	ReadBatchMessages(ctx context.Context, in *ReadBatchMessagesRequest, opts ...grpc.CallOption) (*ReadBatchMessagesResponse, error)
 	ReadMessageIDByName(ctx context.Context, in *ReadMessageIDByNameRequest, opts ...grpc.CallOption) (*ReadMessageIDByNameResponse, error)
 	ReadTreeMessages(ctx context.Context, in *ReadTreeMessagesRequest, opts ...grpc.CallOption) (*ReadTreeMessagesResponse, error)
+	ListChildren(ctx context.Context, in *ListChildrenRequest, opts ...grpc.CallOption) (*ListChildrenResponse, error)
+	CountChildren(ctx context.Context, in *CountChildrenRequest, opts ...grpc.CallOption) (*CountChildrenResponse, error)
+	ResolvePath(ctx context.Context, in *ResolvePathRequest, opts ...grpc.CallOption) (*ResolvePathResponse, error)
 }
 
 type messagesClient struct {
@@ -108,6 +114,36 @@ func (c *messagesClient) ReadTreeMessages(ctx context.Context, in *ReadTreeMessa
 	return out, nil
 }
 
+func (c *messagesClient) ListChildren(ctx context.Context, in *ListChildrenRequest, opts ...grpc.CallOption) (*ListChildrenResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListChildrenResponse)
+	err := c.cc.Invoke(ctx, Messages_ListChildren_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messagesClient) CountChildren(ctx context.Context, in *CountChildrenRequest, opts ...grpc.CallOption) (*CountChildrenResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CountChildrenResponse)
+	err := c.cc.Invoke(ctx, Messages_CountChildren_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *messagesClient) ResolvePath(ctx context.Context, in *ResolvePathRequest, opts ...grpc.CallOption) (*ResolvePathResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResolvePathResponse)
+	err := c.cc.Invoke(ctx, Messages_ResolvePath_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MessagesServer is the server API for Messages service.
 // All implementations must embed UnimplementedMessagesServer
 // for forward compatibility.
@@ -118,6 +154,9 @@ type MessagesServer interface {
 	ReadBatchMessages(context.Context, *ReadBatchMessagesRequest) (*ReadBatchMessagesResponse, error)
 	ReadMessageIDByName(context.Context, *ReadMessageIDByNameRequest) (*ReadMessageIDByNameResponse, error)
 	ReadTreeMessages(context.Context, *ReadTreeMessagesRequest) (*ReadTreeMessagesResponse, error)
+	ListChildren(context.Context, *ListChildrenRequest) (*ListChildrenResponse, error)
+	CountChildren(context.Context, *CountChildrenRequest) (*CountChildrenResponse, error)
+	ResolvePath(context.Context, *ResolvePathRequest) (*ResolvePathResponse, error)
 	mustEmbedUnimplementedMessagesServer()
 }
 
@@ -145,6 +184,15 @@ func (UnimplementedMessagesServer) ReadMessageIDByName(context.Context, *ReadMes
 }
 func (UnimplementedMessagesServer) ReadTreeMessages(context.Context, *ReadTreeMessagesRequest) (*ReadTreeMessagesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReadTreeMessages not implemented")
+}
+func (UnimplementedMessagesServer) ListChildren(context.Context, *ListChildrenRequest) (*ListChildrenResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListChildren not implemented")
+}
+func (UnimplementedMessagesServer) CountChildren(context.Context, *CountChildrenRequest) (*CountChildrenResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CountChildren not implemented")
+}
+func (UnimplementedMessagesServer) ResolvePath(context.Context, *ResolvePathRequest) (*ResolvePathResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResolvePath not implemented")
 }
 func (UnimplementedMessagesServer) mustEmbedUnimplementedMessagesServer() {}
 func (UnimplementedMessagesServer) testEmbeddedByValue()                  {}
@@ -275,6 +323,60 @@ func _Messages_ReadTreeMessages_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Messages_ListChildren_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListChildrenRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessagesServer).ListChildren(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Messages_ListChildren_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessagesServer).ListChildren(ctx, req.(*ListChildrenRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Messages_CountChildren_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CountChildrenRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessagesServer).CountChildren(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Messages_CountChildren_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessagesServer).CountChildren(ctx, req.(*CountChildrenRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Messages_ResolvePath_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResolvePathRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessagesServer).ResolvePath(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Messages_ResolvePath_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessagesServer).ResolvePath(ctx, req.(*ResolvePathRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Messages_ServiceDesc is the grpc.ServiceDesc for Messages service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -305,6 +407,18 @@ var Messages_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReadTreeMessages",
 			Handler:    _Messages_ReadTreeMessages_Handler,
+		},
+		{
+			MethodName: "ListChildren",
+			Handler:    _Messages_ListChildren_Handler,
+		},
+		{
+			MethodName: "CountChildren",
+			Handler:    _Messages_CountChildren_Handler,
+		},
+		{
+			MethodName: "ResolvePath",
+			Handler:    _Messages_ResolvePath_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

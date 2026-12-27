@@ -13,14 +13,6 @@ import (
 
 const positionStep int64 = 1024
 
-// Child keeps the lightweight tree label and the visibility of the child list
-// separate from the visibility of the message itself.
-type Child struct {
-	*messages.TreeMessage
-	ChildrenPrivate bool
-	Count           int32
-}
-
 // CreateTreeMessage inserts at the top of a list ordered by descending position.
 func (r *MessagesRepository) CreateTreeMessage(ctx context.Context, userID, id, parentID int64,
 	text, title, name string, private, childrenPrivate bool, createdAt, updatedAt string) error {
@@ -361,7 +353,7 @@ WHERE m.user_id = $1 AND m.parent_id = $2 AND m.deleted = false
 	AND ($2 = 0 OR EXISTS (
 		SELECT 1 FROM %[1]s p
 		WHERE p.user_id = $1 AND p.id = $2 AND p.deleted = false
-			AND ($3 OR p.children_private = false)
+			AND ($3 OR (p.private = false AND p.children_private = false))
 	))
 `
 
@@ -377,7 +369,7 @@ func (r *MessagesRepository) CountChildren(ctx context.Context, viewerID, ownerI
 // ListChildren returns a page in display order, with visible child counts and
 // an indication of whether this is the last page.
 func (r *MessagesRepository) ListChildren(ctx context.Context, viewerID, ownerID, parentID int64,
-	limit, offset int32, private *bool) ([]*Child, bool, error) {
+	limit, offset int32, private *bool) ([]*messages.TreeMessage, bool, error) {
 
 	if limit < 0 || offset < 0 {
 		return nil, false, fmt.Errorf("invalid children page: limit %d, offset %d", limit, offset)
@@ -385,7 +377,7 @@ func (r *MessagesRepository) ListChildren(ctx context.Context, viewerID, ownerID
 
 	const query = `
 SELECT m.id, m.user_id, m.name, m.private, m.title,
-	CASE WHEN m.title = '' THEN m.text ELSE '' END, m.children_private,
+	CASE WHEN m.title = '' THEN m.text ELSE '' END, m.position, m.children_private,
 	CASE WHEN $3 OR m.children_private = false THEN (
 		SELECT COUNT(*) FROM %[1]s c
 		WHERE c.user_id = m.user_id AND c.parent_id = m.id AND c.deleted = false
@@ -403,10 +395,10 @@ LIMIT $5 OFFSET $6
 		return nil, false, err
 	}
 
-	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (*Child, error) {
-		child := &Child{TreeMessage: &messages.TreeMessage{}}
+	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (*messages.TreeMessage, error) {
+		child := &messages.TreeMessage{ParentId: parentID}
 		err := row.Scan(&child.Id, &child.UserId, &child.Name, &child.Private, &child.Title,
-			&child.Text, &child.ChildrenPrivate, &child.Count)
+			&child.Text, &child.Position, &child.ChildrenPrivate, &child.Count)
 
 		return child, err
 	})

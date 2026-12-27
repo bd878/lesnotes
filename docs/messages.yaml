@@ -454,7 +454,7 @@ paths:
             type: integer
             format: int32
             default: 0
-            description: Ignored. Messages are newest first. Thread pages start at the last sibling.
+            description: Ignored. Messages are newest first. Sibling pages use descending position order.
       responses:
         '200':
           description: Message results.
@@ -466,6 +466,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -504,6 +506,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -563,7 +567,7 @@ paths:
       description: |
         Set a positive limit for each page, including the root. A zero or omitted
         limit returns an empty page. Each entry in leaves requests a separate
-        page of children, starting at the last sibling. If an ID appears more than
+        page of children in descending position order. If an ID appears more than
         once, only its first entry applies. Limits and offsets must be nonnegative.
         The tree excludes deleted notes and expands up to 256 levels below the root.
         The tree returns the body of a note only when its title is empty. Use
@@ -1150,7 +1154,7 @@ components:
               type: integer
               format: int32
               default: 0
-              description: Ignored. Messages are newest first. Thread pages start at the last sibling.
+              description: Ignored. Messages are newest first. Sibling pages use descending position order.
 
     readOk:
       type: object

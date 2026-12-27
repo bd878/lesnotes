@@ -3,14 +3,19 @@ package http
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
 
 	"log/slog"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	middleware "github.com/bd878/gallery/server/internal/middleware/http"
 	"github.com/bd878/gallery/server/internal/response"
+	"github.com/bd878/gallery/server/messages/internal/controller"
 	messages "github.com/bd878/gallery/server/messages/pkg/model"
 	server "github.com/bd878/gallery/server/pkg/model"
 	users "github.com/bd878/gallery/server/users/pkg/model"
@@ -226,7 +231,7 @@ func (h *Handler) readMessageOrMessages(ctx context.Context, w http.ResponseWrit
 		return h.readMessage(ctx, w, userID, 0, name, publicOnly)
 	} else if threadID != -1 && messageID == 0 {
 		// read thread messages
-		return h.readThreadMessages(ctx, w, userID, threadID, int32(limit), int32(offset), ascending, publicOnly)
+		return h.readChildren(ctx, w, userID, threadID, int32(limit), int32(offset), publicOnly)
 	} else {
 		// read all messages
 		return h.readMessages(ctx, w, userID, int32(limit), int32(offset), ascending, publicOnly)
@@ -274,28 +279,29 @@ func filterPublicMessages(list []*messages.Message) (filtered []*messages.Messag
 	return
 }
 
-func (h *Handler) readThreadMessages(ctx context.Context, w http.ResponseWriter, userID, threadID int64, limit, offset int32, ascending, publicOnly bool) (err error) {
-	// TODO: read if thread is public
+func (h *Handler) readChildren(ctx context.Context, w http.ResponseWriter, ownerID, parentID int64, limit, offset int32, publicOnly bool) error {
+	viewerID := ownerID
+	if publicOnly {
+		viewerID = users.PublicUserID
+	}
 
-	slog.Debug("read thread messages", slog.Int64("user_id", userID), slog.Int64("thread_id", threadID), slog.Int("limit", int(limit)), slog.Int("offset", int(offset)), slog.Bool("ascending", ascending), slog.Bool("public", publicOnly))
-
-	list, err := h.controller.ReadThreadMessages(ctx, userID, threadID, "", limit, offset, ascending, nil)
+	list, err := h.controller.ReadChildren(ctx, viewerID, ownerID, parentID, limit, offset)
 	if err != nil {
-		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+		httpCode, explain := http.StatusInternalServerError, "failed to read children"
+		if errors.Is(err, controller.ErrPrivateThread) || status.Code(err) == codes.NotFound {
+			httpCode, explain = http.StatusNotFound, "parent message not found"
+		}
+
+		response.WriteError(w, httpCode, server.ErrorCode{
 			Code:    server.CodeReadFailed,
-			Explain: "failed to read thread messages",
+			Explain: explain,
 		})
 
 		return err
 	}
 
-	// filter public messages only
-	if publicOnly {
-		list.Messages = filterPublicMessages(list.Messages)
-	}
-
 	return response.WriteOK(w, messages.ReadResponse{
-		ThreadID:    &threadID,
+		ThreadID:    &parentID,
 		Messages:    list.Messages,
 		IsLastPage:  &list.IsLastPage,
 		IsFirstPage: &list.IsFirstPage,

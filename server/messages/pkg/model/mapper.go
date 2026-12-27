@@ -28,6 +28,7 @@ func MessageFromProto(proto *messages.Message) *Message {
 
 func TreeMessageFromProto(proto *messages.TreeMessage) *Message {
 	return &Message{
+		Count:           proto.Count,
 		ID:              proto.Id,
 		UserID:          proto.UserId,
 		ParentID:        proto.ParentId,

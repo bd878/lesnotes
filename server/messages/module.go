@@ -27,7 +27,6 @@ import (
 	"github.com/bd878/gallery/server/api/files"
 	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/sessions"
-	"github.com/bd878/gallery/server/api/threads"
 	"github.com/bd878/gallery/server/api/translations"
 	"github.com/bd878/gallery/server/api/users"
 	sessionsgateway "github.com/bd878/gallery/server/internal/gateway/sessions"
@@ -35,7 +34,6 @@ import (
 	httpmiddleware "github.com/bd878/gallery/server/internal/middleware/http"
 	controller "github.com/bd878/gallery/server/messages/internal/controller/service"
 	filesgateway "github.com/bd878/gallery/server/messages/internal/gateway/files/grpc"
-	threadsgateway "github.com/bd878/gallery/server/messages/internal/gateway/threads/grpc"
 	httphandler "github.com/bd878/gallery/server/messages/internal/handler/http"
 	"github.com/bd878/gallery/server/messages/internal/handler/stream"
 	"github.com/bd878/gallery/server/messages/internal/saga"
@@ -54,12 +52,6 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	container.AddSingleton("sessionsConn", func(c di.Container) (any, error) {
 		return rpc.NewClient(
 			cfg.SessionsServiceAddr,
-			grpc.WithTransportCredentials(insecure.NewCredentials()),
-		)
-	})
-	container.AddSingleton("threadsConn", func(c di.Container) (any, error) {
-		return rpc.NewClient(
-			cfg.ThreadsServiceAddr,
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
 		)
 	})
@@ -93,10 +85,6 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	})
 	container.AddSingleton("sessionsClient", func(c di.Container) (any, error) {
 		client := sessions.NewSessionsClient(c.Get("sessionsConn").(*grpc.ClientConn))
-		return client, nil
-	})
-	container.AddSingleton("threadsClient", func(c di.Container) (any, error) {
-		client := threads.NewThreadsClient(c.Get("threadsConn").(*grpc.ClientConn))
 		return client, nil
 	})
 	container.AddSingleton("filesClient", func(c di.Container) (any, error) {
@@ -156,7 +144,6 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 
 	usersGateway := usersgateway.New(container)
 	sessionsGateway := sessionsgateway.New(container)
-	threadsGateway := threadsgateway.New(container)
 	filesGateway := filesgateway.New(container)
 	middleware = middleware.WithAuth(httpmiddleware.AuthBuilder(usersGateway, sessionsGateway, usermodel.PublicUserID))
 
@@ -204,7 +191,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 
 	messagesController := controller.NewMessagesControllerTx(
 		container,
-		controller.NewMessagesController(container, dispatcher, filesGateway, threadsGateway, messagesSaved),
+		controller.NewMessagesController(container, dispatcher, filesGateway, messagesSaved),
 	)
 	translationsController := controller.NewTranslationsControllerTx(
 		container,
@@ -249,7 +236,6 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	middleware.WithAuth(httpmiddleware.TokenAuthBuilder(usersGateway, sessionsGateway, usermodel.PublicUserID))
 	svc.ServeMux().Handle("/messages/v2/send", middleware.Build(handler.SendMessageJsonAPI))
 	svc.ServeMux().Handle("/messages/v2/read", middleware.Build(handler.ReadMessagesJsonAPI))
-	// TODO: /threads/v2/read
 	svc.ServeMux().Handle("/messages/v2/read_path", middleware.Build(handler.ReadPathJsonAPI))
 	svc.ServeMux().Handle("/messages/v2/read_tree", middleware.Build(handler.ReadTreeJsonAPI))
 	svc.ServeMux().Handle("/messages/v2/publish", middleware.Build(handler.PublishMessagesJsonAPI))

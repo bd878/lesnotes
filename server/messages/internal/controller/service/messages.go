@@ -14,25 +14,13 @@ import (
 	"github.com/bd878/gallery/server/api"
 	"github.com/bd878/gallery/server/api/files"
 	"github.com/bd878/gallery/server/api/messages"
-	"github.com/bd878/gallery/server/api/threads"
 	"github.com/bd878/gallery/server/db/messages/pkg/machine"
 	"github.com/bd878/gallery/server/internal/ddd"
 	"github.com/bd878/gallery/server/internal/di"
 	"github.com/bd878/gallery/server/messages/internal/domain"
 	"github.com/bd878/gallery/server/messages/pkg/model"
-	threadsmodel "github.com/bd878/gallery/server/threads/pkg/model"
+	users "github.com/bd878/gallery/server/users/pkg/model"
 )
-
-type ThreadsGateway interface {
-	ListThreads(ctx context.Context, userID, parentID int64, limit, offset int32) (list []*threadsmodel.Thread, isLastPage bool, err error)
-	ListMessages(ctx context.Context, userID, parentID int64, limit, offset int32, privateMessage *bool) (list []*threadsmodel.Thread, isLastPage bool, err error)
-	// TODO: fix params order
-	CountThreads(ctx context.Context, id, userID int64) (total int32, err error)
-	CountMessages(ctx context.Context, id, userID int64, privateMessage *bool) (total int32, err error)
-	ResolvePath(ctx context.Context, userID, id int64) (path []*threads.PathStep, err error)
-	ReadThread(ctx context.Context, userID, id int64, name string) (thread *threadsmodel.Thread, err error)
-	ReadParent(ctx context.Context, userID, id int64) (thread *threadsmodel.Thread, err error)
-}
 
 type FilesGateway interface {
 	ReadMessageFiles(ctx context.Context, id int64, userIDs []int64) (list []*files.File, err error)
@@ -40,19 +28,17 @@ type FilesGateway interface {
 
 type MessagesController struct {
 	client        messages.MessagesClient
-	threads       ThreadsGateway
 	filesGateway  FilesGateway
 	messagesSaved prometheus.Counter
 	publisher     ddd.EventPublisher[ddd.Event]
 }
 
-func NewMessagesController(container di.Container, publisher ddd.EventPublisher[ddd.Event], filesGateway FilesGateway, threads ThreadsGateway, messagesSaved prometheus.Counter) MessagesController {
+func NewMessagesController(container di.Container, publisher ddd.EventPublisher[ddd.Event], filesGateway FilesGateway, messagesSaved prometheus.Counter) MessagesController {
 	client := container.Get("messagesClient").(messages.MessagesClient)
 
 	return MessagesController{
 		client:        client,
 		filesGateway:  filesGateway,
-		threads:       threads,
 		publisher:     publisher,
 		messagesSaved: messagesSaved,
 	}
@@ -439,8 +425,7 @@ func (s MessagesController) ReadMessages(ctx context.Context, userID int64, limi
 		IsLastPage:  res.IsLastPage,
 		IsFirstPage: offset == 0,
 		Offset:      offset,
-		// TODO: Total:        total.Count threads.CountThreads,
-		Count: int32(len(res.Messages)),
+		Count:       int32(len(res.Messages)),
 	}
 
 	return
@@ -470,62 +455,42 @@ func (s MessagesController) ReadMessage(ctx context.Context, id int64, name stri
 
 	message = model.MessageFromProto(res.Message)
 
-	privateMessage := new(bool)
-	if publicOnly == true {
-		*privateMessage = false
-	} else {
-		privateMessage = nil
+	viewerID := users.PublicUserID
+	if !publicOnly && len(userIDs) > 0 {
+		viewerID = userIDs[0]
 	}
 
-	message.Count, err = s.threads.CountMessages(ctx, message.ID, message.UserID, privateMessage)
-	if err != nil {
-		return
-	}
-
-	parent, err := s.threads.ReadParent(ctx, message.UserID, message.ID)
+	message.Count, err = s.countChildren(ctx, viewerID, message, nil)
 	if err != nil {
 		return nil, err
 	}
 
-	if publicOnly && parent.Private && !message.Private {
-		message.ParentThread = &model.Identity{Private: true}
-		message.ParentMessage = &model.Identity{Private: true}
-
-		return
+	message.ParentThread = &model.Identity{Private: true}
+	message.ParentMessage = &model.Identity{Private: true}
+	if message.ParentID == 0 {
+		return message, nil
 	}
 
-	message.ParentThread = &model.Identity{
-		ID:      parent.ID,
-		Title:   parent.Title,
-		Name:    parent.Name,
-		Private: parent.Private,
-	}
-
-	parentMessage, err := s.client.ReadMessage(ctx, &messages.ReadMessageRequest{
-		Id:      parent.ID,
-		UserIds: userIDs,
+	parent, err := s.client.ReadMessage(ctx, &messages.ReadMessageRequest{
+		Id:      message.ParentID,
+		UserIds: []int64{viewerID},
 	})
+	if status.Code(err) == codes.NotFound {
+		return message, nil
+	}
 	if err != nil {
 		return nil, err
 	}
 
-	if parentMessage.IsRoot {
-		message.ParentMessage = &model.Identity{
-			ID:      0,
-			Title:   "",
-			Name:    "",
-			Private: true,
-		}
-	} else {
-		message.ParentMessage = &model.Identity{
-			ID:      parentMessage.Message.Id,
-			Title:   parentMessage.Message.Title,
-			Name:    parentMessage.Message.Name,
-			Private: parentMessage.Message.Private,
-		}
+	p := parent.Message
+	if p.UserId != message.UserID || (!ownsMessage(viewerID, message) && (p.Private || p.ChildrenPrivate)) {
+		return message, nil
 	}
 
-	return
+	message.ParentThread = &model.Identity{ID: p.Id, Title: p.Title, Name: p.Name, Private: p.ChildrenPrivate}
+	message.ParentMessage = &model.Identity{ID: p.Id, Title: p.Title, Name: p.Name, Private: p.Private}
+
+	return message, nil
 }
 
 func (s MessagesController) ReadMessageIDByName(ctx context.Context, userID int64, name string) (int64, error) {
@@ -550,45 +515,24 @@ func (s MessagesController) ReadPath(ctx context.Context, userID, id int64, name
 		}
 	}
 
-	steps, err := s.threads.ResolvePath(ctx, userID, id)
+	ids, err := s.resolvePath(ctx, userID, id)
 	if err != nil {
 		return nil, 0, err
 	}
-
-	slog.Debug("read path", slog.Int("len(steps)", len(steps)), slog.Int64("id", id), slog.Int64("userID", userID))
-
-	// TODO: log error, falls if error 0
-	thread, _ := s.threads.ReadThread(ctx, userID, id, "")
-	if thread != nil {
-		parentID = thread.ParentID
-	}
-
-	ids := make([]int64, 0, len(steps))
-	byID := make(map[int64]*threads.PathStep, len(steps))
-
-	for _, step := range steps {
-		if step.Id != 0 {
-			ids = append(ids, step.Id)
-			byID[step.Id] = step
-		}
-	}
-
-	slog.Debug("read path", slog.Int64("id", id), slog.String("ids", fmt.Sprintf("%v", ids)))
 
 	path, err = s.ReadBatchMessages(ctx, userID, ids)
 	if err != nil {
 		return nil, 0, err
 	}
 
-	for _, message := range path {
-		step := byID[message.ID]
-		message.Thread = &model.Identity{
-			ID:      step.Id,
-			Title:   step.Title,
-			Name:    step.Name,
-			Private: step.Private,
-		}
+	// The path starts at the selected message and stops at the first hidden ancestor.
+	if len(path) > 1 && path[0].ID == id && path[0].ParentID == path[1].ID {
+		parentID = path[1].ID
 	}
 
-	return
+	for _, message := range path {
+		message.Thread = childListIdentity(userID, message)
+	}
+
+	return path, parentID, nil
 }

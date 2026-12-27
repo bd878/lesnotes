@@ -7,7 +7,6 @@ import (
 	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/messages/internal/controller"
 	"github.com/bd878/gallery/server/messages/pkg/model"
-	threadsmodel "github.com/bd878/gallery/server/threads/pkg/model"
 	users "github.com/bd878/gallery/server/users/pkg/model"
 )
 
@@ -50,165 +49,168 @@ func (s MessagesController) ReadTree(ctx context.Context, userID, highlightID in
 	}
 
 	if highlightID != 0 {
-		path, err := s.threads.ResolvePath(ctx, userID, highlightID)
+		path, err := s.resolvePath(ctx, userID, highlightID)
 		if err != nil {
 			return nil, err
 		}
 
-		for _, step := range path {
-			tree.highlighted[step.Id] = true
+		for _, id := range path {
+			tree.highlighted[id] = true
 		}
 	}
 
-	return s.readThreadMessages(ctx, userID, rootID, rootName, limit, offset, privateMessage, tree)
+	return s.readChildren(ctx, userID, userID, rootID, rootName, limit, offset, privateMessage, tree)
 }
 
-func (s MessagesController) ReadThreadMessages(ctx context.Context, userID, threadID int64, threadName string,
-	limit, offset int32, ascending bool, privateMessage *bool) (*model.MessagesList, error) {
-
-	return s.readThreadMessages(ctx, userID, threadID, threadName, limit, offset, privateMessage, nil)
+func (s MessagesController) ReadChildren(ctx context.Context, viewerID, ownerID, parentID int64, limit, offset int32) (*model.MessagesList, error) {
+	return s.readChildren(ctx, viewerID, ownerID, parentID, "", limit, offset, nil, nil)
 }
 
-func (s MessagesController) readThreadMessages(ctx context.Context, viewerID, threadID int64, threadName string,
-	limit, offset int32, privateMessage *bool, tree *treeRequest) (*model.MessagesList, error) {
+func (s MessagesController) readChildren(ctx context.Context, viewerID, ownerID, parentID int64, name string,
+	limit, offset int32, private *bool, tree *treeRequest) (*model.MessagesList, error) {
 
-	parent := &threadsmodel.Thread{UserID: viewerID}
-	if threadName != "" || threadID != 0 {
-		thread, err := s.threads.ReadThread(ctx, viewerID, threadID, threadName)
+	parent := &model.Message{UserID: ownerID}
+	if name != "" || parentID != 0 {
+		res, err := s.client.ReadMessage(ctx, &messages.ReadMessageRequest{
+			Id:      parentID,
+			Name:    name,
+			UserIds: []int64{viewerID},
+		})
 		if err != nil {
 			return nil, err
 		}
 
-		parent = thread
-	}
-
-	// The owner scopes the sibling list. The viewer determines which notes are readable.
-	if viewerID != parent.UserID || viewerID == users.PublicUserID {
-		if parent.Private {
+		parent = model.MessageFromProto(res.Message)
+		if !ownsMessage(viewerID, parent) && (parent.Private || parent.ChildrenPrivate) {
 			return nil, controller.ErrPrivateThread
 		}
-
-		public := false
-		privateMessage = &public
 	}
 
-	if parent.ID == 0 || privateMessage != nil {
-		total, err := s.threads.CountMessages(ctx, parent.ID, parent.UserID, privateMessage)
-		if err != nil {
-			return nil, err
-		}
-
-		parent.Count = total
+	count, err := s.countChildren(ctx, viewerID, parent, private)
+	if err != nil {
+		return nil, err
 	}
 
-	return s.readThreadPage(ctx, viewerID, parent, limit, offset, privateMessage, tree, 0)
+	parent.Count = count
+
+	return s.readChildrenPage(ctx, viewerID, parent, limit, offset, private, tree, 0)
 }
 
-func (s MessagesController) readThreadPage(ctx context.Context, viewerID int64, parent *threadsmodel.Thread,
-	limit, offset int32, privateMessage *bool, tree *treeRequest, depth int) (*model.MessagesList, error) {
+func ownsMessage(viewerID int64, message *model.Message) bool {
+	return viewerID == message.UserID && viewerID != users.PublicUserID
+}
+
+func (s MessagesController) countChildren(ctx context.Context, viewerID int64, parent *model.Message, private *bool) (int32, error) {
+	res, err := s.client.CountChildren(ctx, &messages.CountChildrenRequest{
+		ViewerId: viewerID,
+		OwnerId:  parent.UserID,
+		ParentId: parent.ID,
+		Private:  private,
+	})
+	if err != nil {
+		return 0, err
+	}
+
+	return res.Count, nil
+}
+
+func (s MessagesController) readChildrenPage(ctx context.Context, viewerID int64, parent *model.Message,
+	limit, offset int32, private *bool, tree *treeRequest, depth int) (*model.MessagesList, error) {
 
 	if depth > maxTreeDepth {
 		return nil, controller.ErrTreeTooDeep
 	}
 
-	page, last, err := s.threads.ListMessages(ctx, parent.UserID, parent.ID, limit, offset, privateMessage)
+	page, err := s.client.ListChildren(ctx, &messages.ListChildrenRequest{
+		ViewerId: viewerID,
+		OwnerId:  parent.UserID,
+		ParentId: parent.ID,
+		Limit:    limit,
+		Offset:   offset,
+		Private:  private,
+	})
 	if err != nil {
 		return nil, err
 	}
 
 	list := &model.MessagesList{
-		Messages:    make([]*model.Message, 0, len(page)),
+		Messages:    make([]*model.Message, 0, len(page.Messages)),
 		Name:        parent.Name,
 		ID:          parent.ID,
-		IsLastPage:  last,
+		IsLastPage:  page.IsLastPage,
 		IsFirstPage: offset == 0,
 		Total:       parent.Count,
 		Offset:      offset,
 	}
 
-	if len(page) == 0 {
+	if len(page.Messages) == 0 {
 		return list, nil
 	}
 
-	ids := make([]int64, 0, len(page))
-	for _, thread := range page {
-		ids = append(ids, thread.ID)
-	}
-
-	var notes []*model.Message
 	if tree == nil {
-		notes, err = s.ReadBatchMessages(ctx, viewerID, ids)
+		// Full pages also need files, translations and the complete message text.
+		ids := make([]int64, 0, len(page.Messages))
+		counts := make(map[int64]int32, len(page.Messages))
+		for _, child := range page.Messages {
+			ids = append(ids, child.Id)
+			counts[child.Id] = child.Count
+		}
+
+		notes, err := s.ReadBatchMessages(ctx, viewerID, ids)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, note := range notes {
+			if note.ParentID != parent.ID || note.UserID != parent.UserID || (!ownsMessage(viewerID, note) && note.Private) {
+				continue
+			}
+
+			note.Count = counts[note.ID]
+			list.Messages = append(list.Messages, note)
+		}
 	} else {
-		notes, err = s.ReadTreeMessages(ctx, viewerID, ids)
+		list.Messages = model.MapMessagesFromProto(model.TreeMessageFromProto, page.Messages)
 	}
 
-	if err != nil {
-		return nil, err
-	}
-
-	// Messages and threads are updated independently. A missing note must not
-	// shift its count or thread details onto the next note in the page.
-	byID := make(map[int64]*model.Message, len(notes))
-	for _, note := range notes {
-		byID[note.ID] = note
-	}
-
-	for _, thread := range page {
-		note := byID[thread.ID]
-		if note == nil || note.UserID != parent.UserID || (privateMessage != nil && note.Private != *privateMessage) {
-			continue
-		}
-
-		list.Messages = append(list.Messages, note)
-
-		if tree != nil {
-			note.Highlight = tree.highlighted[note.ID]
-		}
-
-		if thread.Private && (viewerID != thread.UserID || viewerID == users.PublicUserID) {
-			note.Thread = &model.Identity{Private: true}
-			continue
-		}
-
-		note.Count = thread.Count
-		note.Thread = &model.Identity{
-			ID:      thread.ID,
-			Title:   thread.Title,
-			Private: thread.Private,
-			Name:    thread.Name,
-		}
-
+	list.Count = int32(len(list.Messages))
+	for _, note := range list.Messages {
+		note.Thread = childListIdentity(viewerID, note)
 		if tree == nil {
 			continue
 		}
 
+		note.Highlight = tree.highlighted[note.ID]
 		pair, open := tree.open[note.ID]
-		if !open {
+		if !open || (note.ChildrenPrivate && !ownsMessage(viewerID, note)) {
 			continue
 		}
 
 		// Each requested branch can be expanded only once.
 		delete(tree.open, note.ID)
 
-		note.Messages, err = s.readThreadPage(ctx, viewerID, thread, pair.Limit, pair.Offset, privateMessage, tree, depth+1)
+		note.Messages, err = s.readChildrenPage(ctx, viewerID, note, pair.Limit, pair.Offset, private, tree, depth+1)
 		if err != nil {
 			return nil, fmt.Errorf("read children of note %d: %w", note.ID, err)
 		}
 	}
 
-	list.Count = int32(len(list.Messages))
-
 	return list, nil
 }
 
-func (s MessagesController) ReadTreeMessages(ctx context.Context, viewerID int64, ids []int64) ([]*model.Message, error) {
-	res, err := s.client.ReadTreeMessages(ctx, &messages.ReadTreeMessagesRequest{
-		UserId: viewerID,
-		Ids:    ids,
-	})
+func childListIdentity(viewerID int64, note *model.Message) *model.Identity {
+	if note.ChildrenPrivate && !ownsMessage(viewerID, note) {
+		return &model.Identity{Private: true}
+	}
+
+	return &model.Identity{ID: note.ID, Name: note.Name, Title: note.Title, Private: note.ChildrenPrivate}
+}
+
+func (s MessagesController) resolvePath(ctx context.Context, viewerID, id int64) ([]int64, error) {
+	res, err := s.client.ResolvePath(ctx, &messages.ResolvePathRequest{ViewerId: viewerID, Id: id})
 	if err != nil {
 		return nil, err
 	}
 
-	return model.MapMessagesFromProto(model.TreeMessageFromProto, res.Messages), nil
+	return res.Ids, nil
 }
