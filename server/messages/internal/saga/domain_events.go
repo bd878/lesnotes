@@ -55,7 +55,7 @@ func (h sagaHandler[T]) onMessageCreated(ctx context.Context, event ddd.Event) e
 	data, err := proto.Marshal(&threads.CreateThread{
 		ThreadId: payload.ID,
 		UserId: payload.UserID,
-		ParentId: payload.ThreadID,
+		ParentId: payload.ParentID,
 		Private: &payload.Private,
 		Name: payload.Name,
 	})

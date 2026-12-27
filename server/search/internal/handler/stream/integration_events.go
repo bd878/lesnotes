@@ -6,31 +6,20 @@ import (
 
 	"log/slog"
 
-	"github.com/bd878/gallery/server/internal/am"
-	"github.com/bd878/gallery/server/api/messages"
-	"github.com/bd878/gallery/server/api/threads"
 	"github.com/bd878/gallery/server/api/files"
+	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/translations"
-	messageevents "github.com/bd878/gallery/server/messages/pkg"
-	threadsevents "github.com/bd878/gallery/server/threads/pkg"
 	filesevents "github.com/bd878/gallery/server/files/pkg/events"
+	"github.com/bd878/gallery/server/internal/am"
+	messageevents "github.com/bd878/gallery/server/messages/pkg"
 )
 
 type MessagesController interface {
-	SaveMessage(ctx context.Context, id, userID int64, name, title, text string, private bool, createdAt, updatedAt string) error
+	SaveMessage(ctx context.Context, id, userID, parentID int64, name, title, text string, private, childrenPrivate bool, createdAt, updatedAt string) error
 	UpdateMessage(ctx context.Context, id, userID int64, name, title, text *string, updatedAt string) error
 	PublishMessages(ctx context.Context, ids []int64, userID int64, updatedAt string) error
 	PrivateMessages(ctx context.Context, ids []int64, userID int64, updatedAt string) error
 	DeleteMessage(ctx context.Context, id, userID int64) error
-}
-
-type ThreadsController interface {
-	SaveThread(ctx context.Context, id, userID, parentID int64, name, description string, private bool, createdAt, updatedAt string) error
-	DeleteThread(ctx context.Context, id, userID int64) error
-	UpdateThread(ctx context.Context, id, userID int64, name, description *string, updatedAt string) error
-	ChangeThreadParent(ctx context.Context, id, userID, parentID int64) error
-	PrivateThread(ctx context.Context, id, userID int64, updatedAt string) error
-	PublishThread(ctx context.Context, id, userID int64, updatedAt string) error
 }
 
 type FilesController interface {
@@ -47,21 +36,19 @@ type TranslationsController interface {
 }
 
 type integrationHandlers struct {
-	messages       MessagesController
-	threads        ThreadsController
-	files          FilesController
-	translations   TranslationsController
+	messages     MessagesController
+	files        FilesController
+	translations TranslationsController
 }
 
 var _ am.MessageHandler[am.EventMessage] = (*integrationHandlers)(nil)
 
-func NewIntegrationEventHandlers(messages MessagesController, threads ThreadsController,
+func NewIntegrationEventHandlers(messages MessagesController,
 	files FilesController, translations TranslationsController) am.MessageHandler[am.EventMessage] {
 	return integrationHandlers{
-		messages:       messages,
-		translations:   translations,
-		threads:        threads,
-		files:          files,
+		messages:     messages,
+		translations: translations,
+		files:        files,
 	}
 }
 
@@ -79,19 +66,6 @@ func (h integrationHandlers) HandleMessage(ctx context.Context, msg am.EventMess
 		return h.handleMessagesPublish(ctx, msg)
 	case messageevents.MessagesPrivateEvent:
 		return h.handleMessagesPrivate(ctx, msg)
-
-	case threadsevents.ThreadCreatedEvent:
-		return h.handleThreadCreated(ctx, msg)
-	case threadsevents.ThreadDeletedEvent:
-		return h.handleThreadDeleted(ctx, msg)
-	case threadsevents.ThreadParentChangedEvent:
-		return h.handleThreadParentChanged(ctx, msg)
-	case threadsevents.ThreadUpdatedEvent:
-		return h.handleThreadUpdated(ctx, msg)
-	case threadsevents.ThreadPublishedEvent:
-		return h.handleThreadPublished(ctx, msg)
-	case threadsevents.ThreadPrivatedEvent:
-		return h.handleThreadPrivated(ctx, msg)
 
 	case filesevents.FileUploadedEvent:
 		return h.handleFileUploaded(ctx, msg)
@@ -119,8 +93,8 @@ func (h integrationHandlers) handleMessageCreated(ctx context.Context, msg am.Ev
 		return err
 	}
 
-	return h.messages.SaveMessage(ctx, m.GetId(), m.GetUserId(), m.GetName(),
-		m.GetTitle(), m.GetText(), m.GetPrivate(), m.GetCreatedAt(), m.GetUpdatedAt())
+	return h.messages.SaveMessage(ctx, m.GetId(), m.GetUserId(), m.GetParentId(), m.GetName(),
+		m.GetTitle(), m.GetText(), m.GetPrivate(), m.GetChildrenPrivate(), m.GetCreatedAt(), m.GetUpdatedAt())
 }
 
 func (h integrationHandlers) handleMessageDeleted(ctx context.Context, msg am.EventMessage) error {
@@ -157,61 +131,6 @@ func (h integrationHandlers) handleMessagesPrivate(ctx context.Context, msg am.E
 	}
 
 	return h.messages.PrivateMessages(ctx, m.GetIds(), m.GetUserId(), m.GetUpdatedAt())
-}
-
-func (h integrationHandlers) handleThreadCreated(ctx context.Context, msg am.EventMessage) error {
-	m := &threads.ThreadCreated{}
-	if err := proto.Unmarshal(msg.Data(), m); err != nil {
-		return err
-	}
-
-	return h.threads.SaveThread(ctx, m.GetId(), m.GetUserId(), m.GetParentId(),
-		m.GetName(), m.GetDescription(), m.GetPrivate(), m.GetCreatedAt(), m.GetUpdatedAt())
-}
-
-func (h integrationHandlers) handleThreadDeleted(ctx context.Context, msg am.EventMessage) error {
-	m := &threads.ThreadDeleted{}
-	if err := proto.Unmarshal(msg.Data(), m); err != nil {
-		return err
-	}
-
-	return h.threads.DeleteThread(ctx, m.GetId(), m.GetUserId())
-}
-
-func (h integrationHandlers) handleThreadUpdated(ctx context.Context, msg am.EventMessage) error {
-	m := &threads.ThreadUpdated{}
-	if err := proto.Unmarshal(msg.Data(), m); err != nil {
-		return err
-	}
-
-	return h.threads.UpdateThread(ctx, m.GetId(), m.GetUserId(), m.Name, m.Description, m.GetUpdatedAt())
-}
-
-func (h integrationHandlers) handleThreadParentChanged(ctx context.Context, msg am.EventMessage) error {
-	m := &threads.ThreadCreated{}
-	if err := proto.Unmarshal(msg.Data(), m); err != nil {
-		return err
-	}
-
-	return h.threads.ChangeThreadParent(ctx, m.GetId(), m.GetUserId(), m.GetParentId())
-}
-
-func (h integrationHandlers) handleThreadPrivated(ctx context.Context, msg am.EventMessage) error {
-	m := &threads.ThreadPrivated{}
-	if err := proto.Unmarshal(msg.Data(), m); err != nil {
-		return err
-	}
-
-	return h.threads.PrivateThread(ctx, m.GetId(), m.GetUserId(), m.GetUpdatedAt())
-}
-
-func (h integrationHandlers) handleThreadPublished(ctx context.Context, msg am.EventMessage) error {
-	m := &threads.ThreadPublished{}
-	if err := proto.Unmarshal(msg.Data(), m); err != nil {
-		return err
-	}
-
-	return h.threads.PublishThread(ctx, m.GetId(), m.GetUserId(), m.GetUpdatedAt())
 }
 
 func (h integrationHandlers) handleFileUploaded(ctx context.Context, msg am.EventMessage) error {

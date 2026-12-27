@@ -1,27 +1,27 @@
 package main
 
 import (
-	"context"
-	"fmt"
-	"flag"
-	"time"
-	"net"
-	"io"
-	"os"
 	"bytes"
+	"context"
 	"database/sql"
-	"path/filepath"
-	"github.com/soheilhy/cmux"
-	"github.com/pressly/goose/v3"
-	raftboltdb "github.com/hashicorp/raft-boltdb"
+	"flag"
+	"fmt"
 	hclog "github.com/hashicorp/go-hclog"
 	"github.com/hashicorp/raft"
+	raftboltdb "github.com/hashicorp/raft-boltdb"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+	"github.com/soheilhy/cmux"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"time"
 
-	"github.com/bd878/gallery/server/db/search/migrations"
 	"github.com/bd878/gallery/server/db/search/internal/machine"
 	"github.com/bd878/gallery/server/db/search/internal/repository/postgres"
+	"github.com/bd878/gallery/server/db/search/migrations"
 )
 
 func init() {
@@ -48,8 +48,8 @@ func main() {
 
 	var configuration raft.Configuration
 	configuration.Servers = []raft.Server{{
-		ID:      raft.ServerID(flag.Arg(0)),
-		Address: raft.ServerAddress(myAddr),
+		ID:       raft.ServerID(flag.Arg(0)),
+		Address:  raft.ServerAddress(myAddr),
 		Suffrage: raft.Voter,
 	}}
 
@@ -69,7 +69,7 @@ func main() {
 		return bytes.Compare(b, []byte{byte(RaftRPC)}) == 0
 	})
 
-	transport := raft.NewNetworkTransport(NewStreamLayer(raftListener), 5, 10 * time.Second, os.Stderr)
+	transport := raft.NewNetworkTransport(NewStreamLayer(raftListener), 5, 10*time.Second, os.Stderr)
 	// END transport
 
 	// fsm
@@ -83,11 +83,10 @@ func main() {
 
 	messagesRepo := postgres.NewMessagesRepository(pool, "search.messages")
 	filesRepo := postgres.NewFilesRepository(pool, "search.files")
-	threadsRepo := postgres.NewThreadsRepository(pool, "search.threads")
 	translationsRepo := postgres.NewTranslationsRepository(pool, "search.translations")
-	dumper := postgres.NewDumper(pool, "search.messages", "search.files", "search.threads", "search.translations")
+	dumper := postgres.NewDumper(pool, "search.messages", "search.files", "search.translations")
 
-	fsm := machine.New(messagesRepo, filesRepo, threadsRepo, translationsRepo, dumper)
+	fsm := machine.New(messagesRepo, filesRepo, translationsRepo, dumper)
 
 	// END fsm
 

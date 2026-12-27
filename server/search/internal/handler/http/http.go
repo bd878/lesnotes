@@ -1,15 +1,15 @@
 package http
 
 import (
-	"io"
 	"context"
+	"io"
 	"net/http"
 
 	searchmodel "github.com/bd878/gallery/server/search/pkg/model"
 )
 
 type Controller interface {
-	SearchMessages(ctx context.Context, userID int64, query string, threadID int64, name string, public int32) (list []*searchmodel.Message, err error)
+	SearchMessages(ctx context.Context, userID int64, query string, parentID int64, name string, public int32) (list []*searchmodel.Message, err error)
 }
 
 type Handler struct {

@@ -16,7 +16,7 @@ import (
 func (h *Handler) SearchMessages(w http.ResponseWriter, req *http.Request) (err error) {
 	var (
 		query    string
-		threadID int64
+		parentID int64
 		public   int32
 	)
 
@@ -43,18 +43,18 @@ func (h *Handler) SearchMessages(w http.ResponseWriter, req *http.Request) (err 
 		return
 	}
 
-	if values.Has("thread") {
-		id, err := strconv.Atoi(values.Get("thread"))
+	if values.Has("parent_id") {
+		id, err := strconv.Atoi(values.Get("parent_id"))
 		if err != nil {
 			response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
 				Code:    server.CodeWrongQuery,
-				Explain: fmt.Sprintf("wrong \"%s\" query param", "thread"),
+				Explain: fmt.Sprintf("wrong \"%s\" query param", "parent_id"),
 			})
 
 			return err
 		}
 
-		threadID = int64(id)
+		parentID = int64(id)
 	}
 
 	if values.Has("public") {
@@ -73,11 +73,11 @@ func (h *Handler) SearchMessages(w http.ResponseWriter, req *http.Request) (err 
 		public = -1
 	}
 
-	return h.searchMessages(req.Context(), w, user.ID, query, threadID, "", public)
+	return h.searchMessages(req.Context(), w, user.ID, query, parentID, "", public)
 }
 
-func (h *Handler) searchMessages(ctx context.Context, w http.ResponseWriter, userID int64, query string, threadID int64, name string, public int32) (err error) {
-	list, err := h.controller.SearchMessages(ctx, userID, query, threadID, name, public)
+func (h *Handler) searchMessages(ctx context.Context, w http.ResponseWriter, userID int64, query string, parentID int64, name string, public int32) (err error) {
+	list, err := h.controller.SearchMessages(ctx, userID, query, parentID, name, public)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
 			Code:    server.CodeWrongFormat,

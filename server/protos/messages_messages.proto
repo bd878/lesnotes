@@ -16,7 +16,8 @@ message MessageCreated {
 	string  created_at = 7;
 	string  updated_at = 8;
 	repeated int64 file_ids = 9;
-	int64   thread_id = 10;
+	int64   parent_id = 10;
+	optional bool children_private = 11;
 }
 
 message MessageDeleted {

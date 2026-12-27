@@ -2,11 +2,11 @@ package stream
 
 import (
 	"context"
-	"log/slog"
 	"google.golang.org/protobuf/proto"
+	"log/slog"
 
-	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/comments"
+	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/translations"
 	"github.com/bd878/gallery/server/internal/am"
 
@@ -89,15 +89,17 @@ func (h domainHandler[T]) onMessageCreated(ctx context.Context, event ddd.Event)
 	// TODO: add serde, create message in am EventPublisher : am/event_messages.go
 	payload := event.Payload().(*domain.MessageCreated)
 	data, err := proto.Marshal(&messages.MessageCreated{
-		Id:        payload.ID,
-		UserId:    payload.UserID,
-		FileIds:   payload.FileIDs,
-		Text:      payload.Text,
-		Title:     payload.Title,
-		Name:      payload.Name,
-		Private:   payload.Private,
-		CreatedAt: payload.CreatedAt,
-		UpdatedAt: payload.UpdatedAt,
+		Id:              payload.ID,
+		ParentId:        payload.ParentID,
+		ChildrenPrivate: &payload.ChildrenPrivate,
+		UserId:          payload.UserID,
+		FileIds:         payload.FileIDs,
+		Text:            payload.Text,
+		Title:           payload.Title,
+		Name:            payload.Name,
+		Private:         payload.Private,
+		CreatedAt:       payload.CreatedAt,
+		UpdatedAt:       payload.UpdatedAt,
 	})
 	if err != nil {
 		return err
@@ -199,8 +201,8 @@ func (h domainHandler[T]) onTranslationCreated(ctx context.Context, event ddd.Ev
 func (h domainHandler[T]) onTranslationDeleted(ctx context.Context, event ddd.Event) error {
 	payload := event.Payload().(*domain.TranslationDeleted)
 	data, err := proto.Marshal(&translations.TranslationDeleted{
-		Id:        payload.MessageID,
-		Lang:      payload.Lang,
+		Id:   payload.MessageID,
+		Lang: payload.Lang,
 	})
 	if err != nil {
 		return err

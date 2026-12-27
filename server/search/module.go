@@ -8,25 +8,25 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"github.com/bd878/gallery/server/internal/jetstream"
-	"github.com/bd878/gallery/server/internal/tm"
 	"github.com/bd878/gallery/server/internal/di"
-	"github.com/bd878/gallery/server/internal/rpc"
+	"github.com/bd878/gallery/server/internal/jetstream"
 	pg "github.com/bd878/gallery/server/internal/postgres"
+	"github.com/bd878/gallery/server/internal/rpc"
+	"github.com/bd878/gallery/server/internal/tm"
 
-	"github.com/bd878/gallery/server/api/users"
 	"github.com/bd878/gallery/server/api/search"
 	"github.com/bd878/gallery/server/api/sessions"
-	"github.com/bd878/gallery/server/search/config"
+	"github.com/bd878/gallery/server/api/users"
 	"github.com/bd878/gallery/server/internal/system"
+	"github.com/bd878/gallery/server/search/config"
 	"github.com/bd878/gallery/server/search/internal/handler/stream"
 
-	usermodel "github.com/bd878/gallery/server/users/pkg/model"
-	httpmiddleware "github.com/bd878/gallery/server/internal/middleware/http"
-	usersgateway "github.com/bd878/gallery/server/internal/gateway/users"
 	sessionsgateway "github.com/bd878/gallery/server/internal/gateway/sessions"
-	httphandler "github.com/bd878/gallery/server/search/internal/handler/http"
+	usersgateway "github.com/bd878/gallery/server/internal/gateway/users"
+	httpmiddleware "github.com/bd878/gallery/server/internal/middleware/http"
 	controller "github.com/bd878/gallery/server/search/internal/controller/service"
+	httphandler "github.com/bd878/gallery/server/search/internal/handler/http"
+	usermodel "github.com/bd878/gallery/server/users/pkg/model"
 )
 
 func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error) {
@@ -87,7 +87,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	ctrl := controller.New(container)
 
 	container.AddScoped("integrationEventHandlers", func(c di.Container) (any, error) {
-		return stream.NewIntegrationEventHandlers(ctrl, ctrl, ctrl, ctrl), nil
+		return stream.NewIntegrationEventHandlers(ctrl, ctrl, ctrl), nil
 	})
 
 	stream.RegisterIntegrationEventHandlersTx(container)

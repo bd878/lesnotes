@@ -32,7 +32,7 @@ func (h *Handler) SearchMessagesJsonAPI(w http.ResponseWriter, req *http.Request
 		return
 	}
 
-	var request searchmodel.SearchMessagesRequest
+	request := searchmodel.SearchMessagesRequest{Public: -1}
 	if err := json.Unmarshal(data, &request); err != nil {
 		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
 			Code:    searchmodel.CodeNoRequest,
@@ -42,5 +42,5 @@ func (h *Handler) SearchMessagesJsonAPI(w http.ResponseWriter, req *http.Request
 		return err
 	}
 
-	return h.searchMessages(req.Context(), w, user.ID, request.Query, request.ThreadID, request.Name, int32(request.Public))
+	return h.searchMessages(req.Context(), w, user.ID, request.Query, request.ParentID, request.Name, int32(request.Public))
 }

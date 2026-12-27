@@ -93,7 +93,7 @@ func (s MessagesController) SaveMessage(ctx context.Context, id int64, text, tit
 	}
 
 	// save in outbox first in a transaction
-	event, err := domain.CreateMessage(id, threadID, text, title, fileIDs, userID, private, name, createdAt, updatedAt)
+	event, err := domain.CreateMessage(id, threadID, text, title, fileIDs, userID, private, childrenPrivate, name, createdAt, updatedAt)
 	if err != nil {
 		return nil, err
 	}

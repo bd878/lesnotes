@@ -11,6 +11,8 @@ message AppendMessageCommand {
 	string  title = 6;
 	string  created_at = 7;
 	string  updated_at = 8;
+	int64   parent_id = 9;
+	bool    children_private = 10;
 }
 
 message UpdateMessageCommand {
@@ -37,48 +39,6 @@ message PrivateMessagesCommand {
 	repeated int64 ids = 1;
 	int64   user_id = 2;
 	string  updated_at = 3;
-}
-
-message AppendThreadCommand {
-	int64  id = 1;
-	int64  user_id = 2;
-	int64  parent_id = 3;
-	string name = 4;
-	string description = 5;
-	bool   private = 6;
-	string created_at = 7;
-	string updated_at = 8;
-}
-
-message UpdateThreadCommand {
-	int64  id = 1;
-	int64  user_id = 2;
-	optional string name = 3;
-	optional string description = 4;
-	string updated_at = 5;
-}
-
-message DeleteThreadCommand {
-	int64  id = 1;
-	int64  user_id = 2;
-}
-
-message ChangeThreadParentCommand {
-	int64  id = 1;
-	int64  user_id = 2;
-	int64  parent_id = 3;
-}
-
-message PublishThreadCommand {
-	int64  id = 1;
-	int64  user_id = 2;
-	string updated_at = 3;
-}
-
-message PrivateThreadCommand {
-	int64  id = 1;
-	int64  user_id = 2;
-	string updated_at = 3;
 }
 
 message AppendFileCommand {

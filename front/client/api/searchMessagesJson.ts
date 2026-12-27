@@ -17,7 +17,7 @@ async function searchMessagesJson(token: string, query: string, parentID: number
 				req: {
 					query: query,
 					public: isPublic,
-					thread: parentID,
+					parent_id: parentID,
 					name:   name,
 				}
 			}
