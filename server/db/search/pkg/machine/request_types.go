@@ -19,4 +19,5 @@ const (
 	AppendTranslationRequest
 	DeleteTranslationRequest
 	UpdateTranslationRequest
+	ChangeMessageParentRequest
 )

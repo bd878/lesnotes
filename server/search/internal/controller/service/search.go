@@ -81,6 +81,26 @@ func (s Controller) DeleteMessage(ctx context.Context, id, userID int64) (err er
 	return
 }
 
+func (s Controller) ChangeMessageParent(ctx context.Context, id, userID, parentID int64, updatedAt string) error {
+	cmd, err := proto.Marshal(&search.ChangeMessageParentCommand{
+		Id:        id,
+		UserId:    userID,
+		ParentId:  parentID,
+		UpdatedAt: updatedAt,
+	})
+	if err != nil {
+		return err
+	}
+
+	_, err = s.client.Apply(ctx, &api.Command{
+		ReqType:  int32(machine.ChangeMessageParentRequest),
+		Cmd:      cmd,
+		Duration: "10s",
+	})
+
+	return err
+}
+
 func (s Controller) UpdateMessage(ctx context.Context, id, userID int64, name, title, text *string, updatedAt string) (err error) {
 	slog.Debug("update search message", slog.Int64("id", id), slog.Int64("user_id", userID), slog.Any("name", name), slog.Any("title", title), slog.Any("text", text))
 

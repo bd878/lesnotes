@@ -16,6 +16,7 @@ import (
 
 type MessagesController interface {
 	SaveMessage(ctx context.Context, id, userID, parentID int64, name, title, text string, private, childrenPrivate bool, createdAt, updatedAt string) error
+	ChangeMessageParent(ctx context.Context, id, userID, parentID int64, updatedAt string) error
 	UpdateMessage(ctx context.Context, id, userID int64, name, title, text *string, updatedAt string) error
 	PublishMessages(ctx context.Context, ids []int64, userID int64, updatedAt string) error
 	PrivateMessages(ctx context.Context, ids []int64, userID int64, updatedAt string) error
@@ -60,6 +61,8 @@ func (h integrationHandlers) HandleMessage(ctx context.Context, msg am.EventMess
 		return h.handleMessageCreated(ctx, msg)
 	case messageevents.MessageDeletedEvent:
 		return h.handleMessageDeleted(ctx, msg)
+	case messageevents.MessageParentChangedEvent:
+		return h.handleMessageParentChanged(ctx, msg)
 	case messageevents.MessageUpdatedEvent:
 		return h.handleMessageUpdated(ctx, msg)
 	case messageevents.MessagesPublishEvent:
@@ -104,6 +107,15 @@ func (h integrationHandlers) handleMessageDeleted(ctx context.Context, msg am.Ev
 	}
 
 	return h.messages.DeleteMessage(ctx, m.GetId(), m.GetUserId())
+}
+
+func (h integrationHandlers) handleMessageParentChanged(ctx context.Context, msg am.EventMessage) error {
+	m := &messages.MessageParentChanged{}
+	if err := proto.Unmarshal(msg.Data(), m); err != nil {
+		return err
+	}
+
+	return h.messages.ChangeMessageParent(ctx, m.GetId(), m.GetUserId(), m.GetParentId(), m.GetUpdatedAt())
 }
 
 func (h integrationHandlers) handleMessageUpdated(ctx context.Context, msg am.EventMessage) error {

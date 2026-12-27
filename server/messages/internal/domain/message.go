@@ -10,9 +10,10 @@ const (
 	MessageDeletedEvent  = "messages.MessageDeleted"
 	MessageRestoredEvent = "messages.MessageRestored"
 	// TODO: user deleted: delete all messages
-	MessageUpdatedEvent  = "messages.MessageUpdated"
-	MessagesPublishEvent = "messages.MessagesPublished"
-	MessagesPrivateEvent = "messages.MessagesPrivated"
+	MessageParentChangedEvent = "messages.MessageParentChanged"
+	MessageUpdatedEvent       = "messages.MessageUpdated"
+	MessagesPublishEvent      = "messages.MessagesPublished"
+	MessagesPrivateEvent      = "messages.MessagesPrivated"
 )
 
 var (
@@ -84,6 +85,24 @@ func RestoreMessage(id, userID int64) (ddd.Event, error) {
 		ID:     id,
 		UserID: userID,
 	}), nil
+}
+
+type MessageParentChanged struct {
+	ID        int64
+	UserID    int64
+	ParentID  int64
+	UpdatedAt string
+}
+
+func (MessageParentChanged) Key() string { return MessageParentChangedEvent }
+
+func ChangeMessageParent(id, userID, parentID int64, updatedAt string) ddd.Event {
+	return ddd.NewEvent(MessageParentChangedEvent, &MessageParentChanged{
+		ID:        id,
+		UserID:    userID,
+		ParentID:  parentID,
+		UpdatedAt: updatedAt,
+	})
 }
 
 type MessageUpdated struct {

@@ -12,6 +12,7 @@ import (
 
 type MessagesRepository interface {
 	SaveMessage(ctx context.Context, id, userID, parentID int64, name, title, text string, private, childrenPrivate bool, createdAt, updatedAt string) error
+	ChangeMessageParent(ctx context.Context, id, userID, parentID int64, updatedAt string) error
 	UpdateMessage(ctx context.Context, id, userID int64, name, title, text *string, updatedAt string) error
 	PrivateMessages(ctx context.Context, ids []int64, userID int64, updatedAt string) error
 	PublishMessages(ctx context.Context, ids []int64, userID int64, updatedAt string) error
@@ -65,6 +66,8 @@ func (f *Machine) Apply(record *raft.Log) interface{} {
 	switch reqType {
 	case machine.AppendMessageRequest:
 		return f.applyAppendMessage(buf[1:])
+	case machine.ChangeMessageParentRequest:
+		return f.applyChangeMessageParent(buf[1:])
 	case machine.UpdateMessageRequest:
 		return f.applyUpdateMessage(buf[1:])
 	case machine.DeleteMessageRequest:
@@ -100,6 +103,15 @@ func (f *Machine) applyAppendMessage(raw []byte) interface{} {
 	}
 
 	return f.messagesRepo.SaveMessage(context.TODO(), cmd.Id, cmd.UserId, cmd.ParentId, cmd.Name, cmd.Title, cmd.Text, cmd.Private, cmd.ChildrenPrivate, cmd.CreatedAt, cmd.UpdatedAt)
+}
+
+func (f *Machine) applyChangeMessageParent(raw []byte) interface{} {
+	var cmd search.ChangeMessageParentCommand
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
+
+	return f.messagesRepo.ChangeMessageParent(context.Background(), cmd.Id, cmd.UserId, cmd.ParentId, cmd.UpdatedAt)
 }
 
 func (f *Machine) applyUpdateMessage(raw []byte) interface{} {

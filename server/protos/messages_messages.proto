@@ -20,6 +20,13 @@ message MessageCreated {
 	optional bool children_private = 11;
 }
 
+message MessageParentChanged {
+	int64  id = 1;
+	int64  user_id = 2;
+	int64  parent_id = 3;
+	string updated_at = 4;
+}
+
 message MessageDeleted {
 	int64   id = 1;
 	int64   user_id = 2;

@@ -31,6 +31,14 @@ func (r *MessagesRepository) SaveMessage(ctx context.Context, id, userID, parent
 	return
 }
 
+func (r *MessagesRepository) ChangeMessageParent(ctx context.Context, id, userID, parentID int64, updatedAt string) error {
+	const query = "UPDATE %s SET parent_id = $3, updated_at = $4 WHERE user_id = $1 AND id = $2"
+
+	_, err := r.pool.Exec(ctx, r.table(query), userID, id, parentID, updatedAt)
+
+	return err
+}
+
 func (r *MessagesRepository) UpdateMessage(ctx context.Context, id, userID int64, name, title, text *string, updatedAt string) (err error) {
 	const query = "UPDATE %s SET text = COALESCE($3, text), title = COALESCE($4, title), name = COALESCE($5, name), updated_at = $6 WHERE user_id = $1 AND id = $2"
 

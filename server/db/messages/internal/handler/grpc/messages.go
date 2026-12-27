@@ -112,6 +112,10 @@ func (h *MessagesHandler) ReadMessage(ctx context.Context, req *messages.ReadMes
 			return &messages.ReadMessageResponse{IsRoot: true}, nil
 		}
 
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, status.Error(codes.NotFound, "message not found")
+		}
+
 		return nil, err
 	}
 

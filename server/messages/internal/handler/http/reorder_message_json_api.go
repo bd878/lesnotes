@@ -87,10 +87,12 @@ func (h *Handler) ReorderMessageJsonAPI(w http.ResponseWriter, req *http.Request
 		return nil
 	}
 
-	if err := h.controller.ReorderMessage(req.Context(), user.ID, request); err != nil {
+	if err := h.controller.ReorderMessage(req.Context(), user.ID, request.ID, request.ParentID, request.NextID, request.PrevID); err != nil {
 		httpCode, explain := http.StatusInternalServerError, "failed to reorder message"
 
 		switch status.Code(err) {
+		case codes.PermissionDenied:
+			httpCode, explain = http.StatusForbidden, "you do not own the sibling message"
 		case codes.NotFound:
 			httpCode, explain = http.StatusNotFound, "message or sibling not found"
 		case codes.Unavailable:

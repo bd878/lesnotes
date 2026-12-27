@@ -33,6 +33,7 @@ func RegisterDomainEventHandlers(subscriber ddd.EventSubscriber[ddd.Event], hand
 		domain.MessagesPrivateEvent,
 		domain.MessagesPublishEvent,
 		domain.MessageUpdatedEvent,
+		domain.MessageParentChangedEvent,
 
 		domain.TranslationCreatedEvent,
 		domain.TranslationDeletedEvent,
@@ -59,6 +60,8 @@ func (h domainHandler[T]) HandleEvent(ctx context.Context, event T) (err error) 
 		return h.onMessageDeleted(ctx, event)
 	case domain.MessageRestoredEvent:
 		return h.onMessageRestored(ctx, event)
+	case domain.MessageParentChangedEvent:
+		return h.onMessageParentChanged(ctx, event)
 	case domain.MessageUpdatedEvent:
 		return h.onMessageUpdated(ctx, event)
 	case domain.MessagesPrivateEvent:
@@ -132,6 +135,21 @@ func (h domainHandler[T]) onMessageRestored(ctx context.Context, event ddd.Event
 	}
 
 	return h.stream.Publish(ctx, pkg.MessagesChannel, am.NewEventMessage(event.ID(), pkg.MessageRestoredEvent, data, event.Metadata()))
+}
+
+func (h domainHandler[T]) onMessageParentChanged(ctx context.Context, event ddd.Event) error {
+	payload := event.Payload().(*domain.MessageParentChanged)
+	data, err := proto.Marshal(&messages.MessageParentChanged{
+		Id:        payload.ID,
+		UserId:    payload.UserID,
+		ParentId:  payload.ParentID,
+		UpdatedAt: payload.UpdatedAt,
+	})
+	if err != nil {
+		return err
+	}
+
+	return h.stream.Publish(ctx, pkg.MessagesChannel, am.NewEventMessage(event.ID(), pkg.MessageParentChangedEvent, data, event.Metadata()))
 }
 
 func (h domainHandler[T]) onMessageUpdated(ctx context.Context, event ddd.Event) error {

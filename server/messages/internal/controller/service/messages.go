@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
@@ -330,15 +331,41 @@ func (s MessagesController) UpdateMessage(ctx context.Context, id int64, text, t
 	return
 }
 
-func (s MessagesController) ReorderMessage(ctx context.Context, userID int64, request model.ReorderRequest) error {
+func (s MessagesController) ReorderMessage(ctx context.Context, userID, id, parentID, nextID, prevID int64) error {
+	if parentID == -1 {
+		siblingID := nextID
+		if siblingID == 0 {
+			siblingID = prevID
+		}
+
+		sibling, err := s.client.ReadMessage(ctx, &messages.ReadMessageRequest{
+			Id:      siblingID,
+			UserIds: []int64{userID},
+		})
+		if err != nil {
+			return err
+		}
+
+		if sibling.Message == nil {
+			return status.Error(codes.NotFound, "sibling not found")
+		}
+
+		if sibling.Message.UserId != userID {
+			return status.Error(codes.PermissionDenied, "you do not own the sibling message")
+		}
+
+		parentID = sibling.Message.ParentId
+	}
+
 	// The next sibling follows the moved message, so place the message before it.
+	updatedAt := time.Now().UTC().Format(time.RFC3339)
 	cmd, err := proto.Marshal(&messages.ReorderCommand{
-		Id:        request.ID,
+		Id:        id,
 		UserId:    userID,
-		ParentId:  request.ParentID,
-		BeforeId:  request.NextID,
-		AfterId:   request.PrevID,
-		UpdatedAt: time.Now().UTC().Format(time.RFC3339),
+		ParentId:  parentID,
+		BeforeId:  nextID,
+		AfterId:   prevID,
+		UpdatedAt: updatedAt,
 	})
 	if err != nil {
 		return err
@@ -349,8 +376,11 @@ func (s MessagesController) ReorderMessage(ctx context.Context, userID int64, re
 		Cmd:      cmd,
 		Duration: "10s",
 	})
+	if err != nil {
+		return err
+	}
 
-	return err
+	return s.publisher.Publish(ctx, domain.ChangeMessageParent(id, userID, parentID, updatedAt))
 }
 
 // Read messages by given ids

@@ -59,6 +59,12 @@ func (s messagesControllerTx) PrivateMessages(ctx context.Context, ids []int64, 
 	})
 }
 
+func (s messagesControllerTx) ReorderMessage(ctx context.Context, userID, id, parentID, nextID, prevID int64) error {
+	return postgres.WithTx(ctx, s.container, "reorder message", func(ctx context.Context) error {
+		return s.MessagesController.ReorderMessage(ctx, userID, id, parentID, nextID, prevID)
+	})
+}
+
 func (s messagesControllerTx) UpdateMessage(ctx context.Context, id int64, text, title, name *string, fileIDs []int64, userID int64) error {
 	return postgres.WithTx(ctx, s.container, "update message", func(ctx context.Context) error {
 		return s.MessagesController.UpdateMessage(ctx, id, text, title, name, fileIDs, userID)

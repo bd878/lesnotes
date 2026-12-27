@@ -221,6 +221,74 @@ func (x *UpdateMessageCommand) GetUpdatedAt() string {
 	return ""
 }
 
+type ChangeMessageParentCommand struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ParentId      int64                  `protobuf:"varint,3,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	UpdatedAt     string                 `protobuf:"bytes,4,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeMessageParentCommand) Reset() {
+	*x = ChangeMessageParentCommand{}
+	mi := &file_protos_search_commands_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeMessageParentCommand) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeMessageParentCommand) ProtoMessage() {}
+
+func (x *ChangeMessageParentCommand) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_search_commands_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeMessageParentCommand.ProtoReflect.Descriptor instead.
+func (*ChangeMessageParentCommand) Descriptor() ([]byte, []int) {
+	return file_protos_search_commands_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ChangeMessageParentCommand) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *ChangeMessageParentCommand) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *ChangeMessageParentCommand) GetParentId() int64 {
+	if x != nil {
+		return x.ParentId
+	}
+	return 0
+}
+
+func (x *ChangeMessageParentCommand) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
 type DeleteMessageCommand struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -231,7 +299,7 @@ type DeleteMessageCommand struct {
 
 func (x *DeleteMessageCommand) Reset() {
 	*x = DeleteMessageCommand{}
-	mi := &file_protos_search_commands_proto_msgTypes[2]
+	mi := &file_protos_search_commands_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -243,7 +311,7 @@ func (x *DeleteMessageCommand) String() string {
 func (*DeleteMessageCommand) ProtoMessage() {}
 
 func (x *DeleteMessageCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_commands_proto_msgTypes[2]
+	mi := &file_protos_search_commands_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -256,7 +324,7 @@ func (x *DeleteMessageCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMessageCommand.ProtoReflect.Descriptor instead.
 func (*DeleteMessageCommand) Descriptor() ([]byte, []int) {
-	return file_protos_search_commands_proto_rawDescGZIP(), []int{2}
+	return file_protos_search_commands_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *DeleteMessageCommand) GetId() int64 {
@@ -284,7 +352,7 @@ type PublishMessagesCommand struct {
 
 func (x *PublishMessagesCommand) Reset() {
 	*x = PublishMessagesCommand{}
-	mi := &file_protos_search_commands_proto_msgTypes[3]
+	mi := &file_protos_search_commands_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -296,7 +364,7 @@ func (x *PublishMessagesCommand) String() string {
 func (*PublishMessagesCommand) ProtoMessage() {}
 
 func (x *PublishMessagesCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_commands_proto_msgTypes[3]
+	mi := &file_protos_search_commands_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -309,7 +377,7 @@ func (x *PublishMessagesCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishMessagesCommand.ProtoReflect.Descriptor instead.
 func (*PublishMessagesCommand) Descriptor() ([]byte, []int) {
-	return file_protos_search_commands_proto_rawDescGZIP(), []int{3}
+	return file_protos_search_commands_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *PublishMessagesCommand) GetIds() []int64 {
@@ -344,7 +412,7 @@ type PrivateMessagesCommand struct {
 
 func (x *PrivateMessagesCommand) Reset() {
 	*x = PrivateMessagesCommand{}
-	mi := &file_protos_search_commands_proto_msgTypes[4]
+	mi := &file_protos_search_commands_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -356,7 +424,7 @@ func (x *PrivateMessagesCommand) String() string {
 func (*PrivateMessagesCommand) ProtoMessage() {}
 
 func (x *PrivateMessagesCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_commands_proto_msgTypes[4]
+	mi := &file_protos_search_commands_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -369,7 +437,7 @@ func (x *PrivateMessagesCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrivateMessagesCommand.ProtoReflect.Descriptor instead.
 func (*PrivateMessagesCommand) Descriptor() ([]byte, []int) {
-	return file_protos_search_commands_proto_rawDescGZIP(), []int{4}
+	return file_protos_search_commands_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *PrivateMessagesCommand) GetIds() []int64 {
@@ -410,7 +478,7 @@ type AppendFileCommand struct {
 
 func (x *AppendFileCommand) Reset() {
 	*x = AppendFileCommand{}
-	mi := &file_protos_search_commands_proto_msgTypes[5]
+	mi := &file_protos_search_commands_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -422,7 +490,7 @@ func (x *AppendFileCommand) String() string {
 func (*AppendFileCommand) ProtoMessage() {}
 
 func (x *AppendFileCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_commands_proto_msgTypes[5]
+	mi := &file_protos_search_commands_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -435,7 +503,7 @@ func (x *AppendFileCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppendFileCommand.ProtoReflect.Descriptor instead.
 func (*AppendFileCommand) Descriptor() ([]byte, []int) {
-	return file_protos_search_commands_proto_rawDescGZIP(), []int{5}
+	return file_protos_search_commands_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *AppendFileCommand) GetId() int64 {
@@ -511,7 +579,7 @@ type DeleteFilesCommand struct {
 
 func (x *DeleteFilesCommand) Reset() {
 	*x = DeleteFilesCommand{}
-	mi := &file_protos_search_commands_proto_msgTypes[6]
+	mi := &file_protos_search_commands_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -523,7 +591,7 @@ func (x *DeleteFilesCommand) String() string {
 func (*DeleteFilesCommand) ProtoMessage() {}
 
 func (x *DeleteFilesCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_commands_proto_msgTypes[6]
+	mi := &file_protos_search_commands_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -536,7 +604,7 @@ func (x *DeleteFilesCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteFilesCommand.ProtoReflect.Descriptor instead.
 func (*DeleteFilesCommand) Descriptor() ([]byte, []int) {
-	return file_protos_search_commands_proto_rawDescGZIP(), []int{6}
+	return file_protos_search_commands_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *DeleteFilesCommand) GetIds() []int64 {
@@ -564,7 +632,7 @@ type PublishFilesCommand struct {
 
 func (x *PublishFilesCommand) Reset() {
 	*x = PublishFilesCommand{}
-	mi := &file_protos_search_commands_proto_msgTypes[7]
+	mi := &file_protos_search_commands_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -576,7 +644,7 @@ func (x *PublishFilesCommand) String() string {
 func (*PublishFilesCommand) ProtoMessage() {}
 
 func (x *PublishFilesCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_commands_proto_msgTypes[7]
+	mi := &file_protos_search_commands_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -589,7 +657,7 @@ func (x *PublishFilesCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishFilesCommand.ProtoReflect.Descriptor instead.
 func (*PublishFilesCommand) Descriptor() ([]byte, []int) {
-	return file_protos_search_commands_proto_rawDescGZIP(), []int{7}
+	return file_protos_search_commands_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *PublishFilesCommand) GetIds() []int64 {
@@ -624,7 +692,7 @@ type PrivateFilesCommand struct {
 
 func (x *PrivateFilesCommand) Reset() {
 	*x = PrivateFilesCommand{}
-	mi := &file_protos_search_commands_proto_msgTypes[8]
+	mi := &file_protos_search_commands_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -636,7 +704,7 @@ func (x *PrivateFilesCommand) String() string {
 func (*PrivateFilesCommand) ProtoMessage() {}
 
 func (x *PrivateFilesCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_commands_proto_msgTypes[8]
+	mi := &file_protos_search_commands_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -649,7 +717,7 @@ func (x *PrivateFilesCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrivateFilesCommand.ProtoReflect.Descriptor instead.
 func (*PrivateFilesCommand) Descriptor() ([]byte, []int) {
-	return file_protos_search_commands_proto_rawDescGZIP(), []int{8}
+	return file_protos_search_commands_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *PrivateFilesCommand) GetIds() []int64 {
@@ -688,7 +756,7 @@ type AppendTranslationCommand struct {
 
 func (x *AppendTranslationCommand) Reset() {
 	*x = AppendTranslationCommand{}
-	mi := &file_protos_search_commands_proto_msgTypes[9]
+	mi := &file_protos_search_commands_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -700,7 +768,7 @@ func (x *AppendTranslationCommand) String() string {
 func (*AppendTranslationCommand) ProtoMessage() {}
 
 func (x *AppendTranslationCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_commands_proto_msgTypes[9]
+	mi := &file_protos_search_commands_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -713,7 +781,7 @@ func (x *AppendTranslationCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppendTranslationCommand.ProtoReflect.Descriptor instead.
 func (*AppendTranslationCommand) Descriptor() ([]byte, []int) {
-	return file_protos_search_commands_proto_rawDescGZIP(), []int{9}
+	return file_protos_search_commands_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *AppendTranslationCommand) GetMessageId() int64 {
@@ -775,7 +843,7 @@ type DeleteTranslationCommand struct {
 
 func (x *DeleteTranslationCommand) Reset() {
 	*x = DeleteTranslationCommand{}
-	mi := &file_protos_search_commands_proto_msgTypes[10]
+	mi := &file_protos_search_commands_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -787,7 +855,7 @@ func (x *DeleteTranslationCommand) String() string {
 func (*DeleteTranslationCommand) ProtoMessage() {}
 
 func (x *DeleteTranslationCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_commands_proto_msgTypes[10]
+	mi := &file_protos_search_commands_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -800,7 +868,7 @@ func (x *DeleteTranslationCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTranslationCommand.ProtoReflect.Descriptor instead.
 func (*DeleteTranslationCommand) Descriptor() ([]byte, []int) {
-	return file_protos_search_commands_proto_rawDescGZIP(), []int{10}
+	return file_protos_search_commands_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *DeleteTranslationCommand) GetMessageId() int64 {
@@ -830,7 +898,7 @@ type UpdateTranslationCommand struct {
 
 func (x *UpdateTranslationCommand) Reset() {
 	*x = UpdateTranslationCommand{}
-	mi := &file_protos_search_commands_proto_msgTypes[11]
+	mi := &file_protos_search_commands_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -842,7 +910,7 @@ func (x *UpdateTranslationCommand) String() string {
 func (*UpdateTranslationCommand) ProtoMessage() {}
 
 func (x *UpdateTranslationCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_commands_proto_msgTypes[11]
+	mi := &file_protos_search_commands_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -855,7 +923,7 @@ func (x *UpdateTranslationCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTranslationCommand.ProtoReflect.Descriptor instead.
 func (*UpdateTranslationCommand) Descriptor() ([]byte, []int) {
-	return file_protos_search_commands_proto_rawDescGZIP(), []int{11}
+	return file_protos_search_commands_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *UpdateTranslationCommand) GetMessageId() int64 {
@@ -922,7 +990,13 @@ const file_protos_search_commands_proto_rawDesc = "" +
 	"updated_at\x18\x06 \x01(\tR\tupdatedAtB\a\n" +
 	"\x05_textB\a\n" +
 	"\x05_nameB\b\n" +
-	"\x06_title\"?\n" +
+	"\x06_title\"\x81\x01\n" +
+	"\x1aChangeMessageParentCommand\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1b\n" +
+	"\tparent_id\x18\x03 \x01(\x03R\bparentId\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\x04 \x01(\tR\tupdatedAt\"?\n" +
 	"\x14DeleteMessageCommand\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\"b\n" +
@@ -999,20 +1073,21 @@ func file_protos_search_commands_proto_rawDescGZIP() []byte {
 	return file_protos_search_commands_proto_rawDescData
 }
 
-var file_protos_search_commands_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_protos_search_commands_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_protos_search_commands_proto_goTypes = []any{
-	(*AppendMessageCommand)(nil),     // 0: AppendMessageCommand
-	(*UpdateMessageCommand)(nil),     // 1: UpdateMessageCommand
-	(*DeleteMessageCommand)(nil),     // 2: DeleteMessageCommand
-	(*PublishMessagesCommand)(nil),   // 3: PublishMessagesCommand
-	(*PrivateMessagesCommand)(nil),   // 4: PrivateMessagesCommand
-	(*AppendFileCommand)(nil),        // 5: AppendFileCommand
-	(*DeleteFilesCommand)(nil),       // 6: DeleteFilesCommand
-	(*PublishFilesCommand)(nil),      // 7: PublishFilesCommand
-	(*PrivateFilesCommand)(nil),      // 8: PrivateFilesCommand
-	(*AppendTranslationCommand)(nil), // 9: AppendTranslationCommand
-	(*DeleteTranslationCommand)(nil), // 10: DeleteTranslationCommand
-	(*UpdateTranslationCommand)(nil), // 11: UpdateTranslationCommand
+	(*AppendMessageCommand)(nil),       // 0: AppendMessageCommand
+	(*UpdateMessageCommand)(nil),       // 1: UpdateMessageCommand
+	(*ChangeMessageParentCommand)(nil), // 2: ChangeMessageParentCommand
+	(*DeleteMessageCommand)(nil),       // 3: DeleteMessageCommand
+	(*PublishMessagesCommand)(nil),     // 4: PublishMessagesCommand
+	(*PrivateMessagesCommand)(nil),     // 5: PrivateMessagesCommand
+	(*AppendFileCommand)(nil),          // 6: AppendFileCommand
+	(*DeleteFilesCommand)(nil),         // 7: DeleteFilesCommand
+	(*PublishFilesCommand)(nil),        // 8: PublishFilesCommand
+	(*PrivateFilesCommand)(nil),        // 9: PrivateFilesCommand
+	(*AppendTranslationCommand)(nil),   // 10: AppendTranslationCommand
+	(*DeleteTranslationCommand)(nil),   // 11: DeleteTranslationCommand
+	(*UpdateTranslationCommand)(nil),   // 12: UpdateTranslationCommand
 }
 var file_protos_search_commands_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -1028,14 +1103,14 @@ func file_protos_search_commands_proto_init() {
 		return
 	}
 	file_protos_search_commands_proto_msgTypes[1].OneofWrappers = []any{}
-	file_protos_search_commands_proto_msgTypes[11].OneofWrappers = []any{}
+	file_protos_search_commands_proto_msgTypes[12].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protos_search_commands_proto_rawDesc), len(file_protos_search_commands_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
