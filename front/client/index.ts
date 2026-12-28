@@ -2,8 +2,8 @@ import './node_fetch.ts'
 
 import Koa from 'koa';
 import pino from 'koa-pino-logger'
-import mustache from 'mustache';
 import Router from '@koa/router';
+import { render } from './rendering/renderer';
 import Config from 'config';
 import helmet from './handlers/helmet';
 import errors from './handlers/errors';
@@ -72,7 +72,7 @@ import status from './routes/status';
 const app = new Koa();
 const router = new Router();
 
-mustache.templateCache = undefined
+app.context.render = render;
 
 // app.use(helmet);
 app.use(pino({

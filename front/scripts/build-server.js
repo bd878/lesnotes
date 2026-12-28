@@ -1,7 +1,9 @@
 import esbuild from 'esbuild'
 import Config from "config"
+import templates from "./templates.js"
 
-let ctx = await esbuild.context({
+const options = {
+	plugins: [templates],
 	entryPoints: [
 		'client/index.ts',
 	],
@@ -22,10 +24,11 @@ let ctx = await esbuild.context({
 	outbase: "client",
 	logLevel: "error",
 	format: 'cjs',
-})
+}
 
-await ctx.watch()
-if (Config.get("env") != "development") {
-	console.log("dispose")
-	await ctx.dispose()
+if (Config.get("env") === "development") {
+	const ctx = await esbuild.context(options)
+	await ctx.watch()
+} else {
+	await esbuild.build(options)
 }
