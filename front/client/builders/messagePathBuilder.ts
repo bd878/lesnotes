@@ -1,16 +1,12 @@
-import type {Message} from '../api/models';
-import Config from 'config';
-import mustache from 'mustache';
-import { readFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
-import AbstractBuilder from './abstractBuilder'
-import crop from '../utils/crop';
+import type { Message } from '../api/models'
+import type { Builder } from './builder'
+import type { Href } from '../utils/href'
+import crop from '../utils/crop'
 
-let template = readFileSync(resolve(join(Config.get('basedir'),'templates/message_path/desktop/message_path.mustache')), { encoding: 'utf-8' });
-let templateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/message_path/mobile/message_path.mustache')), { encoding: 'utf-8' });
+export default class MessagePathBuilder implements Builder {
+	private path: Message[] = []
 
-class MessagePathBuilder extends AbstractBuilder {
-	path = undefined
+	constructor(private readonly href: Href, private readonly isMobile: boolean) {}
 
 	addPath(path: Message[]) {
 		this.path = path
@@ -18,20 +14,22 @@ class MessagePathBuilder extends AbstractBuilder {
 	}
 
 	build() {
-		const search = this.search
-		const isMobile = this.isMobile
+		const path = this.path.map(message => {
+			const href = this.href(this.isMobile
+				? message.name ? `/${message.name}/tree` : "/"
+				: `/${message.name}`)
 
-		return mustache.render(this.isMobile ? templateMobile : template, {
-			path:     this.path.slice(0, -1),
-			lastMessage:   this.path.slice(-1),
+			return {
+				messageTitle: "/" + crop(message.title || message.text, 30),
+				href,
+			}
+		})
 
+		return {
+			path: path.slice(0, -1),
+			lastMessage: path.at(-1),
 			lastMessageTarget: "_self",
 			lastMessageExternal: false,
-			lastMessageHref: function() { return (isMobile ? this.name ? `/${this.name}/tree` : "/" : `/${this.name}`) + search },
-			messageTitle: function() { return `/${crop(this.title || this.text, 30)}` },
-			pathMessageHref: function() { return (isMobile ? this.name ? `/${this.name}/tree` : "/" : `/${this.name}`) + search }
-		})
+		}
 	}
 }
-
-export default MessagePathBuilder

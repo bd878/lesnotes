@@ -1,20 +1,12 @@
-import type {Builder} from './builder'
-import Config from 'config';
-import mustache from 'mustache';
-import { readFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
-import AbstractBuilder from './abstractBuilder';
+import type { Builder, Translate } from './builder'
+import type { Href } from '../utils/href'
 
-let newNoteTemplate = readFileSync(resolve(join(Config.get("basedir"), 'templates/header/desktop/new_note.mustache')), { encoding: 'utf-8' })
-let newNoteTemplateMobile = readFileSync(resolve(join(Config.get("basedir"), 'templates/header/mobile/new_note.mustache')), { encoding: 'utf-8' })
+export default class HeaderBuilder implements Builder {
+	private searchForm?: object
+	private newNote?: { newNoteButton: string, newNoteHref: string }
+	private auth?: object
 
-let headerTemplate = readFileSync(resolve(join(Config.get("basedir"), 'templates/header/desktop/header.mustache')), { encoding: 'utf-8' })
-let headerTemplateMobile = readFileSync(resolve(join(Config.get("basedir"), 'templates/header/mobile/header.mustache')), { encoding: 'utf-8' })
-
-class HeaderBuilder extends AbstractBuilder {
-	searchForm = undefined;
-	newNote = undefined;
-	auth = undefined;
+	constructor(private readonly href: Href, private readonly translate: Translate) {}
 
 	addSearch(search: Builder) {
 		this.searchForm = search.build()
@@ -22,10 +14,10 @@ class HeaderBuilder extends AbstractBuilder {
 	}
 
 	addNewNote(href?: string) {
-		this.newNote = mustache.render(this.isMobile ? newNoteTemplateMobile : newNoteTemplate, {
-			newNoteButton:       this.i18n("newNote"),
-			newNoteHref:         href || "/home" + this.search,
-		})
+		this.newNote = {
+			newNoteButton: this.translate("newNote"),
+			newNoteHref: href || this.href("/home"),
+		}
 		return this
 	}
 
@@ -35,14 +27,12 @@ class HeaderBuilder extends AbstractBuilder {
 	}
 
 	build() {
-		return mustache.render(this.isMobile ? headerTemplateMobile : headerTemplate, {
-			mainHref:   "/",
-		}, {
+		return {
+			mainHref: "/",
+
 			searchForm: this.searchForm,
-			newNote:    this.newNote,
-			auth:       this.auth,
-		})
+			newNote: this.newNote,
+			auth: this.auth,
+		}
 	}
 }
-
-export default HeaderBuilder;

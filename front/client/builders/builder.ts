@@ -1,10 +1,9 @@
-interface Builder {
-	build(): string;
+export interface Builder<T extends object = object> {
+	build(): T
 }
 
-interface ScriptsBuilder extends Builder {
-	scripts: string[]
+export interface ScriptsBuilder<T extends object = object> extends Builder<T> {
+	readonly scripts: string[]
 }
 
-export type { Builder }
-export type { ScriptsBuilder }
+export type Translate = (key: string) => string

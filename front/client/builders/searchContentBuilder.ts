@@ -1,61 +1,36 @@
-import Config from 'config';
-import mustache from 'mustache';
-import { readFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
+import type { SearchMessagesList, SearchMessage } from '../api/models'
+import type { Translate } from './builder'
+import type { Href } from '../utils/href'
 import ContentBuilder from './contentBuilder'
 
-let searchTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/content/desktop/search_content.mustache')), { encoding: 'utf-8' });
-let searchTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/content/mobile/search_content.mustache')), { encoding: 'utf-8' });
+export default class SearchContentBuilder extends ContentBuilder {
+	private messagesList?: {
+		noMessagesText: string
+		messages: (SearchMessage & { messageHref: string, openMessageHref: string })[]
+	}
 
-let searchListTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/search_list/desktop/search_list.mustache')), { encoding: 'utf-8' });
-let searchListTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/search_list/mobile/search_list.mustache')), { encoding: 'utf-8' });
+	constructor(
+		private readonly href: Href,
+		private readonly translate: Translate,
+		private readonly isMobile: boolean,
+	) {
+		super()
+	}
 
-class SearchContentBuilder extends ContentBuilder {
-	messagesList = undefined
-
-	addMessagesList(list) {
-		const search = this.search
-		const isMobile = this.isMobile
-
-		const limit = parseInt(LIMIT)
-
-		this.messagesList = mustache.render(this.isMobile ? searchListTemplateMobile : searchListTemplate, {
-			messages:          list.messages,
-			noMessagesText:    this.i18n("noMessagesText"),
-			showMessageLink:  true,
-
-			messageHref:       function() {
-				const params = new URLSearchParams(search);
-				params.delete("nav");
-				params.delete("trans");
-				return `/search/${this.ID}` + search;
-			},
-			openMessageHref:  function() {
-				const params = new URLSearchParams(search);
-				params.delete("nav");
-				params.delete("trans");
-				params.set(`${this.ID}`, `${limit},0`);
-				return isMobile ? `/${this.name}/tree` + search : `/${this.name}` + search;
-			},
-		})
+	addMessagesList(list: SearchMessagesList) {
+		this.messagesList = {
+			noMessagesText: this.translate("noMessagesText"),
+			messages: list.messages.map(message => ({
+				...message,
+				messageHref: this.href(`/search/${message.ID}`),
+				openMessageHref: this.href(this.isMobile ? `/${message.name}/tree` : `/${message.name}`),
+			})),
+		}
 
 		return this
 	}
 
 	build() {
-		return mustache.render(this.isMobile ? searchTemplateMobile : searchTemplate, {
-			hasFeatures: this.messageFeatures != undefined,
-			hasMessage: this.messageView != undefined,
-		}, {
-			header: this.header,
-			messagePath: this.messagePath,
-			controlPanel: this.controlPanel,
-			messageView: this.messageView,
-			messagesList: this.messagesList,
-			messageHeader: this.messageHeader,
-			messageFeatures: this.messageFeatures,
-		})
+		return { ...super.build(), messagesList: this.messagesList }
 	}
 }
-
-export default SearchContentBuilder

@@ -5,8 +5,10 @@ import MessageNavigationBuilder from '../builders/messageNavigationBuilder';
 async function messageFeatures(ctx, next) {
 	ctx.log.info("--> messageFeatures")
 
-	const messageFeatures = new MessageFeaturesBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const messageNavigation = new MessageNavigationBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
+	const { href, translate } = ctx.state
+
+	const messageFeatures = new MessageFeaturesBuilder(href, translate)
+	const messageNavigation = new MessageNavigationBuilder(href, translate)
 
 	if (is.array(ctx.state.message.files) && ctx.state.message.files.length > 0) {
 		messageNavigation.addAttachments()

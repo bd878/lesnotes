@@ -1,24 +1,17 @@
-import type {Builder, ScriptsBuilder} from './builder';
-import Config from 'config';
-import mustache from 'mustache';
-import { readFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
-import AbstractBuilder from './abstractBuilder'
+import type { Builder, ScriptsBuilder } from './builder'
 
-let contentTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/content/desktop/content.mustache')), { encoding: 'utf-8' });
-let contentTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/content/mobile/content.mustache')), { encoding: 'utf-8' });
-
-class ContentBuilder extends AbstractBuilder {
-	messageEditForm      = undefined;
-	messageView          = undefined;
-	newMessageForm       = undefined;
-	nestedMessageView   = undefined;
-	messagePath         = undefined;
-	header               = undefined;
-	messagesTree         = undefined;
-	messageFeatures      = undefined;
-	controlPanel         = undefined;
-	messageHeader        = undefined;
+export default class ContentBuilder implements ScriptsBuilder {
+	scripts: string[] = []
+	private messageEditForm?: object
+	private messageView?: object
+	private newMessageForm?: object
+	private nestedMessageView?: object
+	private messagePath?: object
+	private header?: object
+	private messagesTree?: object
+	private messageFeatures?: object
+	private controlPanel?: object
+	private messageHeader?: object
 
 	addMessagesTree(tree: ScriptsBuilder) {
 		this.messagesTree = tree.build()
@@ -74,25 +67,23 @@ class ContentBuilder extends AbstractBuilder {
 	}
 
 	build() {
-		return mustache.render(this.isMobile ? contentTemplateMobile : contentTemplate, {
-			hasFeatures:          this.messageFeatures != undefined,
-			hasMessage:           this.messageView != undefined
+		return {
+			hasFeatures: this.messageFeatures != undefined,
+			hasMessage: this.messageView != undefined
 						|| this.messageEditForm != undefined
 						|| this.newMessageForm != undefined,
-			hasMessagesTree:      this.messagesTree != undefined,
-		}, {
-			messagePath:         this.messagePath,
-			messageEditForm:      this.messageEditForm,
-			messageView:          this.messageView,
-			nestedMessageView:   this.nestedMessageView,
-			header:               this.header,
-			messageFeatures:      this.messageFeatures,
-			newMessageForm:       this.newMessageForm,
-			messagesTree:         this.messagesTree,
-			controlPanel:         this.controlPanel,
-			messageHeader:        this.messageHeader,
-		});
+			hasMessagesTree: this.messagesTree != undefined,
+
+			messagePath: this.messagePath,
+			messageEditForm: this.messageEditForm,
+			messageView: this.messageView,
+			nestedMessageView: this.nestedMessageView,
+			header: this.header,
+			messageFeatures: this.messageFeatures,
+			newMessageForm: this.newMessageForm,
+			messagesTree: this.messagesTree,
+			controlPanel: this.controlPanel,
+			messageHeader: this.messageHeader,
+		}
 	}
 }
-
-export default ContentBuilder

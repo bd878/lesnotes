@@ -1,58 +1,31 @@
-import type {Builder} from './builder'
-import Config from 'config';
-import mustache from 'mustache';
-import { readFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
-import AbstractBuilder from './abstractBuilder';
+import type { Builder, Translate } from './builder'
+import type { Href } from '../utils/href'
 
-let linkTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/link/desktop/link.mustache')), { encoding: 'utf-8' });
-let linkTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/link/mobile/link.mustache')), { encoding: 'utf-8' });
+type Link = { text: string, href: string }
 
-let authTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/auth/desktop/auth.mustache')), { encoding: 'utf-8' });
-let authTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/auth/mobile/auth.mustache')), { encoding: 'utf-8' });
+export default class AuthBuilder implements Builder {
+	private logout?: Link
+	private signup?: Link
+	private login?: Link
 
-class AuthBuilder extends AbstractBuilder {
-	logout = undefined
-	signup = undefined
-	login = undefined
+	constructor(private readonly href: Href, private readonly translate: Translate) {}
 
 	addLogout() {
-		const search = this.search
-
-		this.logout = mustache.render(this.isMobile ? linkTemplateMobile : linkTemplate, {
-			text:           this.i18n("logout"),
-			href:       "/logout" + search
-		})
+		this.logout = { text: this.translate("logout"), href: this.href("/logout") }
 		return this
 	}
 
 	addSignup() {
-		const search = this.search
-
-		this.signup = mustache.render(this.isMobile ? linkTemplateMobile : linkTemplate, {
-			text:           this.i18n("signup"),
-			href:       "/signup" + search
-		})
+		this.signup = { text: this.translate("signup"), href: this.href("/signup") }
 		return this
 	}
 
 	addLogin() {
-		const search = this.search
-
-		this.login = mustache.render(this.isMobile ? linkTemplateMobile : linkTemplate, {
-			text:           this.i18n("login"),
-			href:       "/login" + search
-		})
+		this.login = { text: this.translate("login"), href: this.href("/login") }
 		return this
 	}
 
 	build() {
-		return mustache.render(this.isMobile ? authTemplateMobile : authTemplate, {}, {
-			logout: this.logout,
-			signup: this.signup,
-			login:  this.login,
-		})
+		return { logout: this.logout, signup: this.signup, login: this.login }
 	}
 }
-
-export default AuthBuilder

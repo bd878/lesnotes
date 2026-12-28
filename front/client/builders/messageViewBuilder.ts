@@ -1,20 +1,15 @@
-import type { Message } from '../api/models';
-import Config from 'config';
-import mustache from 'mustache';
-import api from '../api';
-import * as is from '../third_party/is';
-import { readFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
-import AbstractPublicBuilder from './abstractPublicBuilder';
+import type { Builder } from './builder'
+import type { Href } from '../utils/href'
+import type { Message } from '../api/models'
 
-let messageViewTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/message_view/desktop/message_view.mustache')), { encoding: 'utf-8' });
-let messageViewTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/message_view/mobile/message_view.mustache')), { encoding: 'utf-8' });
+export default class MessageViewBuilder implements Builder {
+	private isAuthed = false
+	private message?: Message
+	private redirectUrl = ""
+	private deleteRedirectUrl = ""
+	private editHref = ""
 
-class MessageViewBuilder extends AbstractPublicBuilder {
-	message = undefined
-	redirectUrl = ""
-	deleteRedirectUrl = ""
-	editHref = ""
+	constructor(private readonly href: Href, private readonly domain: string) {}
 
 	addRedirectUrl(redirectUrl: string) {
 		this.redirectUrl = redirectUrl
@@ -26,7 +21,8 @@ class MessageViewBuilder extends AbstractPublicBuilder {
 		return this
 	}
 
-	addMessage(message: Message) {
+	addMessage(message: Message, isAuthed: boolean) {
+		this.isAuthed = isAuthed
 		this.message = message
 		return this
 	}
@@ -38,18 +34,16 @@ class MessageViewBuilder extends AbstractPublicBuilder {
 
 	build() {
 		const editHref = this.editHref
-		return mustache.render(this.isMobile ? messageViewTemplateMobile : messageViewTemplate, {
-			isAuthed:              this.isAuthed,
-			message:               this.message,
-			editHref:              editHref || `/messages/${this.message.ID}/edit` + this.search,
-			deleteAction:          "/message/delete" + this.search,
-			publishAction:         "/message/publish" + this.search,
-			privateAction:         "/message/private" + this.search,
-			redirectUrl:           this.redirectUrl || (this.path + this.search),
-			deleteRedirectUrl:     this.deleteRedirectUrl,
-			domain:                Config.get("domain"),
-		})
+		return {
+			isAuthed: this.isAuthed,
+			message: this.message,
+			editHref: editHref || this.href(`/messages/${this.message.ID}/edit`),
+			deleteAction: this.href("/message/delete"),
+			publishAction: this.href("/message/publish"),
+			privateAction: this.href("/message/private"),
+			redirectUrl: this.redirectUrl || this.href(),
+			deleteRedirectUrl: this.deleteRedirectUrl,
+			domain: this.domain,
+		}
 	}
 }
-
-export default MessageViewBuilder

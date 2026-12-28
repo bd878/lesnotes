@@ -1,25 +1,30 @@
-import type {Builder, ScriptsBuilder} from './builder';
-import Config from 'config';
-import mustache from 'mustache';
-import * as is from '../third_party/is';
-import crop from '../utils/crop';
-import { readFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
-import AbstractBuilder from './abstractBuilder';
+import type { Builder, Translate } from './builder'
+import type { Href } from '../utils/href'
+import type { Assets } from '../rendering/assets'
+import crop from '../utils/crop'
 
-let footerTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/footer/desktop/footer.mustache')), { encoding: 'utf-8' });
-let footerTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/footer/mobile/footer.mustache')), { encoding: 'utf-8' });
+export default class LayoutBuilder implements Builder {
+	private header?: object
+	private content?: object
+	private title = "Les Notes"
+	private lang = "en"
+	private theme = "light"
+	private fontSize = "medium"
+	private scripts: string[] = []
+	private footer?: Record<string, string>
 
-let layoutTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/layout/desktop/layout.mustache')), { encoding: 'utf-8' });
-let layoutTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/layout/mobile/layout.mustache')), { encoding: 'utf-8' });
+	constructor(
+		private readonly href: Href,
+		private readonly translate: Translate,
+		private readonly assets: Assets,
+	) {}
 
-let stylesTemplate = readFileSync(resolve(join(Config.get('basedir'),`${Config.get("public_path")}/styles/styles.css`)), { encoding: 'utf-8' });
-
-class LayoutBuilder extends AbstractBuilder {
-	footer        = undefined;
-	header        = undefined;
-	content       = undefined;
-	title         = "Les Notes";
+	addPreferences(lang: string, theme: string, fontSize: string) {
+		this.lang = lang
+		this.theme = theme
+		this.fontSize = fontSize
+		return this
+	}
 
 	addHeader(header: Builder) {
 		this.header = header.build()
@@ -32,54 +37,35 @@ class LayoutBuilder extends AbstractBuilder {
 	}
 
 	addFooter() {
-		this.footer = mustache.render(this.isMobile ? footerTemplateMobile : footerTemplate, {
-			terms:            this.i18n("terms"),
-			contact:          this.i18n("contact"),
-			docs:             this.i18n("docs"),
-			termsHref:        "/terms" + this.search,
-			contactHref:      "/contact" + this.search,
-			docsHref:         "/docs" + this.search,
-		})
+		this.footer = {
+			terms: this.translate("terms"),
+			contact: this.translate("contact"),
+			docs: this.translate("docs"),
+			termsHref: this.href("/terms"),
+			contactHref: this.href("/contact"),
+			docsHref: this.href("/docs"),
+		}
 		return this
 	}
 
-	addContent(content: ScriptsBuilder) {
+	addContent(content: Builder & { scripts?: string[] }) {
 		this.content = content.build()
-		this.scripts = content.scripts
+		this.scripts = content.scripts ?? []
 		return this
 	}
 
 	build() {
-		const lang = this.lang
-		const theme = this.theme
-		const fontSize = this.fontSize
-
-		const header = this.header ? this.header : ""
-		const content = this.content ? this.content : ""
-
-		return mustache.render(this.isMobile ? layoutTemplateMobile : layoutTemplate, {
-			html: () => (text, render) => {
-				let html = "<html"
-
-				if (theme) html += ` class="${theme}"`;
-				if (lang) html += ` lang="${lang}"`;
-				if (fontSize) html += ` data-size="${fontSize}"`
-				html += ">"
-
-				return html + render(text) + "</html>"
-			},
-			scripts:  this.scripts,
-			manifest: `/${Config.get("public_path")}/manifest.json`,
-			title:    this.title,
-			styles:   stylesTemplate,
-			lang:     lang,
-			theme:    theme,
-		}, {
+		return {
+			header: this.header,
+			content: this.content,
 			footer: this.footer,
-			header: header,
-			content: content,
-		});
+			title: this.title,
+			lang: this.lang,
+			theme: this.theme,
+			fontSize: this.fontSize,
+			scripts: this.scripts.map(path => this.assets.baseURL + path),
+			manifest: `${this.assets.baseURL}/manifest.json`,
+			styles: this.assets.styles,
+		}
 	}
 }
-
-export default LayoutBuilder

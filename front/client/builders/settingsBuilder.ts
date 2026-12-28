@@ -1,40 +1,46 @@
-import Config from 'config';
-import * as is from '../third_party/is';
-import mustache from 'mustache';
-import { readFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
-import AbstractBuilder from './abstractBuilder';
+import type { Builder, Translate } from './builder'
+import type { Href } from '../utils/href'
 
-let settingsTemplate = readFileSync(resolve(join(Config.get("basedir"), 'templates/settings/desktop/settings.mustache')), { encoding: 'utf-8' })
-let settingsTemplateMobile = readFileSync(resolve(join(Config.get("basedir"), 'templates/settings/mobile/settings.mustache')), { encoding: 'utf-8' })
+export default class SettingsBuilder implements Builder {
+	private theme = "light"
+	private fontSize = "medium"
+	private lang = "en"
 
-class SettingsBuilder extends AbstractBuilder {
+	constructor(private readonly href: Href, private readonly translate: Translate) {}
+
+	addPreferences(lang: string, theme: string, fontSize: string) {
+		this.lang = lang
+		this.theme = theme
+		this.fontSize = fontSize
+		return this
+	}
+
 	build() {
-		const search = this.search
-		const theme = this.theme
-		const fontSize = this.fontSize
-		const lang = this.lang
-
-		return mustache.render(this.isMobile ? settingsTemplateMobile : settingsTemplate, {
-			settingsHeader:  this.i18n("settingsHeader"),
-			fontSizeHeader:  this.i18n("fontSizeHeader"),
-			updateButton:    this.i18n("updateButton"),
-			langHeader:      this.i18n("langHeader"),
-			themeHeader:     this.i18n("themeHeader"),
-			themes:          [{theme: "dark", label: this.i18n("darkTheme")}, {theme: "light", label: this.i18n("lightTheme")}],
-			fonts:           [{font: "small", label: "aA", css: "text-sm"}, {font: "medium", label: "aA", css: "text-lg"}, {font: "large", label: "aA", css: "text-xl"}],
-			langs:           [{lang: "de", label: this.i18n("deLang")}, {lang: "en", label: this.i18n("enLang")}, {lang: "fr", label: this.i18n("frLang")}, {lang: "ru", label: this.i18n("ruLang")}],
-			myTheme:         function() { return this.theme == theme },
-			myLang:          function() { return this.lang == lang },
-			myFont:          function() { return is.notEmpty(fontSize) ? this.font == fontSize : false },
-			font:            fontSize,
-			theme:           theme,
-			lang:            lang,
-			fontHref:        function() { const params = new URLSearchParams(search); params.set("size",  this.font);  return "?" + params.toString(); },
-			themeHref:       function() { const params = new URLSearchParams(search); params.set("theme", this.theme); return "?" + params.toString(); },
-			langHref:        function() { const params = new URLSearchParams(search); params.set("lang",  this.lang);  return "?" + params.toString(); },
-		})
+		return {
+			settingsHeader: this.translate("settingsHeader"),
+			fontSizeHeader: this.translate("fontSizeHeader"),
+			updateButton: this.translate("updateButton"),
+			langHeader: this.translate("langHeader"),
+			themeHeader: this.translate("themeHeader"),
+			themes: ["dark", "light"].map(theme => ({
+				theme, label: this.translate(theme + "Theme"),
+				myTheme: this.theme === theme, themeHref: this.href("", { theme }),
+			})),
+			fonts: [
+				{ font: "small", css: "text-sm" },
+				{ font: "medium", css: "text-lg" },
+				{ font: "large", css: "text-xl" },
+			].map(({ font, css }) => ({
+				font, css, label: "aA",
+				myFont: this.fontSize === font, fontHref: this.href("", { size: font }),
+			})),
+			langs: ["de", "en", "fr", "ru"].map(lang => ({
+				lang, label: this.translate(lang + "Lang"),
+				myLang: this.lang === lang, langHref: this.href("", { lang }),
+			})),
+			font: this.fontSize,
+			theme: this.theme,
+			lang: this.lang,
+		}
 	}
 }
-
-export default SettingsBuilder

@@ -11,21 +11,23 @@ import MessagesTreeBuilder from '../builders/messagesTreeBuilder';
 async function newRootMessage(ctx) {
 	ctx.log.info("--> newMessage")
 
-	const panel = new ControlPanelBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const messageForm = new NewMessageBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const content = new HomeContentBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const layout = new LayoutBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const header = new HeaderBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const messagesList = new MessagesListBuilder(ctx.state.isAuthed, ctx.state.parentName, ctx.state.messageName,
-		ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const auth = new AuthBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const searchForm = new SearchFormBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const tree = new MessagesTreeBuilder(ctx.state.isAuthed, ctx.state.parentName, ctx.state.messageName,
-		ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
+	const { href, translate } = ctx.state
+	const { isMobile } = ctx.userAgent
 
-	if (!ctx.userAgent.isMobile) {
+	const panel = new ControlPanelBuilder()
+	const messageForm = new NewMessageBuilder(href, translate)
+	const content = new HomeContentBuilder()
+	const layout = new LayoutBuilder(href, translate, ctx.assets)
+		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
+	const header = new HeaderBuilder(href, translate)
+	const messagesList = new MessagesListBuilder(href, translate, isMobile, parseInt(LIMIT))
+	const auth = new AuthBuilder(href, translate)
+	const searchForm = new SearchFormBuilder(href, translate)
+	const tree = new MessagesTreeBuilder()
+
+	if (!isMobile) {
 		content.addMessagesTree(
-			tree.addList(messagesList.addTree(ctx.state.tree))
+			tree.addList(messagesList.addTree(ctx.state.tree, ctx.state.parentName, ctx.state.isAuthed))
 		)
 	}
 
@@ -46,7 +48,7 @@ async function newRootMessage(ctx) {
 				.addHeader(header.addNewNote(ctx.state.newNoteHref))
 		)
 
-	ctx.body = layout.build()
+	ctx.body = ctx.render("home", layout.build(), isMobile)
 	ctx.status = 200;
 
 	ctx.log.info("<-- newMessage")

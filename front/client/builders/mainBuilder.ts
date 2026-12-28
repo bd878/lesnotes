@@ -1,28 +1,19 @@
-import type {Builder} from './builder';
-import Config from 'config';
-import i18n from '../i18n';
-import mustache from 'mustache';
-import { readFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
-import AbstractBuilder from './abstractBuilder';
+import type { Builder, Translate } from './builder'
+import type { Href } from '../utils/href'
 
-let authorizationTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/main/desktop/authorization.mustache')), { encoding: 'utf-8' });
-let authorizationTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/main/mobile/authorization.mustache')), { encoding: 'utf-8' });
+export default class MainBuilder implements Builder {
+	private sidebar?: object
+	private authorization?: { loginHref: string, signupHref: string, login: string, signup: string }
 
-let mainTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/main/desktop/main.mustache')), { encoding: 'utf-8' });
-let mainTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/main/mobile/main.mustache')), { encoding: 'utf-8' });
-
-class MainBuilder extends AbstractBuilder {
-	sidebar = undefined;
-	authorization = undefined;
+	constructor(private readonly href: Href, private readonly translate: Translate, private readonly backendURL: string) {}
 
 	addAuthorization() {
-		this.authorization = mustache.render(this.isMobile ? authorizationTemplateMobile : authorizationTemplate, {
-			loginHref: "/login" + this.search,
-			signupHref: "/signup" + this.search,
-			login:     this.i18n("login"),
-			signup:    this.i18n("signup"),
-		})
+		this.authorization = {
+			loginHref: this.href("/login"),
+			signupHref: this.href("/signup"),
+			login: this.translate("login"),
+			signup: this.translate("signup"),
+		}
 		return this
 	}
 
@@ -32,13 +23,11 @@ class MainBuilder extends AbstractBuilder {
 	}
 
 	build() {
-		return mustache.render(this.isMobile ? mainTemplateMobile : mainTemplate, {
-			authUrl:       `https://${Config.get("backend_url")}/tg_auth`,
-		}, {
-			sidebar:       this.sidebar,
+		return {
+			authUrl: `https://${this.backendURL}/tg_auth`,
+
+			sidebar: this.sidebar,
 			authorization: this.authorization,
-		})
+		}
 	}
 }
-
-export default MainBuilder

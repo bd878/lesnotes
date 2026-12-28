@@ -1,16 +1,10 @@
-import type {Builder} from './builder';
-import Config from 'config';
-import i18n from '../i18n';
-import mustache from 'mustache';
-import { readFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
-import AbstractBuilder from './abstractBuilder';
+import type { Builder } from './builder'
+import type { Href } from '../utils/href'
 
-let sidebarTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/sidebar_horizontal/desktop/sidebar_horizontal.mustache')), { encoding: 'utf-8' });
-let sidebarTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/sidebar_horizontal/mobile/sidebar_horizontal.mustache')), { encoding: 'utf-8' });
+export default class SidebarBuilder implements Builder {
+	private settings?: object
 
-class SidebarBuilder extends AbstractBuilder {
-	settings = undefined;
+	constructor(private readonly href: Href) {}
 
 	addSettings(settings: Builder) {
 		this.settings = settings.build()
@@ -18,12 +12,10 @@ class SidebarBuilder extends AbstractBuilder {
 	}
 
 	build() {
-		return mustache.render(this.isMobile ? sidebarTemplateMobile : sidebarTemplate, {
-			mainHref:        "/" + this.search,
-		}, {
+		return {
+			mainHref: this.href("/"),
+
 			settings: this.settings,
-		})
+		}
 	}
 }
-
-export default SidebarBuilder

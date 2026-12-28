@@ -1,81 +1,76 @@
-import type {MessagesList} from '../api/models';
-import Config from 'config';
-import mustache from 'mustache';
-import { readFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
-import AbstractPublicBuilder from './abstractPublicBuilder'
+import type { MessagesList } from '../api/models'
+import type { Builder, Translate } from './builder'
+import type { Href } from '../utils/href'
 
-let messagesListTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/messages_tree/desktop/messages_list.mustache')), { encoding: 'utf-8' });
-let messagesListTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/messages_tree/mobile/messages_list.mustache')), { encoding: 'utf-8' });
+interface ListData {
+	messageID: number
+	hasPagination: boolean
+	isLastPage: boolean
+	loadMoreHref: string
+	noMessagesText: string
+	messages: {
+		ID: number
+		title: string
+		text: string
+		count: number
+		highlight: boolean
+		draggable: boolean
+		showMessageLink: boolean
+		messageHref: string
+		openMessageHref: string
+		foldHref?: string
+		unfoldHref?: string
+		messages?: ListData
+	}[]
+}
 
-class MessagesListBuilder extends AbstractPublicBuilder {
-	messageID = 0
-	tree = undefined
+export default class MessagesListBuilder implements Builder<ListData> {
+	private tree: MessagesList
+	private parentName = ""
+	private isAuthed = false
 
-	addMessageID(id: number) {
-		this.messageID = id
-		return this
-	}
+	constructor(
+		private readonly href: Href,
+		private readonly translate: Translate,
+		private readonly isMobile: boolean,
+		private readonly limit: number,
+	) {}
 
-	addTree(tree: MessagesList) {
+	addTree(tree: MessagesList, parentName = "", isAuthed = false) {
 		this.tree = tree
+		this.parentName = parentName
+		this.isAuthed = isAuthed
 		return this
 	}
 
 	build() {
-		const search = this.search
-		const path = this.path
-		const parentName = this.parentName
-		const isAuthed = this.isAuthed
-		const isMobile = this.isMobile
-		const messageID = this.messageID
-		const tree = this.tree
+		return this.buildList(this.tree, this.tree.parentID ?? 0)
+	}
 
-		const close = ((new URLSearchParams(search)).get("close") || "").split(",").map(parseFloat).filter(v => !isNaN(v))
+	private buildList(list: MessagesList, messageID: number): ListData {
+		const limit = this.limit
 
-		const limit = parseInt(LIMIT)
+		return {
+			messageID,
+			isLastPage: list.isLastPage,
+			hasPagination: !(list.isFirstPage && list.isLastPage),
+			loadMoreHref: this.href(undefined, { [messageID]: `${list.count + limit},${list.offset}` }),
+			noMessagesText: this.translate("noMessagesText"),
+			messages: list.messages.map(message => {
+				const { ID, title, text, count, highlight, name } = message
+				const openPath = this.isMobile ? `/${name}/tree` : this.isAuthed ? `/${name}/new` : `/${name}`
 
-		return mustache.render(this.isMobile ? messagesListTemplateMobile : messagesListTemplate, {
-			isLastPage:        tree.isLastPage,
-			isFirstPage:       tree.isFirstPage,
-			total:             tree.total,
-			offset:            tree.offset,
-			count:             tree.count,
-			messages:          tree.messages,
-			messageID:        messageID,
-			draggable:         isAuthed,
-			// read_tree counts only messages visible to the current viewer.
-			showMessageLink:  function() { return isAuthed || this.count > 0 },
-
-			hasMessages:       function() { return this.messages.messages.length > 0 },
-			isFolded:          function() { return this.messages.messages.length > 0 },
-			hasPagination:     function() { return !(this.isLastPage && this.isFirstPage) },
-			noMessagesText:    this.i18n("noMessagesText"),
-			showCounter:       function() { return this.count > 0 },
-
-			messageHref:       function() {
-				if (parentName == "") {
-					// root
-					return `/messages/${this.ID}` + search
-				} else {
-					const params = new URLSearchParams(search);
-					return `/${parentName}/${this.name}?` + params.toString();
+				return {
+					ID, title, text, count, highlight,
+					draggable: this.isAuthed,
+					showMessageLink: this.isAuthed || count > 0,
+					messageHref: this.href(this.parentName ? `/${this.parentName}/${name}` : `/messages/${ID}`),
+					openMessageHref: this.href(openPath),
+					foldHref: count ? this.href(undefined, { [ID]: null }) : undefined,
+					unfoldHref: count ? this.href(undefined, { [ID]: `${limit},0` }) : undefined,
+					messages: message.messages.messages.length ? this.buildList(message.messages, ID) : undefined,
 				}
-			},
-			openMessageHref:  function() {
-				if (isMobile) {
-					return `/${this.name}/tree` + search
-				} else {
-					return isAuthed ? `/${this.name}/new` + search : `/${this.name}` + search
-				}
-			},
-			unfoldHref:        function() { const params = new URLSearchParams(search); params.set(this.ID || 0, `${limit},0`); return path + "?" + params.toString(); },
-			foldHref:          function() { const params = new URLSearchParams(search); params.delete(this.ID || 0); return path + "?" + params.toString(); },
-			loadMoreHref:      function() { const params = new URLSearchParams(search); params.set(this.messageID || 0, `${this.count+limit},${this.offset}`); return path + "?" + params.toString(); },
-		}, {
-			list: this.isMobile ? messagesListTemplateMobile : messagesListTemplate,
-		})
+			}),
+		}
 	}
 }
-
-export default MessagesListBuilder

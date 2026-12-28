@@ -4,6 +4,7 @@ import Koa from 'koa';
 import pino from 'koa-pino-logger'
 import Router from '@koa/router';
 import { render } from './rendering/renderer';
+import { assets as pageAssets } from './rendering/assets';
 import Config from 'config';
 import helmet from './handlers/helmet';
 import errors from './handlers/errors';
@@ -73,6 +74,7 @@ const app = new Koa();
 const router = new Router();
 
 app.context.render = render;
+app.context.assets = pageAssets;
 
 // app.use(helmet);
 app.use(pino({

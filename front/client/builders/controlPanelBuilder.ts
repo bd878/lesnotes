@@ -1,15 +1,7 @@
-import type {Builder} from './builder'
-import Config from 'config';
-import mustache from 'mustache';
-import { readFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
-import AbstractBuilder from './abstractBuilder';
+import type { Builder } from './builder'
 
-let controlPanelTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/control_panel/desktop/control_panel.mustache')), { encoding: 'utf-8' });
-let controlPanelTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/control_panel/mobile/control_panel.mustache')), { encoding: 'utf-8' });
-
-class ControlPanelBuilder extends AbstractBuilder {
-	auth = undefined
+export default class ControlPanelBuilder implements Builder {
+	private auth?: object
 
 	addAuth(auth: Builder) {
 		this.auth = auth.build()
@@ -17,10 +9,8 @@ class ControlPanelBuilder extends AbstractBuilder {
 	}
 
 	build() {
-		return mustache.render(this.isMobile ? controlPanelTemplateMobile : controlPanelTemplate, {}, {
-			logout:           this.auth,
-		})
+		return {
+			logout: this.auth,
+		}
 	}
 }
-
-export default ControlPanelBuilder

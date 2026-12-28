@@ -1,4 +1,3 @@
-import * as is from '../third_party/is';
 import MessageEditFormBuilder from '../builders/messageEditFormBuilder';
 import ControlPanelBuilder from '../builders/controlPanelBuilder';
 import HomeContentBuilder from '../builders/homeContentBuilder';
@@ -7,34 +6,35 @@ import LayoutBuilder from '../builders/layoutBuilder';
 import AuthBuilder from '../builders/authBuilder';
 import HeaderBuilder from '../builders/headerBuilder';
 import MessagePathBuilder from '../builders/messagePathBuilder';
-import MessageHeaderBuilder from '../builders/messageHeaderBuilder';
 import SearchFormBuilder from '../builders/searchFormBuilder';
 import MessagesListBuilder from '../builders/messagesListBuilder';
 
 async function rootMessageEdit(ctx) {
 	ctx.log.info("--> rootMessageEdit")
 
-	const panel = new ControlPanelBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const layout = new LayoutBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const messageForm = new MessageEditFormBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const content = new HomeContentBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const header = new HeaderBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const auth = new AuthBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const messageHeader = new MessageHeaderBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const messagePath = new MessagePathBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const searchForm = new SearchFormBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const messagesList = new MessagesListBuilder(ctx.state.isAuthed, ctx.state.parentName, ctx.state.messageName, ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const tree = new MessagesTreeBuilder(ctx.state.isAuthed, ctx.state.parentName, ctx.state.messageName,
-		ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
+	const { href, translate } = ctx.state
+	const { isMobile } = ctx.userAgent
+
+	const panel = new ControlPanelBuilder()
+	const layout = new LayoutBuilder(href, translate, ctx.assets)
+		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
+	const messageForm = new MessageEditFormBuilder(href, translate, DOMAIN)
+	const content = new HomeContentBuilder()
+	const header = new HeaderBuilder(href, translate)
+	const auth = new AuthBuilder(href, translate)
+	const messagePath = new MessagePathBuilder(href, isMobile)
+	const searchForm = new SearchFormBuilder(href, translate)
+	const messagesList = new MessagesListBuilder(href, translate, isMobile, parseInt(LIMIT))
+	const tree = new MessagesTreeBuilder()
 
 	if (ctx.state.messageFeatures.hasFeatures()) {
 		content.addMessageFeatures(ctx.state.messageFeatures.addNavigation(ctx.state.messageNavigation))
 	}
 
-	if (ctx.userAgent.isMobile) {
+	if (isMobile) {
 		content.addMessagePath(messagePath.addPath(ctx.state.messagePath || []))
 	} else {
-		content.addMessagesTree(tree.addList(messagesList.addTree(ctx.state.tree)))
+		content.addMessagesTree(tree.addList(messagesList.addTree(ctx.state.tree, ctx.state.parentName, ctx.state.isAuthed)))
 	}
 
 	layout
@@ -55,7 +55,7 @@ async function rootMessageEdit(ctx) {
 				.addControlPanel(panel.addAuth(auth.addLogout()))
 		)
 
-	ctx.body = layout.build()
+	ctx.body = ctx.render("messageEdit", layout.build(), isMobile)
 	ctx.status = 200
 
 	ctx.log.info("<-- rootMessageEdit")

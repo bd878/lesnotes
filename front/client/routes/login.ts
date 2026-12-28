@@ -6,9 +6,12 @@ import SidebarBuilder from '../builders/sidebarBuilder';
 async function login(ctx) {
 	ctx.log.info("--> login")
 
-	const layout = new LayoutBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const content = new LoginBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const sidebar = new SidebarBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
+	const { href, translate } = ctx.state
+
+	const layout = new LayoutBuilder(href, translate, ctx.assets)
+		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
+	const content = new LoginBuilder(href, translate)
+	const sidebar = new SidebarBuilder(href)
 
 	if (is.notEmpty(ctx.state.error)) {
 		content.addError(ctx.state.error)
@@ -25,7 +28,7 @@ async function login(ctx) {
 
 		)
 
-	ctx.body = layout.build()
+	ctx.body = ctx.render("login", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200;
 
 	ctx.log.info("<-- login")

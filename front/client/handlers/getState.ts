@@ -1,3 +1,5 @@
+import i18n from '../i18n'
+import createHref from '../utils/href'
 import type {IDLimitOffset} from '../types'
 import { PublicUser } from '../api/models/user'
 import * as is from '../third_party/is';
@@ -9,6 +11,8 @@ async function getState(ctx, next) {
 
 	ctx.state.fontSize = getFontSize(ctx)
 	ctx.state.lang = getLanguage(ctx)
+	ctx.state.translate = i18n(ctx.state.lang)
+	ctx.state.href = createHref(ctx.path, ctx.search)
 	ctx.state.theme = getTheme(ctx)
 	ctx.state.nav = getMessageView(ctx)
 	ctx.state.trans = getTranslation(ctx)

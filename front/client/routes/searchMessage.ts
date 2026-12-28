@@ -10,22 +10,26 @@ import ControlPanelBuilder from '../builders/controlPanelBuilder';
 async function searchMessage(ctx) {
 	ctx.log.info("--> searchMessage")
 
-	const panel = new ControlPanelBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const view = new MessageViewBuilder(ctx.state.isAuthed, ctx.state.parentName, ctx.state.messageName, ctx.userAgent.isMobile,
-		ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const layout = new LayoutBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const auth = new AuthBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const header = new HeaderBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const messagePath = new MessagePathBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const content = new SearchContentBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const searchForm = new SearchFormBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
+	const { href, translate } = ctx.state
+	const { isMobile } = ctx.userAgent
+
+	const panel = new ControlPanelBuilder()
+	const view = new MessageViewBuilder(href, DOMAIN)
+	const layout = new LayoutBuilder(href, translate, ctx.assets)
+		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
+	const auth = new AuthBuilder(href, translate)
+	const header = new HeaderBuilder(href, translate)
+	const messagePath = new MessagePathBuilder(href, isMobile)
+	const content = new SearchContentBuilder(href, translate, isMobile)
+	const searchForm = new SearchFormBuilder(href, translate)
+		.addQuery(ctx.state.search.query)
 
 	if (ctx.state.messageFeatures.hasFeatures()) {
 		content.addMessageFeatures(ctx.state.messageFeatures.addNavigation(ctx.state.messageNavigation))
 	}
 
 	layout
-		.addTitle(ctx.state.searchQuery)
+		.addTitle(ctx.state.search.query)
 		.addFooter()
 		.addContent(
 			content
@@ -41,11 +45,11 @@ async function searchMessage(ctx) {
 					view
 						.addDeleteRedirectUrl(ctx.state.deleteRedirectUrl)
 						.addMessageEditHref(ctx.state.messageEditHref)
-						.addMessage(ctx.state.message)
+						.addMessage(ctx.state.message, ctx.state.isAuthed)
 				)
 		)
 
-	ctx.body = layout.build()
+	ctx.body = ctx.render("search", layout.build(), isMobile)
 	ctx.status = 200;
 
 	ctx.log.info("<-- searchMessage")

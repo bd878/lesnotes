@@ -1,27 +1,19 @@
-import Config from 'config';
-import type { FileWithMime } from '../types';
-import mustache from 'mustache';
-import * as is from '../third_party/is';
-import { readFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
-import AbstractBuilder from './abstractBuilder';
+import type { Builder, Translate } from './builder'
+import type { Href } from '../utils/href'
+import type { FileWithMime } from '../types'
 
-let filesListTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/files_list/desktop/files_list.mustache')), { encoding: 'utf-8' });
-let filesListTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/files_list/mobile/files_list.mustache')), { encoding: 'utf-8' });
+export default class NewMessageBuilder implements Builder {
+	private filesList?: { files: FileWithMime[] }
+	private messageID = 0
+	private messageName = ""
+	private redirectUrl = ""
 
-let newMessageFormTemplate = readFileSync(resolve(join(Config.get('basedir'),'templates/new_message_form/desktop/new_message_form.mustache')), { encoding: 'utf-8' });
-let newMessageFormTemplateMobile = readFileSync(resolve(join(Config.get('basedir'),'templates/new_message_form/mobile/new_message_form.mustache')), { encoding: 'utf-8' });
-
-class NewMessageBuilder extends AbstractBuilder {
-	filesList = undefined
-	messageID = 0
-	messageName = ""
-	redirectUrl = ""
+	constructor(private readonly href: Href, private readonly translate: Translate) {}
 
 	addFilesList(files: FileWithMime[]) {
-		this.filesList = mustache.render(this.isMobile ? filesListTemplateMobile : filesListTemplate, {
-			files: files,
-		}, {})
+		this.filesList = {
+			files,
+		}
 		return this
 	}
 
@@ -41,20 +33,18 @@ class NewMessageBuilder extends AbstractBuilder {
 	}
 
 	build() {
-		return mustache.render(this.isMobile ? newMessageFormTemplateMobile : newMessageFormTemplate, {
-			hasFiles:         this.filesList != undefined,
-			filesSummary:     this.i18n("filesSummary"),
-			titlePlaceholder: this.i18n("titlePlaceholder"),
-			textPlaceholder:  this.i18n("textPlaceholder"),
-			sendButton:       this.i18n("sendButton"),
-			sendAction:       "/message/send" + this.search,
-			messageID:       this.messageID,
-			messageName:     this.messageName,
-			redirectUrl:      this.redirectUrl,
-		}, {
-			filesList:        this.filesList,
-		})
+		return {
+			hasFiles: this.filesList != undefined,
+			filesSummary: this.translate("filesSummary"),
+			titlePlaceholder: this.translate("titlePlaceholder"),
+			textPlaceholder: this.translate("textPlaceholder"),
+			sendButton: this.translate("sendButton"),
+			sendAction: this.href("/message/send"),
+			messageID: this.messageID,
+			messageName: this.messageName,
+			redirectUrl: this.redirectUrl,
+
+			filesList: this.filesList,
+		}
 	}
 }
-
-export default NewMessageBuilder

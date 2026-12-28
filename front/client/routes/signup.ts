@@ -6,9 +6,12 @@ import SidebarBuilder from '../builders/sidebarBuilder';
 async function signup(ctx) {
 	ctx.log.info("--> signup")
 
-	const content = new SignupBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const layout = new LayoutBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const sidebar = new SidebarBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
+	const { href, translate } = ctx.state
+
+	const content = new SignupBuilder(href, translate)
+	const layout = new LayoutBuilder(href, translate, ctx.assets)
+		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
+	const sidebar = new SidebarBuilder(href)
 
 	if (is.notEmpty(ctx.state.error)) {
 		content.addError(ctx.state.error)
@@ -24,7 +27,7 @@ async function signup(ctx) {
 				.addSidebar(sidebar)
 		)
 
-	ctx.body = layout.build()
+	ctx.body = ctx.render("signup", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200;
 
 	ctx.log.info("<-- signup")

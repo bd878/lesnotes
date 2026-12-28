@@ -1,4 +1,3 @@
-import * as is from '../third_party/is';
 import MessageViewBuilder from '../builders/messageViewBuilder';
 import MessageContentBuilder from '../builders/messageContentBuilder';
 import MessagesTreeBuilder from '../builders/messagesTreeBuilder';
@@ -6,7 +5,6 @@ import LayoutBuilder from '../builders/layoutBuilder';
 import AuthBuilder from '../builders/authBuilder';
 import HeaderBuilder from '../builders/headerBuilder';
 import ControlPanelBuilder from '../builders/controlPanelBuilder';
-import MessageHeaderBuilder from '../builders/messageHeaderBuilder';
 import SearchFormBuilder from '../builders/searchFormBuilder';
 import MessagePathBuilder from '../builders/messagePathBuilder';
 import MessagesListBuilder from '../builders/messagesListBuilder';
@@ -14,21 +12,22 @@ import MessagesListBuilder from '../builders/messagesListBuilder';
 async function publicMessage(ctx) {
 	ctx.log.info("--> publicMessage")
 
-	const panel = new ControlPanelBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const content = new MessageContentBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const layout = new LayoutBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const view = new MessageViewBuilder(ctx.state.isAuthed, ctx.state.parentName, ctx.state.messageName, ctx.userAgent.isMobile,
-		ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const header = new HeaderBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const auth = new AuthBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const messageHeader = new MessageHeaderBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const searchForm = new SearchFormBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const messagePath = new MessagePathBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const messagesList = new MessagesListBuilder(ctx.state.isAuthed, ctx.state.parentName, ctx.state.messageName, ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const tree = new MessagesTreeBuilder(ctx.state.isAuthed, ctx.state.parentName, ctx.state.messageName,
-		ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
+	const { href, translate } = ctx.state
+	const { isMobile } = ctx.userAgent
 
-	if (ctx.userAgent.isMobile) {
+	const panel = new ControlPanelBuilder()
+	const content = new MessageContentBuilder()
+	const layout = new LayoutBuilder(href, translate, ctx.assets)
+		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
+	const view = new MessageViewBuilder(href, DOMAIN)
+	const header = new HeaderBuilder(href, translate)
+	const auth = new AuthBuilder(href, translate)
+	const searchForm = new SearchFormBuilder(href, translate)
+	const messagePath = new MessagePathBuilder(href, isMobile)
+	const messagesList = new MessagesListBuilder(href, translate, isMobile, parseInt(LIMIT))
+	const tree = new MessagesTreeBuilder()
+
+	if (isMobile) {
 		content.addMessagePath(messagePath.addPath(ctx.state.messagePath || []))
 	} else {
 		content
@@ -36,7 +35,7 @@ async function publicMessage(ctx) {
 				tree
 					.addMessageID(ctx.state.tree.parentID)
 					.addMessagePath(messagePath.addPath(ctx.state.messagePath || [] /* for root */))
-					.addList(messagesList.addTree(ctx.state.tree))
+					.addList(messagesList.addTree(ctx.state.tree, ctx.state.parentName, ctx.state.isAuthed))
 			)
 	}
 
@@ -54,7 +53,7 @@ async function publicMessage(ctx) {
 						.addDeleteRedirectUrl(ctx.state.deleteRedirectUrl)
 						.addRedirectUrl("")
 						.addMessageEditHref(ctx.state.messageEditHref)
-						.addMessage(ctx.state.message)
+						.addMessage(ctx.state.message, ctx.state.isAuthed)
 				)
 				.addHeader(
 					header
@@ -64,7 +63,7 @@ async function publicMessage(ctx) {
 				.addControlPanel(panel.addAuth(auth.addLogout()))
 		)
 
-	ctx.body = layout.build()
+	ctx.body = ctx.render("message", layout.build(), isMobile)
 	ctx.status = 200
 
 	ctx.log.info("<-- publicMessage")

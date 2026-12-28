@@ -8,15 +8,20 @@ import ControlPanelBuilder from '../builders/controlPanelBuilder';
 async function searchResult(ctx) {
 	ctx.log.info("--> searchResult")
 
-	const panel = new ControlPanelBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const layout = new LayoutBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const auth = new AuthBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const header = new HeaderBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
-	const content = new SearchContentBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path)
-	const searchForm = new SearchFormBuilder(ctx.userAgent.isMobile, ctx.state.lang, ctx.state.theme, ctx.state.fontSize, ctx.search, ctx.path);
+	const { href, translate } = ctx.state
+	const { isMobile } = ctx.userAgent
+
+	const panel = new ControlPanelBuilder()
+	const layout = new LayoutBuilder(href, translate, ctx.assets)
+		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
+	const auth = new AuthBuilder(href, translate)
+	const header = new HeaderBuilder(href, translate)
+	const content = new SearchContentBuilder(href, translate, isMobile)
+	const searchForm = new SearchFormBuilder(href, translate)
+		.addQuery(ctx.state.search.query)
 
 	layout
-		.addTitle(ctx.state.searchQuery)
+		.addTitle(ctx.state.search.query)
 		.addFooter()
 		.addContent(
 			content
@@ -29,7 +34,7 @@ async function searchResult(ctx) {
 				.addMessagesList(ctx.state.list)
 		)
 
-	ctx.body = layout.build()
+	ctx.body = ctx.render("search", layout.build(), isMobile)
 	ctx.status = 200;
 
 	ctx.log.info("<-- searchResult")
