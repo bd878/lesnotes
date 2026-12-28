@@ -1,9 +1,8 @@
 import esbuild from 'esbuild'
 import Config from "config"
-import templates from "./templates.js"
 
 const options = {
-	plugins: [templates],
+	loader: { ".hbs": "text" },
 	entryPoints: [
 		'client/index.ts',
 	],

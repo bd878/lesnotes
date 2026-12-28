@@ -1,6 +1,4 @@
-declare module 'gallery:templates' {
-	import type { TemplateDelegate } from 'handlebars'
-
-	const templates: ReadonlyMap<string, TemplateDelegate>
-	export default templates
+declare module '*.hbs' {
+	const source: string
+	export default source
 }

@@ -1,0 +1,21 @@
+<div class="mt-2 max-w-md min-w-3xs w-full grow">
+	<div class="{{#if @isMobile}}mb-3{{else}}mb-4{{/if}}">
+		{{> sidebar sidebar}}
+	</div>
+
+	<form action="{{action}}" method="POST" autocomplete="off" class="flex flex-col">
+		<div>
+			{{> username username}}
+		</div>
+
+		<div class="mt-2">
+			{{> password password}}
+		</div>
+
+		<div class="mt-2 {{#if signup}}small:text-xs large:text-md {{/if}}text-sm italic text-red-600 dark:text-red-400">{{error}}</div>
+
+		<div class="{{#if @isMobile}}mt-3{{else}}mt-4{{/if}}">
+			{{> submit submit}}
+		</div>
+	</form>
+</div>
