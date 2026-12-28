@@ -1,4 +1,5 @@
 import Handlebars, { type TemplateDelegate } from 'handlebars'
+
 import login from '../../templates/pages/login.hbs'
 import messageTree from '../../templates/pages/messageTree.hbs'
 import signup from '../../templates/pages/signup.hbs'

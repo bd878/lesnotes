@@ -13,26 +13,31 @@ export default class MessageEditFormBuilder implements Builder {
 
 	addFilesList(files: FileWithMime[]) {
 		this.filesList = { files }
+
 		return this
 	}
 
 	addMessage(message: Message) {
 		this.message = message
+
 		return this
 	}
 
 	addCancelHref(href: string) {
 		this.cancelHref = href
+
 		return this
 	}
 
 	addRedirectUrl(redirectUrl: string) {
 		this.redirectUrl = redirectUrl
+
 		return this
 	}
 
 	build() {
 		const cancelHref = this.cancelHref
+
 		return {
 			hasFiles: this.filesList != undefined,
 			message: this.message,

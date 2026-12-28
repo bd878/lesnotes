@@ -1,4 +1,5 @@
 import Handlebars from 'handlebars'
+
 import layout from '../../templates/layouts/default.hbs'
 import mobileLayoutSource from '../../templates/mobile/layouts/default.hbs'
 

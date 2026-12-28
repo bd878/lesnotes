@@ -14,51 +14,61 @@ export default class ContentBuilder implements Builder {
 
 	addMessagesTree(tree: Builder) {
 		this.messagesTree = tree.build()
+
 		return this
 	}
 
 	addMessageHeader(header: Builder) {
 		this.messageHeader = header.build()
+
 		return this
 	}
 
 	addMessageFeatures(features: Builder) {
 		this.messageFeatures = features.build()
+
 		return this
 	}
 
 	addMessageView(view: Builder) {
 		this.messageView = view.build()
+
 		return this
 	}
 
 	addNewMessageForm(form: Builder) {
 		this.newMessageForm = form.build()
+
 		return this
 	}
 
 	addMessageEditForm(form: Builder) {
 		this.messageEditForm = form.build()
+
 		return this
 	}
 
 	addNestedMessageView(view: Builder) {
 		this.nestedMessageView = view.build()
+
 		return this
 	}
 
 	addControlPanel(panel: Builder) {
 		this.controlPanel = panel.build()
+
 		return this
 	}
 
 	addHeader(header: Builder) {
 		this.header = header.build()
+
 		return this
 	}
 
 	addMessagePath(messagePath: Builder) {
 		this.messagePath = messagePath.build()
+
 		return this
 	}
 

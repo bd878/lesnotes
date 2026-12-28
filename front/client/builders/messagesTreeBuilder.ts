@@ -7,16 +7,19 @@ export default class MessagesTreeBuilder implements Builder {
 
 	addMessageID(id: number) {
 		this.messageID = id
+
 		return this
 	}
 
 	addList(list: Builder) {
 		this.list = list.build()
+
 		return this
 	}
 
 	addMessagePath(messagePath: Builder) {
 		this.messagePath = messagePath.build()
+
 		return this
 	}
 

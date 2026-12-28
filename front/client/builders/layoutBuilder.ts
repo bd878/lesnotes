@@ -22,16 +22,19 @@ export default class LayoutBuilder implements Builder {
 		this.lang = lang
 		this.theme = theme
 		this.fontSize = fontSize
+
 		return this
 	}
 
 	addHeader(header: Builder) {
 		this.header = header.build()
+
 		return this
 	}
 
 	addTitle(title: string) {
 		this.title = crop(title, 40)
+
 		return this
 	}
 
@@ -44,11 +47,13 @@ export default class LayoutBuilder implements Builder {
 			contactHref: this.href("/contact"),
 			docsHref: this.href("/docs"),
 		}
+
 		return this
 	}
 
 	addContent(content: Builder) {
 		this.content = content.build()
+
 		return this
 	}
 
