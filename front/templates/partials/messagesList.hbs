@@ -1,0 +1,64 @@
+<div class="flex flex-col w-full max-w-lg">
+	<div class="grow overflow-y-auto">
+		<ul class="flex flex-col">
+			{{#each messages}}
+				<li id="list-{{ID}}" data-message-id="{{ID}}" draggable="{{draggable}}" class="grow-1 max-w-full flex flex-col">
+					<div class="flex flex-row max-w-full whitespace-nowrap justify-between">
+						{{#if count}}
+							{{#if messages}}
+							<a href="{{foldHref}}" target="_self" data-message-count-id="{{ID}}" class="mr-4 flex flex-row dark:hover:text-white hover:text-blue-600 select-text cursor-pointer text-end">
+									<span class="mr-1">{{count}}</span>
+									<span class="">v</span>
+								</a>
+							{{else}}
+							<a href="{{unfoldHref}}" target="_self" data-message-count-id="{{ID}}" class="mr-4 flex flex-row dark:hover:text-white hover:text-blue-600 select-text cursor-pointer text-end">
+									<span class="mr-1">{{count}}</span>
+									<span class="">></span>
+								</a>
+							{{/if}}
+						{{/if}}
+
+						{{#if highlight}}
+							<a href="{{messageHref}}" target="_self" data-message-id="{{ID}}" class="flex flex-row justify-between overflow-hidden select-text dark:hover:bg-slate-600 dark:hover:text-white bg-blue-100 cursor-pointer text-left w-full z-1">
+						{{else}}
+							<a href="{{messageHref}}" target="_self" data-message-id="{{ID}}" class="flex flex-row justify-between overflow-hidden select-text dark:hover:bg-slate-600 dark:hover:text-white hover:bg-gray-300 cursor-pointer text-left w-full z-1">
+						{{/if}}
+
+							<div class="overflow-hidden text-ellipsis mr-2" data-message-id="{{ID}}">
+								{{#if title}}
+									{{title}}
+								{{else}}
+									{{text}}
+								{{/if}}
+							</div>
+						</a>
+
+						<div class="flex">
+							{{#if showMessageLink}}
+								<a href="{{openMessageHref}}" target="_self" class="dark:hover:text-white px-4 cursor-pointer hover:bg-blue-100 dark:hover:bg-slate-600">
+									>>
+								</a>
+							{{/if}}
+						</div>
+					</div>
+
+					{{#if messages}}
+						<div class="pl-6">
+							{{> messagesList messages}}
+						</div>
+					{{/if}}
+				</li>
+			{{else}}
+				<li class="text-gray-600 italic">{{noMessagesText}}</li>
+			{{/each}}
+		</ul>
+	</div>
+
+	{{#if hasPagination}}
+		<div class="flex flex-row my-2">
+			{{#unless isLastPage}}
+				<a href="{{loadMoreHref}}" target="_self" class="odd:mr-[4px] text-sm/6 text-center grow cursor-pointer dark:bg-slate-600 dark:hover:text-white bg-gray-300 last:mr-0">+</a>
+			{{/unless}}
+		</div>
+	{{/if}}
+</div>

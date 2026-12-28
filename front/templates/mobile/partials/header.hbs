@@ -1,0 +1,9 @@
+<div class="flex flex-col justify-between">
+	<div class="flex flex-row justify-between mb-1">
+		<a class="italic text-xl small:text-lg large:text-2xl mr-6 inline-block cursor-pointer dark:hover:text-white hover:text-blue-600" href="{{mainHref}}" target="_self">Les Notes</a>
+		{{#if newNote}}{{> newNote newNote}}{{/if}}
+		{{#if auth}}{{> auth auth}}{{/if}}
+	</div>
+
+	{{#if searchForm}}{{> searchForm searchForm}}{{/if}}
+</div>

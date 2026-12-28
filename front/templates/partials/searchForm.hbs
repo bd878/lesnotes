@@ -1,0 +1,12 @@
+<form
+	action="{{action}}"
+	autocomplete="off"
+	method="POST"
+	class="w-full flex flex-row"
+>
+	<input required class="w-full placeholder:italic px-1 large:placeholder:text-lg small:placeholder:text-sm placeholder:text-gray-600 border rounded-md" type="text" name="query" placeholder="{{searchPlaceholder}}"></input>
+	<input type="hidden" name="message_id" value="{{messageID}}" />
+	<input type="hidden" name="name" value="{{messageName}}" />
+
+	<input type="submit" hidden />
+</form>

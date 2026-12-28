@@ -10,7 +10,6 @@ export default class LayoutBuilder implements Builder {
 	private lang = "en"
 	private theme = "light"
 	private fontSize = "medium"
-	private scripts: string[] = []
 	private footer?: Record<string, string>
 
 	constructor(
@@ -48,9 +47,8 @@ export default class LayoutBuilder implements Builder {
 		return this
 	}
 
-	addContent(content: Builder & { scripts?: string[] }) {
+	addContent(content: Builder) {
 		this.content = content.build()
-		this.scripts = content.scripts ?? []
 		return this
 	}
 
@@ -63,7 +61,7 @@ export default class LayoutBuilder implements Builder {
 			lang: this.lang,
 			theme: this.theme,
 			fontSize: this.fontSize,
-			scripts: this.scripts.map(path => this.assets.baseURL + path),
+			baseURL: this.assets.baseURL,
 			manifest: `${this.assets.baseURL}/manifest.json`,
 			styles: this.assets.styles,
 		}

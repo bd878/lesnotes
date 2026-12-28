@@ -1,6 +1,6 @@
 import MessageEditFormBuilder from '../builders/messageEditFormBuilder';
 import ControlPanelBuilder from '../builders/controlPanelBuilder';
-import MessageContentBuilder from '../builders/messageContentBuilder';
+import ContentBuilder from '../builders/contentBuilder';
 import MessagesTreeBuilder from '../builders/messagesTreeBuilder';
 import LayoutBuilder from '../builders/layoutBuilder';
 import AuthBuilder from '../builders/authBuilder';
@@ -19,7 +19,7 @@ async function publicMessageEdit(ctx) {
 	const layout = new LayoutBuilder(href, translate, ctx.assets)
 		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
 	const messageForm = new MessageEditFormBuilder(href, translate, DOMAIN)
-	const content = new MessageContentBuilder()
+	const content = new ContentBuilder()
 	const header = new HeaderBuilder(href, translate)
 	const auth = new AuthBuilder(href, translate)
 	const searchForm = new SearchFormBuilder(href, translate)

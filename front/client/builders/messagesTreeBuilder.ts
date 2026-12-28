@@ -5,8 +5,6 @@ export default class MessagesTreeBuilder implements Builder {
 	private list?: object
 	private messagePath?: object
 
-	scripts = ["/components/messagesTree/messagesTreeScript.js"]
-
 	addMessageID(id: number) {
 		this.messageID = id
 		return this

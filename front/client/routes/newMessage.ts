@@ -1,5 +1,5 @@
 import NewMessageBuilder from '../builders/newMessageBuilder'
-import MessageContentBuilder from '../builders/messageContentBuilder'
+import ContentBuilder from '../builders/contentBuilder'
 import LayoutBuilder from '../builders/layoutBuilder';
 import AuthBuilder from '../builders/authBuilder';
 import HeaderBuilder from '../builders/headerBuilder';
@@ -17,7 +17,7 @@ async function newMessage(ctx) {
 
 	const panel = new ControlPanelBuilder()
 	const messageForm = new NewMessageBuilder(href, translate)
-	const content = new MessageContentBuilder()
+	const content = new ContentBuilder()
 	const layout = new LayoutBuilder(href, translate, ctx.assets)
 		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
 	const header = new HeaderBuilder(href, translate)

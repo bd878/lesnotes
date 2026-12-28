@@ -2,7 +2,7 @@ import LayoutBuilder from '../builders/layoutBuilder';
 import MessagesTreeBuilder from '../builders/messagesTreeBuilder';
 import ControlPanelBuilder from '../builders/controlPanelBuilder';
 import SearchFormBuilder from '../builders/searchFormBuilder';
-import HomeContentBuilder from '../builders/homeContentBuilder'
+import ContentBuilder from '../builders/contentBuilder'
 import HeaderBuilder from '../builders/headerBuilder';
 import AuthBuilder from '../builders/authBuilder';
 import MessagesListBuilder from '../builders/messagesListBuilder';
@@ -14,7 +14,7 @@ async function homeTree(ctx) {
 	const { isMobile } = ctx.userAgent
 
 	const panel = new ControlPanelBuilder()
-	const content = new HomeContentBuilder()
+	const content = new ContentBuilder()
 	const layout = new LayoutBuilder(href, translate, ctx.assets)
 		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
 	const header = new HeaderBuilder(href, translate)

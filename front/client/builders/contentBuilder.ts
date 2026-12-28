@@ -1,7 +1,6 @@
-import type { Builder, ScriptsBuilder } from './builder'
+import type { Builder } from './builder'
 
-export default class ContentBuilder implements ScriptsBuilder {
-	scripts: string[] = []
+export default class ContentBuilder implements Builder {
 	private messageEditForm?: object
 	private messageView?: object
 	private newMessageForm?: object
@@ -13,9 +12,8 @@ export default class ContentBuilder implements ScriptsBuilder {
 	private controlPanel?: object
 	private messageHeader?: object
 
-	addMessagesTree(tree: ScriptsBuilder) {
+	addMessagesTree(tree: Builder) {
 		this.messagesTree = tree.build()
-		this.scripts.push(...tree.scripts)
 		return this
 	}
 
@@ -39,15 +37,13 @@ export default class ContentBuilder implements ScriptsBuilder {
 		return this
 	}
 
-	addMessageEditForm(form: ScriptsBuilder) {
+	addMessageEditForm(form: Builder) {
 		this.messageEditForm = form.build()
-		this.scripts.push(...form.scripts)
 		return this
 	}
 
-	addNestedMessageView(view: ScriptsBuilder) {
+	addNestedMessageView(view: Builder) {
 		this.nestedMessageView = view.build()
-		this.scripts.push(...view.scripts)
 		return this
 	}
 

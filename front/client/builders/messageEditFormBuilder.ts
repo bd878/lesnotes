@@ -11,8 +11,6 @@ export default class MessageEditFormBuilder implements Builder {
 
 	constructor(private readonly href: Href, private readonly translate: Translate, private readonly domain: string) {}
 
-	scripts = ["/pages/messageEdit/messageEditScript.js"]
-
 	addFilesList(files: FileWithMime[]) {
 		this.filesList = { files }
 		return this

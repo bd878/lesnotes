@@ -1,0 +1,33 @@
+<div class="flex flex-col grow overflow-x-hidden">
+	<div class="flex flex-col overflow-x-hidden mb-5 small:mb-3 w-full max-w-md">
+		{{#if header}}{{> header header}}{{/if}}
+	</div>
+
+	{{#if hasMessage}}
+		<div class="grow w-full flex flex-row mb-5 small:mb-3">
+			<div class="flex flex-col grow-2 w-full h-full">
+				{{#if messagePath}}{{> messagePath messagePath}}{{/if}}
+				<div class="flex flex-col w-full h-full overflow-x-hidden border border-1 border-solid rounded-md">
+					{{#if messageEditForm}}{{> messageEditForm messageEditForm}}{{/if}}
+					{{#if messageView}}{{> messageView messageView}}{{/if}}
+					{{#if newMessageForm}}{{> newMessageForm newMessageForm}}{{/if}}
+				</div>
+			</div>
+		</div>
+	{{/if}}
+
+	{{#if hasFeatures}}
+		<div class="mb-5 small:mb-3">
+			{{#if messageFeatures}}{{> messageFeatures messageFeatures}}{{/if}}
+		</div>
+	{{/if}}
+
+	{{#if hasMessagesTree}}
+		<div class="h-0 grow mb-5 small:mb-3">
+			{{#if messagesTree}}{{> messagesTree messagesTree}}{{/if}}
+		</div>
+	{{/if}}
+
+	{{#if controlPanel}}{{> controlPanel controlPanel}}{{/if}}
+</div>
+<script type="module" src="{{@root.baseURL}}/components/content/contentScript.js"></script>

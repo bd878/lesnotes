@@ -1,5 +1,5 @@
 import MessageViewBuilder from '../builders/messageViewBuilder';
-import HomeContentBuilder from '../builders/homeContentBuilder';
+import ContentBuilder from '../builders/contentBuilder';
 import MessagesTreeBuilder from '../builders/messagesTreeBuilder';
 import LayoutBuilder from '../builders/layoutBuilder';
 import AuthBuilder from '../builders/authBuilder';
@@ -16,7 +16,7 @@ async function rootMessage(ctx) {
 	const { isMobile } = ctx.userAgent
 
 	const panel = new ControlPanelBuilder()
-	const content = new HomeContentBuilder()
+	const content = new ContentBuilder()
 	const layout = new LayoutBuilder(href, translate, ctx.assets)
 		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
 	const view = new MessageViewBuilder(href, DOMAIN)
