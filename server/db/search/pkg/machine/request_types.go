@@ -8,11 +8,7 @@ const (
 	DeleteMessageRequest
 	PublishMessagesRequest
 	PrivateMessagesRequest
-)
-
-// Keep the existing Raft command numbers. Values 5 through 10 are retired.
-const (
-	AppendFileRequest RequestType = 11 + iota
+	AppendFileRequest
 	DeleteFilesRequest
 	PublishFilesRequest
 	PrivateFilesRequest
