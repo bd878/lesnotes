@@ -224,7 +224,7 @@ paths:
   /messages/v1/update:
     post:
       summary: Update a message using form fields
-      description: Omitted text, title and name fields are passed as empty strings.
+      description: Supply an ID and at least one of text, title, name or file_ids. Omitted text, title and name retain their values. An empty string clears a string field. Omitting file_ids or sending an empty array removes all attachments.
       operationId: updateMessagePost
       security:
         - cookieAuth: []
@@ -252,7 +252,7 @@ paths:
           $ref: '#/components/responses/InternalError'
     put:
       summary: Update a message using form fields
-      description: Omitted text, title and name fields are passed as empty strings.
+      description: Supply an ID and at least one of text, title, name or file_ids. Omitted text, title and name retain their values. An empty string clears a string field. Omitting file_ids or sending an empty array removes all attachments.
       operationId: updateMessage
       security:
         - cookieAuth: []
@@ -282,7 +282,7 @@ paths:
   /messages/v2/update:
     post:
       summary: Update a message using JSON
-      description: Supply an ID and at least one of text, title or a nonempty file_ids array.
+      description: Supply an ID and at least one of text, title, name or file_ids. Omitted text, title and name retain their values. An empty string clears a string field. Omitting file_ids or sending an empty array removes all attachments.
       operationId: updateMessageJsonPost
       requestBody:
         required: true
@@ -311,7 +311,7 @@ paths:
           $ref: '#/components/responses/InternalError'
     put:
       summary: Update a message using JSON
-      description: Supply an ID and at least one of text, title or a nonempty file_ids array.
+      description: Supply an ID and at least one of text, title, name or file_ids. Omitted text, title and name retain their values. An empty string clears a string field. Omitting file_ids or sending an empty array removes all attachments.
       operationId: updateMessageJson
       requestBody:
         required: true
@@ -954,6 +954,11 @@ components:
     updateForm:
       type: object
       required: [id]
+      anyOf:
+        - required: [text]
+        - required: [title]
+        - required: [name]
+        - required: [file_ids]
       properties:
         id:
           type: integer
@@ -1008,15 +1013,8 @@ components:
           anyOf:
             - required: [text]
             - required: [title]
-            - type: object
-              required: [file_ids]
-              properties:
-                file_ids:
-                  type: array
-                  items:
-                    type: integer
-                    format: int64
-                  minItems: 1
+            - required: [name]
+            - required: [file_ids]
 
     updateOk:
       type: object

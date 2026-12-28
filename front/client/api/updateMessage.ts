@@ -2,14 +2,14 @@ import api from './api';
 import * as is from '../third_party/is'
 import models from './models';
 
-async function updateMessage(id: number, text: string, title: string, name?: string, fileIDs?: number[], isPublic?: boolean) {
+async function updateMessage(id: number, text?: string, title?: string, name?: string, fileIDs?: number[], isPublic?: boolean) {
 	let result = {
 		error:   models.error(),
 	}
 
 	const form = new FormData()
 
-	if (text) {
+	if (is.notUndef(text)) {
 		form.append("text", text);
 	}
 
@@ -17,11 +17,11 @@ async function updateMessage(id: number, text: string, title: string, name?: str
 		form.append("id", `${id}`);
 	}
 
-	if (title) {
+	if (is.notUndef(title)) {
 		form.append("title", title);
 	}
 
-	if (name) {
+	if (is.notUndef(name)) {
 		form.append("name", name);
 	}
 

@@ -50,9 +50,14 @@ func (h *Handler) UpdateMessage(w http.ResponseWriter, req *http.Request) (err e
 		return
 	}
 
-	text := req.PostFormValue("text")
-	title := req.PostFormValue("title")
-	name := req.PostFormValue("name")
+	field := func(key string) *string {
+		if !req.PostForm.Has(key) {
+			return nil
+		}
+
+		value := req.PostForm.Get(key)
+		return &value
+	}
 
 	if req.PostFormValue("file_ids") != "" {
 		if err = json.Unmarshal([]byte(req.PostFormValue("file_ids")), &fileIDs); err != nil {
@@ -65,7 +70,7 @@ func (h *Handler) UpdateMessage(w http.ResponseWriter, req *http.Request) (err e
 		}
 	}
 
-	return h.updateMessage(req.Context(), w, id, user, &text, &title, &name, fileIDs)
+	return h.updateMessage(req.Context(), w, id, user, field("text"), field("title"), field("name"), fileIDs)
 }
 
 func (h *Handler) updateMessage(ctx context.Context, w http.ResponseWriter, messageID int64, user *users.User, text, title, name *string, fileIDs []int64) (err error) {
@@ -78,10 +83,10 @@ func (h *Handler) updateMessage(ctx context.Context, w http.ResponseWriter, mess
 		return
 	}
 
-	if text == nil && title == nil && len(fileIDs) == 0 {
+	if text == nil && title == nil && name == nil && fileIDs == nil {
 		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
 			Code:    server.CodeWrongFormat,
-			Explain: "either text or title or file_ids must be provided",
+			Explain: "provide text, title, name or file_ids",
 		})
 
 		return nil

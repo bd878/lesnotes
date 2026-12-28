@@ -1,7 +1,7 @@
 import api from './api';
 import models from './models';
 
-async function updateMessageJson(token: string, id: number, text: string, title: string, name?: string, fileIDs?: number[]) {
+async function updateMessageJson(token: string, id: number, text?: string, title?: string, name?: string, fileIDs?: number[]) {
 	let result = {
 		error: models.error(),
 	}

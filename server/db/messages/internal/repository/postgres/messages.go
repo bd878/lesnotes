@@ -25,7 +25,14 @@ func NewMessagesRepository(pool *pgxpool.Pool, tableName string) *MessagesReposi
 }
 
 func (r *MessagesRepository) Update(ctx context.Context, userID, id int64, text, title, name *string, updatedAt string) (err error) {
-	const query = "UPDATE %s SET text = $3, title = $4, name = $5, updated_at = $6 WHERE user_id = $1 AND id = $2 AND deleted = false"
+	const query = `
+UPDATE %s SET
+	text = COALESCE($3, text),
+	title = COALESCE($4, title),
+	name = COALESCE($5, name),
+	updated_at = $6
+WHERE user_id = $1 AND id = $2 AND deleted = false
+`
 
 	_, err = r.pool.Exec(ctx, r.table(query), userID, id, text, title, name, updatedAt)
 
