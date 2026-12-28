@@ -25,12 +25,6 @@ sessions_serf_port: "8133"
 sessions_join_port: "8131"
 sessions_name: "sessions-3"
 
-threads_port: "9143"
-threads_serf_port: "8143"
-threads_join_port: "8141"
-threads_http_port: "7143"
-threads_name: "threads-3"
-
 search_port: "9113"
 search_serf_port: "8113"
 search_join_port: "8111"

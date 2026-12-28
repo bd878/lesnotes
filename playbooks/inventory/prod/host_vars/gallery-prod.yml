@@ -28,12 +28,6 @@ sessions_serf_port: "8031"
 sessions_join_port: "8033"
 sessions_name: "sessions-1"
 
-threads_port: "9041"
-threads_serf_port: "8041"
-threads_join_port: "8043"
-threads_http_port: "7041"
-threads_name: "threads-1"
-
 search_port: "9011"
 search_serf_port: "8011"
 search_join_port: "8013"

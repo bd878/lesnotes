@@ -10,6 +10,5 @@
     loop:
       - messages
       - users
-      - threads
       - billing
       - search

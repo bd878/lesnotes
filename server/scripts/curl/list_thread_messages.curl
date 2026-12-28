@@ -1,1 +1,0 @@
-url = https://%STAGE%lesnotes.space/messages/v1/read?parent=%THREAD_ID%&limit=%LIMIT%&offset=%OFFSET%&%PUBLIC%

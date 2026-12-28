@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 
-# Read thread json request
+# Read comment json request
 
 stage=${STAGE:-"stage."}
 token=${1?"Usage: read_comment_json.sh token id"}

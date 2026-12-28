@@ -1,3 +1,0 @@
-url = https://%STAGE%lesnotes.space/threads/v2/delete
--H "Content-Type: application/json"
---data-binary %JSON%

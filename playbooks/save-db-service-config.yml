@@ -13,7 +13,6 @@
       - billing
       - search
       - messages
-      - threads
       - users
       - sessions
 
@@ -42,12 +41,6 @@
       - /srv/gallery/prod/messages/config/http.json
       - /srv/gallery/prod/messages/grpc
       - /srv/gallery/prod/messages/http
-      - /srv/gallery/prod/threads/config/otel.conf
-      - /srv/gallery/prod/threads/config/grpc.conf
-      - /srv/gallery/prod/threads/config/grpc.json
-      - /srv/gallery/prod/threads/config/http.json
-      - /srv/gallery/prod/threads/grpc
-      - /srv/gallery/prod/threads/http
       - /srv/gallery/prod/users/config/otel.conf
       - /srv/gallery/prod/users/config/grpc.conf
       - /srv/gallery/prod/users/config/grpc.json
@@ -70,7 +63,6 @@
       - billing
       - search
       - messages
-      - threads
       - users
 
   - name: Flush pending handlers
@@ -86,6 +78,5 @@
       - billing
       - search
       - messages
-      - threads
       - users
 

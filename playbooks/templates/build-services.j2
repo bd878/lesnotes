@@ -115,28 +115,6 @@ else
     echo
 fi
 
-git diff --quiet "$oval" "$nval" -- "server/threads"
-if (( $? > 0 ))
-then
-    echo "*** building threads"
-    echo
-    setsid -f bash --login -c "env BUILD_DIR=$BUILD_DIR ENV=$ENV /srv/misc/scripts/build-threads"
-else
-    echo "*** no changes in threads"
-    echo
-fi
-
-git diff --quiet "$oval" "$nval" -- "server/db/threads"
-if (( $? > 0 ))
-then
-    echo "*** building threads db"
-    echo
-    setsid -f bash --login -c "env BUILD_DIR=$BUILD_DIR ENV=$ENV /srv/misc/scripts/build-threads-db"
-else
-    echo "*** no changes in threads db"
-    echo
-fi
-
 git diff --quiet "$oval" "$nval" -- "server/billing"
 if (( $? > 0 ))
 then

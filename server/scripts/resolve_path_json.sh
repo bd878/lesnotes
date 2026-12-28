@@ -1,19 +1,14 @@
 #!/usr/bin/bash
-
-# Resolve path via json
+set -eu
 
 stage=${STAGE:-"stage."}
-token=${1?:"Usage: resolve_thread_json.sh token user_id id "}
-user=${2?:"Usage: resolve_thread_json.sh token user_id id"}
-id=${3?:"Usage: resolve_thread_json.sh token user_id id"}
+if (( $# != 2 )); then
+	echo "Usage: $0 token id" >&2
+	exit 1
+fi
 
-json=$(echo -n '{\"token\":\"%TOKEN%\",\"req\":{\"id\":%ID%,\"user_id\":%USER%}}' |
-	sed -e "s/%TOKEN%/$token/g" -e "s/%ID%/$id/g" -e "s/%USER%/$user/g")
+json=$(jq -cn --arg token "$1" --argjson id "$2" \
+	'{token: $token, req: {id: $id}}')
 
-cmd=`cat <<HERE
-sed -e "s/%STAGE%/$stage/g" \
-sed -e "s/%JSON%/$json/g" ./curl/resolve_thread_json.curl |
-curl -K -
-HERE`
-result=`eval "$cmd"`
-echo $result
+sed "s/%STAGE%/$stage/g" ./curl/resolve_path_json.curl |
+curl -K - --data-binary "$json"

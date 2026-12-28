@@ -1,3 +1,0 @@
-url = https://%STAGE%lesnotes.space/messages/v1/send
--F parent=%THREAD%
--F text="test test"

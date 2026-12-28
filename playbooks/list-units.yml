@@ -11,8 +11,6 @@
         - billing-db.service
         - users.service
         - users-db.service
-        - threads.service
-        - threads-db.service
         - messages.service
         - messages-db.service
         - search.service

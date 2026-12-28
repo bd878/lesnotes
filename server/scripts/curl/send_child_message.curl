@@ -1,0 +1,3 @@
+url = https://%STAGE%lesnotes.space/messages/v1/send
+-F parent=%PARENT_ID%
+-F text="test test"

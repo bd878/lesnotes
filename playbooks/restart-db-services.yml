@@ -13,7 +13,6 @@
     loop:
       - sessions
       - messages
-      - threads
       - search
       - billing
       - users

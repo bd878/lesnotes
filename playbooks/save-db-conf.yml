@@ -13,7 +13,6 @@
       - search
       - billing
       - sessions
-      - threads
       - users
       - messages
 
@@ -24,7 +23,6 @@
     with_items:
       - /etc/systemd/system/search-db.service 
       - /etc/systemd/system/sessions-db.service 
-      - /etc/systemd/system/threads-db.service 
       - /etc/systemd/system/messages-db.service 
       - /etc/systemd/system/billing-db.service 
       - /etc/systemd/system/users-db.service 
@@ -43,7 +41,6 @@
       - sessions
       - users
       - billing
-      - threads
       - messages
 
   - name: Write db services 
@@ -56,7 +53,6 @@
       - sessions
       - users
       - billing
-      - threads
       - messages
 
   - name: Start services
@@ -68,7 +64,6 @@
       - search
       - billing
       - sessions
-      - threads
       - users
       - messages
 

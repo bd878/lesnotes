@@ -1,2 +1,0 @@
-url = https://%STAGE%lesnotes.space/messages/v1/update?id=%ID%
--d "thread=%THREAD_ID%"

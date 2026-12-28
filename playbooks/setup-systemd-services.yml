@@ -13,7 +13,6 @@
       - search
       - billing
       - sessions
-      - threads
       - users
       - messages
 
@@ -24,7 +23,6 @@
       enabled: false
     loop:
       - search
-      - threads
       - users
       - messages
       - billing
@@ -37,8 +35,6 @@
       - /etc/systemd/system/gallery-search.service 
       - /etc/systemd/system/gallery-search-http.service 
       - /etc/systemd/system/gallery-sessions.service 
-      - /etc/systemd/system/gallery-threads.service 
-      - /etc/systemd/system/gallery-threads-http.service 
       - /etc/systemd/system/gallery-messages.service 
       - /etc/systemd/system/gallery-messages-http.service 
       - /etc/systemd/system/gallery-billing.service 
@@ -58,7 +54,6 @@
       - sessions
       - users
       - billing
-      - threads
       - messages
 
   - name: Write endpoint services
@@ -69,7 +64,6 @@
     loop:
       - search
       - users
-      - threads
       - messages
       - billing
 

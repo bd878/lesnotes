@@ -12,7 +12,6 @@
     loop:
       - { name: 'sessions', port: '9031' }
       - { name: 'messages', port: '9001' }
-      - { name: 'threads', port: '9041' }
       - { name: 'users', port: '9021' }
       - { name: 'billing', port: '9051' }
       - { name: 'search', port: '9011' }
@@ -26,7 +25,6 @@
     loop:
       - 9031
       - 9001
-      - 9041
       - 9021
       - 9051
       - 9011

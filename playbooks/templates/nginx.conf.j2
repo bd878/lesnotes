@@ -70,12 +70,6 @@ server {
         location /search/v2 {
                 proxy_pass http://{{ server_vars['addr'] }}:{{ server_vars['search_http_port'] }};
         }
-        location /threads/v1 {
-                proxy_pass http://{{ server_vars['addr'] }}:{{ server_vars['threads_http_port'] }};
-        }
-        location /threads/v2 {
-                proxy_pass http://{{ server_vars['addr'] }}:{{ server_vars['threads_http_port'] }};
-        }
         location /billing/v1 {
                 proxy_pass http://{{ server_vars['addr'] }}:{{ server_vars['billing_http_port'] }};
         }

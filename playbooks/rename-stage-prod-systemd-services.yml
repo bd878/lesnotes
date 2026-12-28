@@ -13,7 +13,6 @@
       - search
       - billing
       - sessions
-      - threads
       - users
       - messages
 
@@ -24,7 +23,6 @@
       enabled: false
     loop:
       - search
-      - threads
       - users
       - messages
       - billing
@@ -37,8 +35,6 @@
       - /etc/systemd/system/search-db.service 
       - /etc/systemd/system/search.service 
       - /etc/systemd/system/sessions-db.service 
-      - /etc/systemd/system/threads-db.service 
-      - /etc/systemd/system/threads.service 
       - /etc/systemd/system/messages-db.service 
       - /etc/systemd/system/messages.service 
       - /etc/systemd/system/billing-db.service 
@@ -58,7 +54,6 @@
       - sessions
       - users
       - billing
-      - threads
       - messages
 
   - name: Write endpoint services
@@ -69,7 +64,6 @@
     loop:
       - search
       - users
-      - threads
       - messages
       - billing
 

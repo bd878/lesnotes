@@ -14,7 +14,6 @@ together {
 	package sessions
 	package front
 	package search
-	package threads
 	package billing
 }
 
@@ -230,50 +229,6 @@ package Sessions as sessions {
 		9134_raft -- "192.168.10.140:9134"
 		8134_serf -- "192.168.10.140:8134"
 		9134_grpc -- 9134_db
-	}
-}
-
-package Threads as threads {
-	package "threads@9141" as 9141 {
-		component grpc as 9141_grpc
-		component raft as 9141_raft
-		component serf as 8141_serf
-		component http as 7141_http
-		database PostgreSQL as 9141_db
-
-		7141_http -- "192.168.10.110:7141"
-		9141_grpc -- "192.168.10.110:9141"
-		9141_raft -- "192.168.10.110:9141"
-		8141_raft -- "192.168.10.110:8141"
-		9141_grpc -- 9141_db
-	}
-
-	package "threads@9143" as 9143 {
-		component grpc as 9143_grpc
-		component raft as 9143_raft
-		component serf as 8143_serf
-		component http as 7143_http
-		database PostgreSQL as 9143_db
-
-		7143_http -- "192.168.10.130:7143"
-		9143_grpc -- "192.168.10.130:9143"
-		9143_raft -- "192.168.10.130:9143"
-		8143_raft -- "192.168.10.130:8143"
-		9143_grpc -- 9143_db
-	}
-
-	package "threads@9144" as 9144 {
-		component grpc as 9144_grpc
-		component raft as 9144_raft
-		component serf as 8144_serf
-		component http as 7144_http
-		database PostgreSQL as 9144_db
-
-		7144_http -- "192.168.10.140:7144"
-		9144_grpc -- "192.168.10.140:9144"
-		9144_raft -- "192.168.10.140:9144"
-		8144_raft -- "192.168.10.140:8144"
-		9144_grpc -- 9144_db
 	}
 }
 

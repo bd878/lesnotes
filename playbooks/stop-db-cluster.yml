@@ -10,7 +10,6 @@
       name: "{{ item }}-db"
     loop:
       - messages
-      - threads
       - billing
       - users
       - search

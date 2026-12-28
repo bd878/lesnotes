@@ -11,7 +11,6 @@
       - billing
       - sessions
       - users
-      - threads
       - search
       - messages
     tags:
@@ -24,7 +23,6 @@
     loop:
       - billing
       - users
-      - threads
       - search
       - messages
     tags:
