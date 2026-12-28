@@ -5,7 +5,7 @@ var (
 	CodeNoMessage     int = 202
 	CodeNoText        int = 203
 	CodeWrongFileID   int = 204
-	CodeWrongThreadID int = 205
+	CodeWrongParentID int = 205
 	CodeWrongPublic   int = 206
 	CodeNoFile        int = 207
 	CodeNoMessageID   int = 208
@@ -19,5 +19,6 @@ var (
 	CodePrivateFailed  int = 216
 	CodeDeleteFailed   int = 217
 
-	CodeNoCommentID int = 218
+	CodeNoCommentID   int = 218
+	CodeReorderFailed int = 219
 )

@@ -1,14 +1,14 @@
 import api from './api';
 import models from './models';
 
-async function readMessagesJson(token: string, user: number, thread: number, order: number, limit: number, offset: number) {
+async function readMessagesJson(token: string, user: number, parentID: number, order: number, limit: number, offset: number) {
 	let result = {
 		error:       models.error(),
 		messages:    [],
 		paging:      models.paging(),
 	}
 
-	console.log("readMessagesJson", "token", token, "user", user, "thread", thread, "order", order, "limit", limit, "offset", offset)
+	console.log("readMessagesJson", "token", token, "user", user, "parentID", parentID, "order", order, "limit", limit, "offset", offset)
 
 	try {
 		const [response, error] = await api('/messages/v2/read', {
@@ -16,7 +16,7 @@ async function readMessagesJson(token: string, user: number, thread: number, ord
 			body: {
 				token: token,
 				req:   {
-					thread: thread,
+					parent: parentID,
 					user:   user,
 					limit:  limit,
 					offset: offset,

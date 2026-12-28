@@ -125,18 +125,21 @@ func (*MessagesSnapshot_Translation) isMessagesSnapshot_Item() {}
 func (*MessagesSnapshot_Comment) isMessagesSnapshot_Item() {}
 
 type MessageSnapshotItem struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
-	Private       bool                   `protobuf:"varint,3,opt,name=private,proto3" json:"private,omitempty"`
-	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
-	UserId        int64                  `protobuf:"varint,5,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	CreatedAt     string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     string                 `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	Title         string                 `protobuf:"bytes,8,opt,name=title,proto3" json:"title,omitempty"`
-	Deleted       bool                   `protobuf:"varint,9,opt,name=deleted,proto3" json:"deleted,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Text            string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	Private         bool                   `protobuf:"varint,3,opt,name=private,proto3" json:"private,omitempty"`
+	Name            string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	UserId          int64                  `protobuf:"varint,5,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	CreatedAt       string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt       string                 `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Title           string                 `protobuf:"bytes,8,opt,name=title,proto3" json:"title,omitempty"`
+	Deleted         bool                   `protobuf:"varint,9,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	ParentId        int64                  `protobuf:"varint,10,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	Position        int64                  `protobuf:"varint,11,opt,name=position,proto3" json:"position,omitempty"`
+	ChildrenPrivate bool                   `protobuf:"varint,12,opt,name=children_private,json=childrenPrivate,proto3" json:"children_private,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *MessageSnapshotItem) Reset() {
@@ -232,21 +235,45 @@ func (x *MessageSnapshotItem) GetDeleted() bool {
 	return false
 }
 
+func (x *MessageSnapshotItem) GetParentId() int64 {
+	if x != nil {
+		return x.ParentId
+	}
+	return 0
+}
+
+func (x *MessageSnapshotItem) GetPosition() int64 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *MessageSnapshotItem) GetChildrenPrivate() bool {
+	if x != nil {
+		return x.ChildrenPrivate
+	}
+	return false
+}
+
 type Message struct {
-	state         protoimpl.MessageState             `protogen:"open.v1"`
-	Id            int64                              `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	UserId        int64                              `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	CreatedAt     string                             `protobuf:"bytes,3,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     string                             `protobuf:"bytes,4,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	Text          string                             `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
-	Private       bool                               `protobuf:"varint,6,opt,name=private,proto3" json:"private,omitempty"`
-	Name          string                             `protobuf:"bytes,7,opt,name=name,proto3" json:"name,omitempty"`
-	FileIds       []int64                            `protobuf:"varint,8,rep,packed,name=file_ids,json=fileIds,proto3" json:"file_ids,omitempty"`
-	Title         string                             `protobuf:"bytes,9,opt,name=title,proto3" json:"title,omitempty"`
-	Translations  []*translations.TranslationPreview `protobuf:"bytes,10,rep,name=translations,proto3" json:"translations,omitempty"`
-	Files         []*files.File                      `protobuf:"bytes,11,rep,name=files,proto3" json:"files,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState             `protogen:"open.v1"`
+	Id              int64                              `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId          int64                              `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	CreatedAt       string                             `protobuf:"bytes,3,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt       string                             `protobuf:"bytes,4,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Text            string                             `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
+	Private         bool                               `protobuf:"varint,6,opt,name=private,proto3" json:"private,omitempty"`
+	Name            string                             `protobuf:"bytes,7,opt,name=name,proto3" json:"name,omitempty"`
+	FileIds         []int64                            `protobuf:"varint,8,rep,packed,name=file_ids,json=fileIds,proto3" json:"file_ids,omitempty"`
+	Title           string                             `protobuf:"bytes,9,opt,name=title,proto3" json:"title,omitempty"`
+	Translations    []*translations.TranslationPreview `protobuf:"bytes,10,rep,name=translations,proto3" json:"translations,omitempty"`
+	Files           []*files.File                      `protobuf:"bytes,11,rep,name=files,proto3" json:"files,omitempty"`
+	ParentId        int64                              `protobuf:"varint,12,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	Position        int64                              `protobuf:"varint,13,opt,name=position,proto3" json:"position,omitempty"`
+	ChildrenPrivate bool                               `protobuf:"varint,14,opt,name=children_private,json=childrenPrivate,proto3" json:"children_private,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Message) Reset() {
@@ -354,6 +381,27 @@ func (x *Message) GetFiles() []*files.File {
 		return x.Files
 	}
 	return nil
+}
+
+func (x *Message) GetParentId() int64 {
+	if x != nil {
+		return x.ParentId
+	}
+	return 0
+}
+
+func (x *Message) GetPosition() int64 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *Message) GetChildrenPrivate() bool {
+	if x != nil {
+		return x.ChildrenPrivate
+	}
+	return false
 }
 
 type ReadMessagesRequest struct {
@@ -833,15 +881,19 @@ func (x *ReadTreeMessagesRequest) GetIds() []int64 {
 }
 
 type TreeMessage struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Private       bool                   `protobuf:"varint,4,opt,name=private,proto3" json:"private,omitempty"`
-	Title         string                 `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
-	Text          string                 `protobuf:"bytes,6,opt,name=text,proto3" json:"text,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId          int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Name            string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Private         bool                   `protobuf:"varint,4,opt,name=private,proto3" json:"private,omitempty"`
+	Title           string                 `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
+	Text            string                 `protobuf:"bytes,6,opt,name=text,proto3" json:"text,omitempty"`
+	ParentId        int64                  `protobuf:"varint,7,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	Position        int64                  `protobuf:"varint,8,opt,name=position,proto3" json:"position,omitempty"`
+	ChildrenPrivate bool                   `protobuf:"varint,9,opt,name=children_private,json=childrenPrivate,proto3" json:"children_private,omitempty"`
+	Count           int32                  `protobuf:"varint,10,opt,name=count,proto3" json:"count,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *TreeMessage) Reset() {
@@ -916,6 +968,34 @@ func (x *TreeMessage) GetText() string {
 	return ""
 }
 
+func (x *TreeMessage) GetParentId() int64 {
+	if x != nil {
+		return x.ParentId
+	}
+	return 0
+}
+
+func (x *TreeMessage) GetPosition() int64 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *TreeMessage) GetChildrenPrivate() bool {
+	if x != nil {
+		return x.ChildrenPrivate
+	}
+	return false
+}
+
+func (x *TreeMessage) GetCount() int32 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
 type ReadTreeMessagesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Messages      []*TreeMessage         `protobuf:"bytes,1,rep,name=messages,proto3" json:"messages,omitempty"`
@@ -960,6 +1040,334 @@ func (x *ReadTreeMessagesResponse) GetMessages() []*TreeMessage {
 	return nil
 }
 
+type ListChildrenRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ViewerId      int64                  `protobuf:"varint,1,opt,name=viewer_id,json=viewerId,proto3" json:"viewer_id,omitempty"`
+	OwnerId       int64                  `protobuf:"varint,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	ParentId      int64                  `protobuf:"varint,3,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	Limit         int32                  `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"`
+	Offset        int32                  `protobuf:"varint,5,opt,name=offset,proto3" json:"offset,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListChildrenRequest) Reset() {
+	*x = ListChildrenRequest{}
+	mi := &file_protos_messages_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListChildrenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListChildrenRequest) ProtoMessage() {}
+
+func (x *ListChildrenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_messages_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListChildrenRequest.ProtoReflect.Descriptor instead.
+func (*ListChildrenRequest) Descriptor() ([]byte, []int) {
+	return file_protos_messages_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ListChildrenRequest) GetViewerId() int64 {
+	if x != nil {
+		return x.ViewerId
+	}
+	return 0
+}
+
+func (x *ListChildrenRequest) GetOwnerId() int64 {
+	if x != nil {
+		return x.OwnerId
+	}
+	return 0
+}
+
+func (x *ListChildrenRequest) GetParentId() int64 {
+	if x != nil {
+		return x.ParentId
+	}
+	return 0
+}
+
+func (x *ListChildrenRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ListChildrenRequest) GetOffset() int32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+type ListChildrenResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Messages      []*TreeMessage         `protobuf:"bytes,1,rep,name=messages,proto3" json:"messages,omitempty"`
+	IsLastPage    bool                   `protobuf:"varint,2,opt,name=is_last_page,json=isLastPage,proto3" json:"is_last_page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListChildrenResponse) Reset() {
+	*x = ListChildrenResponse{}
+	mi := &file_protos_messages_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListChildrenResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListChildrenResponse) ProtoMessage() {}
+
+func (x *ListChildrenResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_messages_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListChildrenResponse.ProtoReflect.Descriptor instead.
+func (*ListChildrenResponse) Descriptor() ([]byte, []int) {
+	return file_protos_messages_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ListChildrenResponse) GetMessages() []*TreeMessage {
+	if x != nil {
+		return x.Messages
+	}
+	return nil
+}
+
+func (x *ListChildrenResponse) GetIsLastPage() bool {
+	if x != nil {
+		return x.IsLastPage
+	}
+	return false
+}
+
+type CountChildrenRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ViewerId      int64                  `protobuf:"varint,1,opt,name=viewer_id,json=viewerId,proto3" json:"viewer_id,omitempty"`
+	OwnerId       int64                  `protobuf:"varint,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	ParentId      int64                  `protobuf:"varint,3,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountChildrenRequest) Reset() {
+	*x = CountChildrenRequest{}
+	mi := &file_protos_messages_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountChildrenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountChildrenRequest) ProtoMessage() {}
+
+func (x *CountChildrenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_messages_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountChildrenRequest.ProtoReflect.Descriptor instead.
+func (*CountChildrenRequest) Descriptor() ([]byte, []int) {
+	return file_protos_messages_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *CountChildrenRequest) GetViewerId() int64 {
+	if x != nil {
+		return x.ViewerId
+	}
+	return 0
+}
+
+func (x *CountChildrenRequest) GetOwnerId() int64 {
+	if x != nil {
+		return x.OwnerId
+	}
+	return 0
+}
+
+func (x *CountChildrenRequest) GetParentId() int64 {
+	if x != nil {
+		return x.ParentId
+	}
+	return 0
+}
+
+type CountChildrenResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Count         int32                  `protobuf:"varint,1,opt,name=count,proto3" json:"count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountChildrenResponse) Reset() {
+	*x = CountChildrenResponse{}
+	mi := &file_protos_messages_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountChildrenResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountChildrenResponse) ProtoMessage() {}
+
+func (x *CountChildrenResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_messages_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountChildrenResponse.ProtoReflect.Descriptor instead.
+func (*CountChildrenResponse) Descriptor() ([]byte, []int) {
+	return file_protos_messages_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *CountChildrenResponse) GetCount() int32 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+type ResolvePathRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ViewerId      int64                  `protobuf:"varint,1,opt,name=viewer_id,json=viewerId,proto3" json:"viewer_id,omitempty"`
+	Id            int64                  `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolvePathRequest) Reset() {
+	*x = ResolvePathRequest{}
+	mi := &file_protos_messages_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolvePathRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolvePathRequest) ProtoMessage() {}
+
+func (x *ResolvePathRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_messages_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolvePathRequest.ProtoReflect.Descriptor instead.
+func (*ResolvePathRequest) Descriptor() ([]byte, []int) {
+	return file_protos_messages_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ResolvePathRequest) GetViewerId() int64 {
+	if x != nil {
+		return x.ViewerId
+	}
+	return 0
+}
+
+func (x *ResolvePathRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type ResolvePathResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ids           []int64                `protobuf:"varint,1,rep,packed,name=ids,proto3" json:"ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolvePathResponse) Reset() {
+	*x = ResolvePathResponse{}
+	mi := &file_protos_messages_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolvePathResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolvePathResponse) ProtoMessage() {}
+
+func (x *ResolvePathResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_messages_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolvePathResponse.ProtoReflect.Descriptor instead.
+func (*ResolvePathResponse) Descriptor() ([]byte, []int) {
+	return file_protos_messages_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *ResolvePathResponse) GetIds() []int64 {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
 var File_protos_messages_proto protoreflect.FileDescriptor
 
 const file_protos_messages_proto_rawDesc = "" +
@@ -969,7 +1377,7 @@ const file_protos_messages_proto_rawDesc = "" +
 	"\amessage\x18\x01 \x01(\v2 .messages.v1.MessageSnapshotItemH\x00R\amessage\x12L\n" +
 	"\vtranslation\x18\x03 \x01(\v2(.translations.v1.TranslationSnapshotItemH\x00R\vtranslation\x12<\n" +
 	"\acomment\x18\x04 \x01(\v2 .comments.v1.CommentSnapshotItemH\x00R\acommentB\x06\n" +
-	"\x04Item\"\xee\x01\n" +
+	"\x04Item\"\xd2\x02\n" +
 	"\x13MessageSnapshotItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x18\n" +
@@ -981,7 +1389,11 @@ const file_protos_messages_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\a \x01(\tR\tupdatedAt\x12\x14\n" +
 	"\x05title\x18\b \x01(\tR\x05title\x12\x18\n" +
-	"\adeleted\x18\t \x01(\bR\adeleted\"\xd2\x02\n" +
+	"\adeleted\x18\t \x01(\bR\adeleted\x12\x1b\n" +
+	"\tparent_id\x18\n" +
+	" \x01(\x03R\bparentId\x12\x1a\n" +
+	"\bposition\x18\v \x01(\x03R\bposition\x12)\n" +
+	"\x10children_private\x18\f \x01(\bR\x0fchildrenPrivate\"\xb6\x03\n" +
 	"\aMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1d\n" +
@@ -996,7 +1408,10 @@ const file_protos_messages_proto_rawDesc = "" +
 	"\x05title\x18\t \x01(\tR\x05title\x12G\n" +
 	"\ftranslations\x18\n" +
 	" \x03(\v2#.translations.v1.TranslationPreviewR\ftranslations\x12$\n" +
-	"\x05files\x18\v \x03(\v2\x0e.files.v1.FileR\x05files\"n\n" +
+	"\x05files\x18\v \x03(\v2\x0e.files.v1.FileR\x05files\x12\x1b\n" +
+	"\tparent_id\x18\f \x01(\x03R\bparentId\x12\x1a\n" +
+	"\bposition\x18\r \x01(\x03R\bposition\x12)\n" +
+	"\x10children_private\x18\x0e \x01(\bR\x0fchildrenPrivate\"n\n" +
 	"\x13ReadMessagesRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x16\n" +
 	"\x06offset\x18\x02 \x01(\x05R\x06offset\x12\x14\n" +
@@ -1027,23 +1442,52 @@ const file_protos_messages_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"D\n" +
 	"\x17ReadTreeMessagesRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x10\n" +
-	"\x03ids\x18\x02 \x03(\x03R\x03ids\"\x8e\x01\n" +
+	"\x03ids\x18\x02 \x03(\x03R\x03ids\"\x88\x02\n" +
 	"\vTreeMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x18\n" +
 	"\aprivate\x18\x04 \x01(\bR\aprivate\x12\x14\n" +
 	"\x05title\x18\x05 \x01(\tR\x05title\x12\x12\n" +
-	"\x04text\x18\x06 \x01(\tR\x04text\"P\n" +
+	"\x04text\x18\x06 \x01(\tR\x04text\x12\x1b\n" +
+	"\tparent_id\x18\a \x01(\x03R\bparentId\x12\x1a\n" +
+	"\bposition\x18\b \x01(\x03R\bposition\x12)\n" +
+	"\x10children_private\x18\t \x01(\bR\x0fchildrenPrivate\x12\x14\n" +
+	"\x05count\x18\n" +
+	" \x01(\x05R\x05count\"P\n" +
 	"\x18ReadTreeMessagesResponse\x124\n" +
-	"\bmessages\x18\x01 \x03(\v2\x18.messages.v1.TreeMessageR\bmessages2\xad\x04\n" +
+	"\bmessages\x18\x01 \x03(\v2\x18.messages.v1.TreeMessageR\bmessages\"\x9e\x01\n" +
+	"\x13ListChildrenRequest\x12\x1b\n" +
+	"\tviewer_id\x18\x01 \x01(\x03R\bviewerId\x12\x19\n" +
+	"\bowner_id\x18\x02 \x01(\x03R\aownerId\x12\x1b\n" +
+	"\tparent_id\x18\x03 \x01(\x03R\bparentId\x12\x14\n" +
+	"\x05limit\x18\x04 \x01(\x05R\x05limit\x12\x16\n" +
+	"\x06offset\x18\x05 \x01(\x05R\x06offsetJ\x04\b\x06\x10\a\"n\n" +
+	"\x14ListChildrenResponse\x124\n" +
+	"\bmessages\x18\x01 \x03(\v2\x18.messages.v1.TreeMessageR\bmessages\x12 \n" +
+	"\fis_last_page\x18\x02 \x01(\bR\n" +
+	"isLastPage\"q\n" +
+	"\x14CountChildrenRequest\x12\x1b\n" +
+	"\tviewer_id\x18\x01 \x01(\x03R\bviewerId\x12\x19\n" +
+	"\bowner_id\x18\x02 \x01(\x03R\aownerId\x12\x1b\n" +
+	"\tparent_id\x18\x03 \x01(\x03R\bparentIdJ\x04\b\x04\x10\x05\"-\n" +
+	"\x15CountChildrenResponse\x12\x14\n" +
+	"\x05count\x18\x01 \x01(\x05R\x05count\"A\n" +
+	"\x12ResolvePathRequest\x12\x1b\n" +
+	"\tviewer_id\x18\x01 \x01(\x03R\bviewerId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\x03R\x02id\"'\n" +
+	"\x13ResolvePathResponse\x12\x10\n" +
+	"\x03ids\x18\x01 \x03(\x03R\x03ids2\xb2\x06\n" +
 	"\bMessages\x12A\n" +
 	"\x05Apply\x12\x17.distributed.v1.Command\x1a\x1f.distributed.v1.CommandResponse\x12R\n" +
 	"\vReadMessage\x12\x1f.messages.v1.ReadMessageRequest\x1a .messages.v1.ReadMessageResponse\"\x00\x12U\n" +
 	"\fReadMessages\x12 .messages.v1.ReadMessagesRequest\x1a!.messages.v1.ReadMessagesResponse\"\x00\x12d\n" +
 	"\x11ReadBatchMessages\x12%.messages.v1.ReadBatchMessagesRequest\x1a&.messages.v1.ReadBatchMessagesResponse\"\x00\x12j\n" +
 	"\x13ReadMessageIDByName\x12'.messages.v1.ReadMessageIDByNameRequest\x1a(.messages.v1.ReadMessageIDByNameResponse\"\x00\x12a\n" +
-	"\x10ReadTreeMessages\x12$.messages.v1.ReadTreeMessagesRequest\x1a%.messages.v1.ReadTreeMessagesResponse\"\x00B.Z,github.com/bd878/gallery/server/api/messagesb\x06proto3"
+	"\x10ReadTreeMessages\x12$.messages.v1.ReadTreeMessagesRequest\x1a%.messages.v1.ReadTreeMessagesResponse\"\x00\x12U\n" +
+	"\fListChildren\x12 .messages.v1.ListChildrenRequest\x1a!.messages.v1.ListChildrenResponse\"\x00\x12X\n" +
+	"\rCountChildren\x12!.messages.v1.CountChildrenRequest\x1a\".messages.v1.CountChildrenResponse\"\x00\x12R\n" +
+	"\vResolvePath\x12\x1f.messages.v1.ResolvePathRequest\x1a .messages.v1.ResolvePathResponse\"\x00B.Z,github.com/bd878/gallery/server/api/messagesb\x06proto3"
 
 var (
 	file_protos_messages_proto_rawDescOnce sync.Once
@@ -1057,7 +1501,7 @@ func file_protos_messages_proto_rawDescGZIP() []byte {
 	return file_protos_messages_proto_rawDescData
 }
 
-var file_protos_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_protos_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_protos_messages_proto_goTypes = []any{
 	(*MessagesSnapshot)(nil),                     // 0: messages.v1.MessagesSnapshot
 	(*MessageSnapshotItem)(nil),                  // 1: messages.v1.MessageSnapshotItem
@@ -1073,40 +1517,53 @@ var file_protos_messages_proto_goTypes = []any{
 	(*ReadTreeMessagesRequest)(nil),              // 11: messages.v1.ReadTreeMessagesRequest
 	(*TreeMessage)(nil),                          // 12: messages.v1.TreeMessage
 	(*ReadTreeMessagesResponse)(nil),             // 13: messages.v1.ReadTreeMessagesResponse
-	(*translations.TranslationSnapshotItem)(nil), // 14: translations.v1.TranslationSnapshotItem
-	(*comments.CommentSnapshotItem)(nil),         // 15: comments.v1.CommentSnapshotItem
-	(*translations.TranslationPreview)(nil),      // 16: translations.v1.TranslationPreview
-	(*files.File)(nil),                           // 17: files.v1.File
-	(*api.Command)(nil),                          // 18: distributed.v1.Command
-	(*api.CommandResponse)(nil),                  // 19: distributed.v1.CommandResponse
+	(*ListChildrenRequest)(nil),                  // 14: messages.v1.ListChildrenRequest
+	(*ListChildrenResponse)(nil),                 // 15: messages.v1.ListChildrenResponse
+	(*CountChildrenRequest)(nil),                 // 16: messages.v1.CountChildrenRequest
+	(*CountChildrenResponse)(nil),                // 17: messages.v1.CountChildrenResponse
+	(*ResolvePathRequest)(nil),                   // 18: messages.v1.ResolvePathRequest
+	(*ResolvePathResponse)(nil),                  // 19: messages.v1.ResolvePathResponse
+	(*translations.TranslationSnapshotItem)(nil), // 20: translations.v1.TranslationSnapshotItem
+	(*comments.CommentSnapshotItem)(nil),         // 21: comments.v1.CommentSnapshotItem
+	(*translations.TranslationPreview)(nil),      // 22: translations.v1.TranslationPreview
+	(*files.File)(nil),                           // 23: files.v1.File
+	(*api.Command)(nil),                          // 24: distributed.v1.Command
+	(*api.CommandResponse)(nil),                  // 25: distributed.v1.CommandResponse
 }
 var file_protos_messages_proto_depIdxs = []int32{
 	1,  // 0: messages.v1.MessagesSnapshot.message:type_name -> messages.v1.MessageSnapshotItem
-	14, // 1: messages.v1.MessagesSnapshot.translation:type_name -> translations.v1.TranslationSnapshotItem
-	15, // 2: messages.v1.MessagesSnapshot.comment:type_name -> comments.v1.CommentSnapshotItem
-	16, // 3: messages.v1.Message.translations:type_name -> translations.v1.TranslationPreview
-	17, // 4: messages.v1.Message.files:type_name -> files.v1.File
+	20, // 1: messages.v1.MessagesSnapshot.translation:type_name -> translations.v1.TranslationSnapshotItem
+	21, // 2: messages.v1.MessagesSnapshot.comment:type_name -> comments.v1.CommentSnapshotItem
+	22, // 3: messages.v1.Message.translations:type_name -> translations.v1.TranslationPreview
+	23, // 4: messages.v1.Message.files:type_name -> files.v1.File
 	2,  // 5: messages.v1.ReadBatchMessagesResponse.messages:type_name -> messages.v1.Message
 	2,  // 6: messages.v1.ReadMessagesResponse.messages:type_name -> messages.v1.Message
 	2,  // 7: messages.v1.ReadMessageResponse.message:type_name -> messages.v1.Message
 	12, // 8: messages.v1.ReadTreeMessagesResponse.messages:type_name -> messages.v1.TreeMessage
-	18, // 9: messages.v1.Messages.Apply:input_type -> distributed.v1.Command
-	7,  // 10: messages.v1.Messages.ReadMessage:input_type -> messages.v1.ReadMessageRequest
-	3,  // 11: messages.v1.Messages.ReadMessages:input_type -> messages.v1.ReadMessagesRequest
-	4,  // 12: messages.v1.Messages.ReadBatchMessages:input_type -> messages.v1.ReadBatchMessagesRequest
-	9,  // 13: messages.v1.Messages.ReadMessageIDByName:input_type -> messages.v1.ReadMessageIDByNameRequest
-	11, // 14: messages.v1.Messages.ReadTreeMessages:input_type -> messages.v1.ReadTreeMessagesRequest
-	19, // 15: messages.v1.Messages.Apply:output_type -> distributed.v1.CommandResponse
-	8,  // 16: messages.v1.Messages.ReadMessage:output_type -> messages.v1.ReadMessageResponse
-	6,  // 17: messages.v1.Messages.ReadMessages:output_type -> messages.v1.ReadMessagesResponse
-	5,  // 18: messages.v1.Messages.ReadBatchMessages:output_type -> messages.v1.ReadBatchMessagesResponse
-	10, // 19: messages.v1.Messages.ReadMessageIDByName:output_type -> messages.v1.ReadMessageIDByNameResponse
-	13, // 20: messages.v1.Messages.ReadTreeMessages:output_type -> messages.v1.ReadTreeMessagesResponse
-	15, // [15:21] is the sub-list for method output_type
-	9,  // [9:15] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	12, // 9: messages.v1.ListChildrenResponse.messages:type_name -> messages.v1.TreeMessage
+	24, // 10: messages.v1.Messages.Apply:input_type -> distributed.v1.Command
+	7,  // 11: messages.v1.Messages.ReadMessage:input_type -> messages.v1.ReadMessageRequest
+	3,  // 12: messages.v1.Messages.ReadMessages:input_type -> messages.v1.ReadMessagesRequest
+	4,  // 13: messages.v1.Messages.ReadBatchMessages:input_type -> messages.v1.ReadBatchMessagesRequest
+	9,  // 14: messages.v1.Messages.ReadMessageIDByName:input_type -> messages.v1.ReadMessageIDByNameRequest
+	11, // 15: messages.v1.Messages.ReadTreeMessages:input_type -> messages.v1.ReadTreeMessagesRequest
+	14, // 16: messages.v1.Messages.ListChildren:input_type -> messages.v1.ListChildrenRequest
+	16, // 17: messages.v1.Messages.CountChildren:input_type -> messages.v1.CountChildrenRequest
+	18, // 18: messages.v1.Messages.ResolvePath:input_type -> messages.v1.ResolvePathRequest
+	25, // 19: messages.v1.Messages.Apply:output_type -> distributed.v1.CommandResponse
+	8,  // 20: messages.v1.Messages.ReadMessage:output_type -> messages.v1.ReadMessageResponse
+	6,  // 21: messages.v1.Messages.ReadMessages:output_type -> messages.v1.ReadMessagesResponse
+	5,  // 22: messages.v1.Messages.ReadBatchMessages:output_type -> messages.v1.ReadBatchMessagesResponse
+	10, // 23: messages.v1.Messages.ReadMessageIDByName:output_type -> messages.v1.ReadMessageIDByNameResponse
+	13, // 24: messages.v1.Messages.ReadTreeMessages:output_type -> messages.v1.ReadTreeMessagesResponse
+	15, // 25: messages.v1.Messages.ListChildren:output_type -> messages.v1.ListChildrenResponse
+	17, // 26: messages.v1.Messages.CountChildren:output_type -> messages.v1.CountChildrenResponse
+	19, // 27: messages.v1.Messages.ResolvePath:output_type -> messages.v1.ResolvePathResponse
+	19, // [19:28] is the sub-list for method output_type
+	10, // [10:19] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_protos_messages_proto_init() }
@@ -1126,7 +1583,7 @@ func file_protos_messages_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protos_messages_proto_rawDesc), len(file_protos_messages_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

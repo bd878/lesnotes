@@ -1,4 +1,5 @@
 import type {IDLimitOffset} from '../types'
+import { PublicUser } from '../api/models/user'
 import * as is from '../third_party/is';
 
 const defaultLimit = parseInt(LIMIT) || 10
@@ -15,7 +16,6 @@ async function getState(ctx, next) {
 	ctx.state.messageID = getMessageID(ctx)
 	ctx.state.messageName = getMessageName(ctx)
 	ctx.state.parentName = getParentName(ctx)
-	ctx.state.threadID = getThreadID(ctx)
 	ctx.state.leaves = getLeaves(ctx)
 	ctx.state.token = getToken(ctx)
 	ctx.state.isAuthed = getIsAuthed(ctx)
@@ -26,7 +26,7 @@ async function getState(ctx, next) {
 	ctx.log.info("<-- getState")
 }
 
-function getSearchParams(ctx): string {
+function getSearchParams(ctx) {
 	const params = new URLSearchParams(ctx.query)
 	return {
 		query: params.get("q"),
@@ -40,7 +40,8 @@ function getToken(ctx): string {
 }
 
 function getIsAuthed(ctx): boolean {
-	return ctx.state.me && ctx.state.me.ID != 0
+	const id = ctx.state.me?.ID
+	return id > 0 && id !== PublicUser.ID
 }
 
 function getMessageID(ctx): number {
@@ -53,10 +54,6 @@ function getMessageName(ctx): string {
 
 function getParentName(ctx): string {
 	return ctx.params.parentName || ctx.params.messageOrParentName || ""
-}
-
-function getThreadID(ctx): number {
-	return parseInt(ctx.params.idOrName) || 0
 }
 
 function getFontSize(ctx) {
@@ -145,9 +142,9 @@ function getLeaves(ctx): IDLimitOffset[] {
 	const result = []
 
 	for (const [key, value] of new URLSearchParams(ctx.request.search)) {
-		const threadID = parseInt(key)
-		if (!isNaN(threadID)) {
-			result.push(idLimitOffset([{id: threadID}, ...(value || "").split(",").map(parseFloat).filter(v => !isNaN(v))]))
+		const messageID = parseInt(key)
+		if (!isNaN(messageID)) {
+			result.push(idLimitOffset([{id: messageID}, ...(value || "").split(",").map(parseFloat).filter(v => !isNaN(v))]))
 		}
 	}
 

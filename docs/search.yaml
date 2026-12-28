@@ -26,17 +26,17 @@ paths:
           schema:
             type: string
           allowEmptyValue: true
-        - name: thread
+        - name: parent_id
           in: query
-          description: Scope the search to this thread and its direct children.
+          description: Scope the search to a message and its visible descendants.
           schema:
             type: integer
             format: int64
         - name: public
           in: query
           description: |
-            Use -1 for all messages, 0 for private messages and 1 for public messages.
-            Thread searches ignore this filter.
+            Use -1 for all accessible messages, 0 for private messages and 1 for public messages.
+            The filter also applies to subtree results.
           schema:
             type: integer
             format: int32
@@ -55,10 +55,10 @@ paths:
 
   /search/v2/messages:
     post:
-      summary: Search messages by text or within a thread
+      summary: Search messages by text or within a message subtree
       description: |
-        A nonzero thread ID takes precedence over the thread name. Outside a thread,
-        omitting public selects private messages.
+        A nonzero parent ID takes precedence over the message name.
+        Omit public to search both public and private messages.
       operationId: searchMessagesJson
       requestBody:
         required: true
@@ -181,17 +181,17 @@ components:
             public:
               type: integer
               format: int32
-              default: 0
+              default: -1
               description: |
-                Use -1 for all messages, 0 for private messages and 1 for public messages.
-                Thread searches ignore this filter.
-            thread:
+                Use -1 for all accessible messages, 0 for private messages and 1 for public messages.
+                The filter also applies to subtree results.
+            parent_id:
               type: integer
               format: int64
-              description: Thread ID.
+              description: ID of the message at the root of the search.
             name:
               type: string
-              description: Thread name.
+              description: Name of the message at the root of the search.
 
     searchFilesJson:
       type: object

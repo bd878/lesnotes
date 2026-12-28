@@ -2,11 +2,11 @@ package stream
 
 import (
 	"context"
-	"log/slog"
 	"google.golang.org/protobuf/proto"
+	"log/slog"
 
-	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/comments"
+	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/translations"
 	"github.com/bd878/gallery/server/internal/am"
 
@@ -29,10 +29,10 @@ func RegisterDomainEventHandlers(subscriber ddd.EventSubscriber[ddd.Event], hand
 	subscriber.Subscribe(handlers,
 		domain.MessageCreatedEvent,
 		domain.MessageDeletedEvent,
-		domain.MessageRestoredEvent,
 		domain.MessagesPrivateEvent,
 		domain.MessagesPublishEvent,
 		domain.MessageUpdatedEvent,
+		domain.MessageParentChangedEvent,
 
 		domain.TranslationCreatedEvent,
 		domain.TranslationDeletedEvent,
@@ -57,8 +57,8 @@ func (h domainHandler[T]) HandleEvent(ctx context.Context, event T) (err error) 
 		return h.onMessageCreated(ctx, event)
 	case domain.MessageDeletedEvent:
 		return h.onMessageDeleted(ctx, event)
-	case domain.MessageRestoredEvent:
-		return h.onMessageRestored(ctx, event)
+	case domain.MessageParentChangedEvent:
+		return h.onMessageParentChanged(ctx, event)
 	case domain.MessageUpdatedEvent:
 		return h.onMessageUpdated(ctx, event)
 	case domain.MessagesPrivateEvent:
@@ -89,15 +89,17 @@ func (h domainHandler[T]) onMessageCreated(ctx context.Context, event ddd.Event)
 	// TODO: add serde, create message in am EventPublisher : am/event_messages.go
 	payload := event.Payload().(*domain.MessageCreated)
 	data, err := proto.Marshal(&messages.MessageCreated{
-		Id:        payload.ID,
-		UserId:    payload.UserID,
-		FileIds:   payload.FileIDs,
-		Text:      payload.Text,
-		Title:     payload.Title,
-		Name:      payload.Name,
-		Private:   payload.Private,
-		CreatedAt: payload.CreatedAt,
-		UpdatedAt: payload.UpdatedAt,
+		Id:              payload.ID,
+		ParentId:        payload.ParentID,
+		ChildrenPrivate: &payload.ChildrenPrivate,
+		UserId:          payload.UserID,
+		FileIds:         payload.FileIDs,
+		Text:            payload.Text,
+		Title:           payload.Title,
+		Name:            payload.Name,
+		Private:         payload.Private,
+		CreatedAt:       payload.CreatedAt,
+		UpdatedAt:       payload.UpdatedAt,
 	})
 	if err != nil {
 		return err
@@ -119,17 +121,19 @@ func (h domainHandler[T]) onMessageDeleted(ctx context.Context, event ddd.Event)
 	return h.stream.Publish(ctx, pkg.MessagesChannel, am.NewEventMessage(event.ID(), pkg.MessageDeletedEvent, data, event.Metadata()))
 }
 
-func (h domainHandler[T]) onMessageRestored(ctx context.Context, event ddd.Event) error {
-	payload := event.Payload().(*domain.MessageRestored)
-	data, err := proto.Marshal(&messages.MessageRestored{
-		Id:     payload.ID,
-		UserId: payload.UserID,
+func (h domainHandler[T]) onMessageParentChanged(ctx context.Context, event ddd.Event) error {
+	payload := event.Payload().(*domain.MessageParentChanged)
+	data, err := proto.Marshal(&messages.MessageParentChanged{
+		Id:        payload.ID,
+		UserId:    payload.UserID,
+		ParentId:  payload.ParentID,
+		UpdatedAt: payload.UpdatedAt,
 	})
 	if err != nil {
 		return err
 	}
 
-	return h.stream.Publish(ctx, pkg.MessagesChannel, am.NewEventMessage(event.ID(), pkg.MessageRestoredEvent, data, event.Metadata()))
+	return h.stream.Publish(ctx, pkg.MessagesChannel, am.NewEventMessage(event.ID(), pkg.MessageParentChangedEvent, data, event.Metadata()))
 }
 
 func (h domainHandler[T]) onMessageUpdated(ctx context.Context, event ddd.Event) error {
@@ -199,8 +203,8 @@ func (h domainHandler[T]) onTranslationCreated(ctx context.Context, event ddd.Ev
 func (h domainHandler[T]) onTranslationDeleted(ctx context.Context, event ddd.Event) error {
 	payload := event.Payload().(*domain.TranslationDeleted)
 	data, err := proto.Marshal(&translations.TranslationDeleted{
-		Id:        payload.MessageID,
-		Lang:      payload.Lang,
+		Id:   payload.MessageID,
+		Lang: payload.Lang,
 	})
 	if err != nil {
 		return err

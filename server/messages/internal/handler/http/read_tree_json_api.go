@@ -47,14 +47,8 @@ func (h *Handler) ReadTreeJsonAPI(w http.ResponseWriter, req *http.Request) (err
 		return
 	}
 
-	var privateMessage *bool = nil
-	if user.ID == users.PublicUserID {
-		notPrivate := false
-		privateMessage = &notPrivate
-	}
-
 	tree, err := h.controller.ReadTree(req.Context(), user.ID, request.HighlightID, request.HighlightName, request.MessageID, request.Name,
-		request.Limit, request.Offset, privateMessage, request.Leaves)
+		request.Limit, request.Offset, request.Leaves)
 	if err != nil {
 		httpCode, code, explain := http.StatusInternalServerError, model.CodeReadFailed, "failed to read tree"
 
@@ -63,8 +57,8 @@ func (h *Handler) ReadTreeJsonAPI(w http.ResponseWriter, req *http.Request) (err
 			httpCode, code, explain = http.StatusBadRequest, server.CodeWrongQuery, controller.ErrInvalidTreePage.Error()
 		case errors.Is(err, controller.ErrTreeTooDeep):
 			httpCode, code, explain = http.StatusBadRequest, server.CodeWrongQuery, controller.ErrTreeTooDeep.Error()
-		case errors.Is(err, controller.ErrPrivateThread), status.Code(err) == codes.NotFound:
-			httpCode, explain = http.StatusNotFound, "thread not found"
+		case errors.Is(err, controller.ErrPrivateParent), status.Code(err) == codes.NotFound:
+			httpCode, explain = http.StatusNotFound, "parent message not found"
 		}
 
 		response.WriteError(w, httpCode, server.ErrorCode{

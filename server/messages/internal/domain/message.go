@@ -8,11 +8,11 @@ import (
 const (
 	MessageCreatedEvent = "messages.MessageCreated"
 	MessageDeletedEvent = "messages.MessageDeleted"
-	MessageRestoredEvent = "messages.MessageRestored"
 	// TODO: user deleted: delete all messages
-	MessageUpdatedEvent  = "messages.MessageUpdated"
-	MessagesPublishEvent = "messages.MessagesPublished"
-	MessagesPrivateEvent = "messages.MessagesPrivated"
+	MessageParentChangedEvent = "messages.MessageParentChanged"
+	MessageUpdatedEvent       = "messages.MessageUpdated"
+	MessagesPublishEvent      = "messages.MessagesPublished"
+	MessagesPrivateEvent      = "messages.MessagesPrivated"
 )
 
 var (
@@ -20,37 +20,39 @@ var (
 )
 
 type MessageCreated struct {
-	ID        int64
-	ThreadID  int64
-	UserID    int64
-	Text      string
-	Title     string
-	Name      string
-	Private   bool
-	CreatedAt string
-	UpdatedAt string
-	FileIDs   []int64
+	ID              int64
+	ParentID        int64
+	ChildrenPrivate bool
+	UserID          int64
+	Text            string
+	Title           string
+	Name            string
+	Private         bool
+	CreatedAt       string
+	UpdatedAt       string
+	FileIDs         []int64
 }
 
 func (MessageCreated) Key() string { return MessageCreatedEvent }
 
-func CreateMessage(id, threadID int64, text, title string, fileIDs []int64, userID int64, private bool, name string, createdAt, updatedAt string) (ddd.Event, error) {
+func CreateMessage(id, parentID int64, text, title string, fileIDs []int64, userID int64, private, childrenPrivate bool, name string, createdAt, updatedAt string) (ddd.Event, error) {
 	if id == 0 {
 		return nil, ErrIDRequired
 	}
 	/*TODO: other errors*/
 
 	return ddd.NewEvent(MessageCreatedEvent, &MessageCreated{
-		ID:        id,
-		ThreadID:  threadID,
-		UserID:    userID,
-		Text:      text,
-		Title:     title,
-		Name:      name,
-		Private:   private,
-		CreatedAt: createdAt,
-		UpdatedAt: updatedAt,
-		FileIDs:   fileIDs,
+		ID:              id,
+		ParentID:        parentID,
+		ChildrenPrivate: childrenPrivate,
+		UserID:          userID,
+		Text:            text,
+		Title:           title,
+		Name:            name,
+		Private:         private,
+		CreatedAt:       createdAt,
+		UpdatedAt:       updatedAt,
+		FileIDs:         fileIDs,
 	}), nil
 }
 
@@ -69,19 +71,22 @@ func DeleteMessage(id, userID int64) (ddd.Event, error) {
 	}), nil
 }
 
-type MessageRestored struct {
-	ID int64
-	UserID int64
-	Name string
+type MessageParentChanged struct {
+	ID        int64
+	UserID    int64
+	ParentID  int64
+	UpdatedAt string
 }
 
-func (MessageRestored) Key() string { return MessageRestoredEvent }
+func (MessageParentChanged) Key() string { return MessageParentChangedEvent }
 
-func RestoreMessage(id, userID int64) (ddd.Event, error) {
-	return ddd.NewEvent(MessageRestoredEvent, &MessageRestored{
-		ID: id,
-		UserID: userID,
-	}), nil
+func ChangeMessageParent(id, userID, parentID int64, updatedAt string) ddd.Event {
+	return ddd.NewEvent(MessageParentChangedEvent, &MessageParentChanged{
+		ID:        id,
+		UserID:    userID,
+		ParentID:  parentID,
+		UpdatedAt: updatedAt,
+	})
 }
 
 type MessageUpdated struct {

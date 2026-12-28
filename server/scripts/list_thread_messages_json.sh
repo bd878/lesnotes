@@ -9,7 +9,7 @@ thread=${3?"Usage: list_thread_messages_json.sh token user_id thread_id limit of
 limit=${4?"Usage: list_thread_messages_json.sh token user_id thread_id limit offset"}
 offset=${5?"Usage: list_thread_messages_json.sh token user_id thread_id limit offset"}
 
-json=$(echo -n '{\"token\":\"%TOKEN%\",\"req\":{\"user\":%USER%,\"thread\":%THREAD%,\"limit\":%LIMIT%,\"offset\":%OFFSET%}}' |
+json=$(echo -n '{\"token\":\"%TOKEN%\",\"req\":{\"user\":%USER%,\"parent\":%THREAD%,\"limit\":%LIMIT%,\"offset\":%OFFSET%}}' |
 	sed -e "s/%TOKEN%/$token/g" -e "s/%USER%/$user/g" -e "s/%THREAD%/$thread/g" -e "s/%LIMIT%/$limit/g" -e "s/%OFFSET%/$offset/g")
 
 cmd=`cat <<HERE

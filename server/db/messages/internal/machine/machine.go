@@ -7,17 +7,17 @@ import (
 	"github.com/hashicorp/raft"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/comments"
+	"github.com/bd878/gallery/server/api/messages"
 	"github.com/bd878/gallery/server/api/translations"
 	"github.com/bd878/gallery/server/db/messages/pkg/machine"
 )
 
 type MessagesRepository interface {
-	Create(ctx context.Context, id int64, text, title string, userID int64, private bool, name, createdAt, updatedAt string) (err error)
+	CreateMessage(ctx context.Context, userID, id, parentID int64, text, title, name string, private, childrenPrivate bool, createdAt, updatedAt string) error
+	ReorderMessage(ctx context.Context, userID, id, parentID, beforeID, afterID int64, updatedAt string) error
 	Update(ctx context.Context, userID, id int64, text, title, name *string, updatedAt string) (err error)
-	DeleteMessage(ctx context.Context, userID, id int64) (err error)
-	RestoreMessage(ctx context.Context, userID, id int64) (err error)
+	DeleteMessage(ctx context.Context, userID, id int64) error
 	Publish(ctx context.Context, userID int64, ids []int64, updatedAt string) (err error)
 	Private(ctx context.Context, userID int64, ids []int64, updatedAt string) (err error)
 	DeleteUserMessages(ctx context.Context, userID int64) (err error)
@@ -27,8 +27,7 @@ type TranslationsRepository interface {
 	SaveTranslation(ctx context.Context, messageID int64, lang, text, title, createdAt, updatedAt string) (err error)
 	UpdateTranslation(ctx context.Context, messageID int64, lang string, text, title *string, updatedAt string) (err error)
 	DeleteTranslation(ctx context.Context, messageID int64, lang string) (err error)
-	DeleteMessage(ctx context.Context, messageID int64) (err error)
-	RestoreMessage(ctx context.Context, messageID int64) (err error)
+	DeleteMessageTranslations(ctx context.Context, messageID int64) (err error)
 }
 
 type CommentsRepository interface {
@@ -74,10 +73,10 @@ func (f *Machine) Apply(record *raft.Log) interface{} {
 		return f.applyAppend(buf[1:])
 	case machine.UpdateRequest:
 		return f.applyUpdate(buf[1:])
+	case machine.ReorderRequest:
+		return f.applyReorder(buf[1:])
 	case machine.DeleteUserMessagesRequest:
 		return f.applyDeleteUserMessages(buf[1:])
-	case machine.RestoreMessageRequest:
-		return f.applyRestoreMessage(buf[1:])
 	case machine.DeleteRequest:
 		return f.applyDelete(buf[1:])
 	case machine.PublishRequest:
@@ -106,121 +105,139 @@ func (f *Machine) Apply(record *raft.Log) interface{} {
 
 func (f *Machine) applyAppend(raw []byte) interface{} {
 	var cmd messages.AppendCommand
-	proto.Unmarshal(raw, &cmd)
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
 
-	// Put does not put message with same id twice
-	return f.messagesRepo.Create(context.TODO(), cmd.Id, cmd.Text, cmd.Title, cmd.UserId, cmd.Private, cmd.Name, cmd.CreatedAt, cmd.UpdatedAt)
+	return f.messagesRepo.CreateMessage(context.TODO(), cmd.UserId, cmd.Id, cmd.ParentId,
+		cmd.Text, cmd.Title, cmd.Name, cmd.Private, cmd.ChildrenPrivate, cmd.CreatedAt, cmd.UpdatedAt)
 }
 
 func (f *Machine) applyUpdate(raw []byte) interface{} {
 	var cmd messages.UpdateCommand
-	proto.Unmarshal(raw, &cmd)
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
 
 	return f.messagesRepo.Update(context.TODO(), cmd.UserId, cmd.Id, cmd.Text, cmd.Title, cmd.Name, cmd.UpdatedAt)
 }
 
+func (f *Machine) applyReorder(raw []byte) error {
+	var cmd messages.ReorderCommand
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
+
+	return f.messagesRepo.ReorderMessage(context.Background(), cmd.UserId, cmd.Id, cmd.ParentId,
+		cmd.BeforeId, cmd.AfterId, cmd.UpdatedAt)
+}
+
 func (f *Machine) applyDeleteUserMessages(raw []byte) interface{} {
 	var cmd messages.DeleteUserMessagesCommand
-	proto.Unmarshal(raw, &cmd)
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
 
 	return f.messagesRepo.DeleteUserMessages(context.TODO(), cmd.UserId)
 }
 
+// TODO: Make deletion atomic across repositories.
+// Translation updates or comment deletion can fail after the message change commits.
 func (f *Machine) applyDelete(raw []byte) interface{} {
 	var cmd messages.DeleteCommand
-	proto.Unmarshal(raw, &cmd)
-
-	err := f.messagesRepo.DeleteMessage(context.TODO(), cmd.UserId, cmd.Id)
-	if err != nil {
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
 		return err
 	}
 
-	err = f.translationsRepo.DeleteMessage(context.TODO(), cmd.Id)
-	if err != nil {
+	ctx := context.Background()
+	if err := f.messagesRepo.DeleteMessage(ctx, cmd.UserId, cmd.Id); err != nil {
 		return err
 	}
 
-	// TODO: delete comments
-
-	return nil
-}
-
-func (f *Machine) applyRestoreMessage(raw []byte) interface{} {
-	var cmd messages.RestoreCommand
-	proto.Unmarshal(raw, &cmd)
-
-	err := f.messagesRepo.RestoreMessage(context.TODO(), cmd.UserId, cmd.Id)
-	if err != nil {
+	if err := f.translationsRepo.DeleteMessageTranslations(ctx, cmd.Id); err != nil {
 		return err
 	}
 
-	err = f.translationsRepo.RestoreMessage(context.TODO(), cmd.Id)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return f.commentsRepo.DeleteMessageComments(ctx, cmd.Id)
 }
 
 func (f *Machine) applyPublish(raw []byte) interface{} {
 	var cmd messages.PublishCommand
-	proto.Unmarshal(raw, &cmd)
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
 
 	return f.messagesRepo.Publish(context.TODO(), cmd.UserId, cmd.Ids, cmd.UpdatedAt)
 }
 
 func (f *Machine) applyPrivate(raw []byte) interface{} {
 	var cmd messages.PrivateCommand
-	proto.Unmarshal(raw, &cmd)
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
 
 	return f.messagesRepo.Private(context.TODO(), cmd.UserId, cmd.Ids, cmd.UpdatedAt)
 }
 
 func (f *Machine) applyAppendTranslation(raw []byte) interface{} {
 	var cmd translations.AppendTranslationCommand
-	proto.Unmarshal(raw, &cmd)
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
 
 	return f.translationsRepo.SaveTranslation(context.TODO(), cmd.MessageId, cmd.Lang, cmd.Title, cmd.Text, cmd.CreatedAt, cmd.UpdatedAt)
 }
 
 func (f *Machine) applyUpdateTranslation(raw []byte) interface{} {
 	var cmd translations.UpdateTranslationCommand
-	proto.Unmarshal(raw, &cmd)
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
 
 	return f.translationsRepo.UpdateTranslation(context.TODO(), cmd.MessageId, cmd.Lang, cmd.Title, cmd.Text, cmd.UpdatedAt)
 }
 
 func (f *Machine) applyDeleteTranslation(raw []byte) interface{} {
 	var cmd translations.DeleteTranslationCommand
-	proto.Unmarshal(raw, &cmd)
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
 
 	return f.translationsRepo.DeleteTranslation(context.TODO(), cmd.MessageId, cmd.Lang)
 }
 
 func (f *Machine) applyAppendComment(raw []byte) interface{} {
 	var cmd comments.AppendCommentCommand
-	proto.Unmarshal(raw, &cmd)
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
 
 	return f.commentsRepo.Create(context.TODO(), cmd.Id, cmd.UserId, cmd.MessageId, cmd.Text, cmd.Metadata, cmd.CreatedAt, cmd.UpdatedAt)
 }
 
 func (f *Machine) applyUpdateComment(raw []byte) interface{} {
 	var cmd comments.UpdateCommentCommand
-	proto.Unmarshal(raw, &cmd)
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
 
 	return f.commentsRepo.Update(context.TODO(), cmd.Id, cmd.UserId, cmd.Text, cmd.UpdatedAt)
 }
 
 func (f *Machine) applyDeleteComment(raw []byte) interface{} {
 	var cmd comments.DeleteCommentCommand
-	proto.Unmarshal(raw, &cmd)
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
 
 	return f.commentsRepo.Delete(context.TODO(), cmd.Id, cmd.UserId)
 }
 
 func (f *Machine) applyDeleteMessageComments(raw []byte) interface{} {
 	var cmd comments.DeleteMessageCommentsCommand
-	proto.Unmarshal(raw, &cmd)
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
 
 	return f.commentsRepo.DeleteMessageComments(context.TODO(), cmd.MessageId)
 }

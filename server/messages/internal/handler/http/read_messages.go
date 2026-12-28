@@ -3,14 +3,19 @@ package http
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
 
 	"log/slog"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	middleware "github.com/bd878/gallery/server/internal/middleware/http"
 	"github.com/bd878/gallery/server/internal/response"
+	"github.com/bd878/gallery/server/messages/internal/controller"
 	messages "github.com/bd878/gallery/server/messages/pkg/model"
 	server "github.com/bd878/gallery/server/pkg/model"
 	users "github.com/bd878/gallery/server/users/pkg/model"
@@ -19,7 +24,7 @@ import (
 func (h *Handler) ReadMessages(w http.ResponseWriter, req *http.Request) (err error) {
 	var (
 		limit, offset, order int
-		threadID, messageID  int64
+		parentID, messageID  int64
 		ids                  []int64
 		name                 string
 	)
@@ -76,20 +81,20 @@ func (h *Handler) ReadMessages(w http.ResponseWriter, req *http.Request) (err er
 
 	name = values.Get("name")
 
-	if values.Get("thread") != "" {
-		id, err := strconv.Atoi(values.Get("thread"))
+	if values.Get("parent") != "" {
+		id, err := strconv.Atoi(values.Get("parent"))
 		if err != nil {
 			response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
 				Code:    server.CodeNoID,
-				Explain: "invalid thread",
+				Explain: "invalid parent ID",
 			})
 
 			return err
 		}
 
-		threadID = int64(id)
+		parentID = int64(id)
 	} else {
-		threadID = -1
+		parentID = -1
 	}
 
 	if values.Has("asc") {
@@ -128,16 +133,16 @@ func (h *Handler) ReadMessages(w http.ResponseWriter, req *http.Request) (err er
 		}
 
 		// read public messages only
-		return h.readMessageOrMessages(req.Context(), w, int64(id), limit, offset, messageID, threadID, name, order, true)
+		return h.readMessageOrMessages(req.Context(), w, int64(id), limit, offset, messageID, parentID, name, order, true)
 	} else if len(ids) > 0 {
 		// read batch messages by given ids
 		return h.readBatchMessages(req.Context(), w, user.ID, ids)
 	} else if user.ID == users.PublicUserID {
 		// read public messages
-		return h.readMessageOrMessages(req.Context(), w, user.ID, limit, offset, messageID, threadID, name, order, true)
+		return h.readMessageOrMessages(req.Context(), w, user.ID, limit, offset, messageID, parentID, name, order, true)
 	} else {
 		// read private messages
-		return h.readMessageOrMessages(req.Context(), w, user.ID, limit, offset, messageID, threadID, name, order, false)
+		return h.readMessageOrMessages(req.Context(), w, user.ID, limit, offset, messageID, parentID, name, order, false)
 	}
 }
 
@@ -160,11 +165,11 @@ func (h *Handler) readBatchMessages(ctx context.Context, w http.ResponseWriter, 
 }
 
 func (h *Handler) readMessageOrMessages(ctx context.Context, w http.ResponseWriter, userID int64,
-	limit, offset int, messageID, threadID int64, name string, order int, publicOnly bool,
+	limit, offset int, messageID, parentID int64, name string, order int, publicOnly bool,
 ) (err error) {
 	var ascending bool
 
-	if userID == users.PublicUserID && messageID == 0 && name == "" && threadID == 0 {
+	if userID == users.PublicUserID && messageID == 0 && name == "" && parentID == 0 {
 		response.WriteError(w, http.StatusForbidden, server.ErrorCode{
 			Code:    messages.CodeMessagePublic,
 			Explain: "can not list public messages",
@@ -182,19 +187,19 @@ func (h *Handler) readMessageOrMessages(ctx context.Context, w http.ResponseWrit
 		ascending = true
 	}
 
-	if messageID != 0 && threadID != -1 && limit == 0 {
+	if messageID != 0 && parentID != -1 && limit == 0 {
 		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
 			Code:    server.CodeWrongQuery,
-			Explain: "both id and thread params are given,but limit is not set",
+			Explain: "id and parent require a limit when used together",
 		})
 
 		return
 	}
 
-	if name != "" && threadID != -1 {
+	if name != "" && parentID != -1 {
 		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
 			Code:    server.CodeWrongQuery,
-			Explain: "both name and thread params are given",
+			Explain: "name and parent cannot be used together",
 		})
 
 		return
@@ -224,9 +229,9 @@ func (h *Handler) readMessageOrMessages(ctx context.Context, w http.ResponseWrit
 	} else if name != "" && limit == 0 {
 		// read one message by name
 		return h.readMessage(ctx, w, userID, 0, name, publicOnly)
-	} else if threadID != -1 && messageID == 0 {
-		// read thread messages
-		return h.readThreadMessages(ctx, w, userID, threadID, int32(limit), int32(offset), ascending, publicOnly)
+	} else if parentID != -1 && messageID == 0 {
+		// read child messages
+		return h.readChildren(ctx, w, userID, parentID, int32(limit), int32(offset), publicOnly)
 	} else {
 		// read all messages
 		return h.readMessages(ctx, w, userID, int32(limit), int32(offset), ascending, publicOnly)
@@ -236,7 +241,7 @@ func (h *Handler) readMessageOrMessages(ctx context.Context, w http.ResponseWrit
 func (h *Handler) readMessage(ctx context.Context, w http.ResponseWriter, userID, messageID int64, name string, publicOnly bool) (err error) {
 	slog.Debug("read message", slog.Int64("user_id", userID), slog.Int64("message_id", messageID), slog.String("name", name), slog.Bool("public", publicOnly))
 
-	message, err := h.controller.ReadMessage(ctx, messageID, name, []int64{userID, users.PublicUserID}, publicOnly)
+	message, err := h.controller.ReadMessage(ctx, messageID, name, userID, publicOnly)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
 			Code:    messages.CodeReadFailed,
@@ -274,28 +279,29 @@ func filterPublicMessages(list []*messages.Message) (filtered []*messages.Messag
 	return
 }
 
-func (h *Handler) readThreadMessages(ctx context.Context, w http.ResponseWriter, userID, threadID int64, limit, offset int32, ascending, publicOnly bool) (err error) {
-	// TODO: read if thread is public
+func (h *Handler) readChildren(ctx context.Context, w http.ResponseWriter, ownerID, parentID int64, limit, offset int32, publicOnly bool) error {
+	viewerID := ownerID
+	if publicOnly {
+		viewerID = users.PublicUserID
+	}
 
-	slog.Debug("read thread messages", slog.Int64("user_id", userID), slog.Int64("thread_id", threadID), slog.Int("limit", int(limit)), slog.Int("offset", int(offset)), slog.Bool("ascending", ascending), slog.Bool("public", publicOnly))
-
-	list, err := h.controller.ReadThreadMessages(ctx, userID, threadID, "", limit, offset, ascending, nil)
+	list, err := h.controller.ReadChildren(ctx, viewerID, ownerID, parentID, limit, offset)
 	if err != nil {
-		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+		httpCode, explain := http.StatusInternalServerError, "failed to read children"
+		if errors.Is(err, controller.ErrPrivateParent) || status.Code(err) == codes.NotFound {
+			httpCode, explain = http.StatusNotFound, "parent message not found"
+		}
+
+		response.WriteError(w, httpCode, server.ErrorCode{
 			Code:    server.CodeReadFailed,
-			Explain: "failed to read thread messages",
+			Explain: explain,
 		})
 
 		return err
 	}
 
-	// filter public messages only
-	if publicOnly {
-		list.Messages = filterPublicMessages(list.Messages)
-	}
-
 	return response.WriteOK(w, messages.ReadResponse{
-		ThreadID:    &threadID,
+		ParentID:    &parentID,
 		Messages:    list.Messages,
 		IsLastPage:  &list.IsLastPage,
 		IsFirstPage: &list.IsFirstPage,

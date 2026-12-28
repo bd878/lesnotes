@@ -16,7 +16,7 @@ class PublicMessageContentBuilder extends ContentBuilder {
 			messageFeatures:   this.messageFeatures,
 			header:            this.header,
 			messageHeader:     this.messageHeader,
-			threadPath:        this.threadPath,
+			messagePath:      this.messagePath,
 		})
 	}
 

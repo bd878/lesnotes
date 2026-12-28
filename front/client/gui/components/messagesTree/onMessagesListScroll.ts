@@ -3,23 +3,23 @@ import * as is from '../../../third_party/is';
 const scrollKey = "messages-list-scroll"
 
 function onMessagesListScroll(elems, _e) {
-	const threadID = getThreadID(elems.messagesListElem)
-	const storageScrollJson = setStorageScrollPosition(threadID, elems.messagesListElem.scrollTop)
+	const parentID = getParentID(elems.messagesListElem)
+	const storageScrollJson = setStorageScrollPosition(parentID, elems.messagesListElem.scrollTop)
 	window.sessionStorage.setItem(scrollKey, storageScrollJson)
 }
 
 function restoreMessagesListScroll(elems) {
-	const threadID = getThreadID(elems.messagesListElem)
-	const savedPos = getStorageScrollPosition(threadID)
+	const parentID = getParentID(elems.messagesListElem)
+	const savedPos = getStorageScrollPosition(parentID)
 	elems.messagesListElem.scrollTo({ top: savedPos, behavior: "instant" })
 }
 
-function getThreadID(treeElem): string {
-	const threadIDStr = treeElem.dataset.threadId
-	if (is.empty(threadIDStr)) {
+function getParentID(treeElem): string {
+	const parentIDStr = treeElem.dataset.parentId
+	if (is.empty(parentIDStr)) {
 		return "0"
 	}
-	return threadIDStr
+	return parentIDStr
 }
 
 function getStorageScrollPosition(key: string): number {

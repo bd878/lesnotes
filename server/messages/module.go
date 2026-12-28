@@ -1,44 +1,40 @@
 package messages
 
 import (
-	"log/slog"
 	"context"
+	"log/slog"
 
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 
-	"github.com/bd878/gallery/server/messages/config"
-	"github.com/bd878/gallery/server/internal/system"
-	"github.com/bd878/gallery/server/internal/jetstream"
 	"github.com/bd878/gallery/server/internal/am"
-	"github.com/bd878/gallery/server/internal/sec"
-	"github.com/bd878/gallery/server/internal/di"
 	"github.com/bd878/gallery/server/internal/ddd"
-	"github.com/bd878/gallery/server/internal/tm"
-	"github.com/bd878/gallery/server/internal/rpc"
+	"github.com/bd878/gallery/server/internal/di"
+	"github.com/bd878/gallery/server/internal/jetstream"
 	pg "github.com/bd878/gallery/server/internal/postgres"
+	"github.com/bd878/gallery/server/internal/rpc"
+	"github.com/bd878/gallery/server/internal/system"
+	"github.com/bd878/gallery/server/internal/tm"
+	"github.com/bd878/gallery/server/messages/config"
 
-	"github.com/bd878/gallery/server/api/messages"
-	"github.com/bd878/gallery/server/api/translations"
 	"github.com/bd878/gallery/server/api/comments"
-	"github.com/bd878/gallery/server/api/users"
-	"github.com/bd878/gallery/server/api/sessions"
-	"github.com/bd878/gallery/server/api/threads"
 	"github.com/bd878/gallery/server/api/files"
-	"github.com/bd878/gallery/server/messages/internal/handler/stream"
-	"github.com/bd878/gallery/server/messages/internal/saga"
+	"github.com/bd878/gallery/server/api/messages"
+	"github.com/bd878/gallery/server/api/sessions"
+	"github.com/bd878/gallery/server/api/translations"
+	"github.com/bd878/gallery/server/api/users"
 	sessionsgateway "github.com/bd878/gallery/server/internal/gateway/sessions"
 	usersgateway "github.com/bd878/gallery/server/internal/gateway/users"
 	httpmiddleware "github.com/bd878/gallery/server/internal/middleware/http"
 	controller "github.com/bd878/gallery/server/messages/internal/controller/service"
-	threadsgateway "github.com/bd878/gallery/server/messages/internal/gateway/threads/grpc"
 	filesgateway "github.com/bd878/gallery/server/messages/internal/gateway/files/grpc"
 	httphandler "github.com/bd878/gallery/server/messages/internal/handler/http"
+	"github.com/bd878/gallery/server/messages/internal/handler/stream"
 	usermodel "github.com/bd878/gallery/server/users/pkg/model"
 )
 
@@ -54,12 +50,6 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	container.AddSingleton("sessionsConn", func(c di.Container) (any, error) {
 		return rpc.NewClient(
 			cfg.SessionsServiceAddr,
-			grpc.WithTransportCredentials(insecure.NewCredentials()),
-		)
-	})
-	container.AddSingleton("threadsConn", func(c di.Container) (any, error) {
-		return rpc.NewClient(
-			cfg.ThreadsServiceAddr,
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
 		)
 	})
@@ -95,10 +85,6 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 		client := sessions.NewSessionsClient(c.Get("sessionsConn").(*grpc.ClientConn))
 		return client, nil
 	})
-	container.AddSingleton("threadsClient", func(c di.Container) (any, error) {
-		client := threads.NewThreadsClient(c.Get("threadsConn").(*grpc.ClientConn))
-		return client, nil
-	})
 	container.AddSingleton("filesClient", func(c di.Container) (any, error) {
 		client := files.NewFilesClient(c.Get("filesConn").(*grpc.ClientConn))
 		return client, nil
@@ -110,12 +96,6 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	container.AddSingleton("js", func(c di.Container) (any, error) {
 		js := jetstream.NewStream(svc.Config().NatsStream, svc.JS())
 		return js, nil
-	})
-	container.AddSingleton("createMessageSaga", func(c di.Container) (any, error) {
-		return saga.NewCreateMessageSaga(cfg.NodeName), nil
-	})
-	container.AddSingleton("deleteMessageSaga", func(c di.Container) (any, error) {
-		return saga.NewDeleteMessageSaga(cfg.NodeName), nil
 	})
 	container.AddScoped("tx", func(c di.Container) (any, error) {
 		pool := c.Get("db").(*pgxpool.Pool)
@@ -137,62 +117,20 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	container.AddScoped("eventStream", func(c di.Container) (any, error) {
 		return am.NewEventStream(c.Get("txStream").(am.RawMessageStream)), nil
 	})
-	container.AddScoped("commandStream", func(c di.Container) (any, error) {
-		return am.NewCommandStream(c.Get("txStream").(am.RawMessageStream)), nil
-	})
-	container.AddScoped("replyStream", func(c di.Container) (any, error) {
-		return am.NewReplyStream(c.Get("txStream").(am.RawMessageStream)), nil
-	})
-	container.AddScoped("sagaRepo", func(c di.Container) (any, error) {
-		return sec.NewSagaRepository(
-			pg.NewSagaStore(
-				"messages_stream.sagas",
-				c.Get("tx").(pgx.Tx),
-			),
-		), nil
-	})
 
 	middleware := httpmiddleware.NewBuilder().WithLog(httpmiddleware.Log)
 
 	usersGateway := usersgateway.New(container)
 	sessionsGateway := sessionsgateway.New(container)
-	threadsGateway := threadsgateway.New(container)
 	filesGateway := filesgateway.New(container)
 	middleware = middleware.WithAuth(httpmiddleware.AuthBuilder(usersGateway, sessionsGateway, usermodel.PublicUserID))
 
 	container.AddScoped("domainEventHandlers", func(c di.Container) (any, error) {
 		return stream.NewDomainEventHandlers(c.Get("eventStream").(am.EventStream)), nil
 	})
-	container.AddScoped("createMessageOrchestrator", func(c di.Container) (any, error) {
-		return sec.NewOrchestrator(
-			c.Get("createMessageSaga").(sec.Saga),
-			c.Get("sagaRepo").(sec.SagaRepository),
-			c.Get("commandStream").(am.CommandStream),
-		), nil
-	})
-	container.AddScoped("deleteMessageOrchestrator", func(c di.Container) (any, error) {
-		return sec.NewOrchestrator(
-			c.Get("deleteMessageSaga").(sec.Saga),
-			c.Get("sagaRepo").(sec.SagaRepository),
-			c.Get("commandStream").(am.CommandStream),
-		), nil
-	})
-	container.AddScoped("sagaEventHandlers", func(c di.Container) (any, error) {
-		return saga.NewEventHandlers(
-			c.Get("createMessageOrchestrator").(sec.Orchestrator),
-			c.Get("deleteMessageOrchestrator").(sec.Orchestrator),
-		), nil
-	})
-	container.AddScoped("replyEventHandlers", func(c di.Container) (any, error) {
-		return saga.NewReplyEventHandlers(
-			c.Get("createMessageOrchestrator").(sec.Orchestrator),
-			c.Get("deleteMessageOrchestrator").(sec.Orchestrator),
-		), nil
-	})
 
 	dispatcher := ddd.NewEventDispatcher[ddd.Event]()
 	stream.RegisterDomainEventHandlersTx(dispatcher)
-	saga.RegisterDomainEventHandlers(dispatcher)
 
 	startOutboxProcessor(ctx, container)
 
@@ -204,7 +142,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 
 	messagesController := controller.NewMessagesControllerTx(
 		container,
-		controller.NewMessagesController(container, dispatcher, filesGateway, threadsGateway, messagesSaved),
+		controller.NewMessagesController(container, dispatcher, filesGateway, messagesSaved),
 	)
 	translationsController := controller.NewTranslationsControllerTx(
 		container,
@@ -218,19 +156,10 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	container.AddScoped("integrationEventHandlers", func(c di.Container) (any, error) {
 		return stream.NewIntegrationEventHandlers(messagesController), nil
 	})
-	container.AddScoped("commandHandlers", func(c di.Container) (any, error) {
-		return stream.NewCommandHandlers(messagesController), nil
-	})
 
-	if err = stream.RegisterCommandHandlersTx(container); err != nil {
+	if err = stream.RegisterIntegrationEventHandlersTx(container); err != nil {
 		return err
 	}
-
-	if err = saga.RegisterReplyHandlersTx(container); err != nil {
-		return err
-	}
-
-	stream.RegisterIntegrationEventHandlersTx(container)
 
 	handler := httphandler.New(messagesController, translationsController, commentsController)
 
@@ -249,13 +178,13 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	middleware.WithAuth(httpmiddleware.TokenAuthBuilder(usersGateway, sessionsGateway, usermodel.PublicUserID))
 	svc.ServeMux().Handle("/messages/v2/send", middleware.Build(handler.SendMessageJsonAPI))
 	svc.ServeMux().Handle("/messages/v2/read", middleware.Build(handler.ReadMessagesJsonAPI))
-	// TODO: /threads/v2/read
 	svc.ServeMux().Handle("/messages/v2/read_path", middleware.Build(handler.ReadPathJsonAPI))
 	svc.ServeMux().Handle("/messages/v2/read_tree", middleware.Build(handler.ReadTreeJsonAPI))
 	svc.ServeMux().Handle("/messages/v2/publish", middleware.Build(handler.PublishMessagesJsonAPI))
 	svc.ServeMux().Handle("/messages/v2/private", middleware.Build(handler.PrivateMessagesJsonAPI))
 	svc.ServeMux().Handle("/messages/v2/delete", middleware.Build(handler.DeleteMessagesJsonAPI))
 	svc.ServeMux().Handle("/messages/v2/update", middleware.Build(handler.UpdateMessageJsonAPI))
+	svc.ServeMux().Handle("POST /messages/v2/reorder", middleware.Build(handler.ReorderMessageJsonAPI))
 
 	svc.ServeMux().Handle("/translations/v2/send", middleware.Build(handler.SendTranslationJsonAPI))
 	svc.ServeMux().Handle("/translations/v2/update", middleware.Build(handler.UpdateTranslationJsonAPI))

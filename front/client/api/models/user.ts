@@ -15,7 +15,7 @@ const empty: User = {
 }
 
 const PublicUser: User = Object.freeze({
-	ID: `${PUBLIC_USER_ID}`,
+	ID: Number(PUBLIC_USER_ID),
 	login: "",
 	theme: "",
 	lang: "",

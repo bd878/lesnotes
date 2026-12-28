@@ -52,6 +52,6 @@ func (h *Handler) ReadPath(w http.ResponseWriter, req *http.Request) (err error)
 
 	return response.WriteOK(w, messages.ReadPathResponse{
 		Messages: list,
-		ThreadID: parentID,
+		ParentID: parentID,
 	})
 }

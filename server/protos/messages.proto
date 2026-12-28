@@ -16,6 +16,9 @@ service Messages {
 	rpc ReadBatchMessages(ReadBatchMessagesRequest) returns (ReadBatchMessagesResponse) {}
 	rpc ReadMessageIDByName(ReadMessageIDByNameRequest) returns (ReadMessageIDByNameResponse) {}
 	rpc ReadTreeMessages(ReadTreeMessagesRequest) returns (ReadTreeMessagesResponse) {}
+	rpc ListChildren(ListChildrenRequest) returns (ListChildrenResponse) {}
+	rpc CountChildren(CountChildrenRequest) returns (CountChildrenResponse) {}
+	rpc ResolvePath(ResolvePathRequest) returns (ResolvePathResponse) {}
 }
 
 message MessagesSnapshot {
@@ -37,6 +40,9 @@ message MessageSnapshotItem {
 	string   updated_at = 7;
 	string   title = 8;
 	bool     deleted = 9;
+	int64    parent_id = 10;
+	int64    position = 11;
+	bool     children_private = 12;
 }
 
 message Message {
@@ -51,6 +57,9 @@ message Message {
 	string   title = 9;
 	repeated translations.v1.TranslationPreview translations = 10;
 	repeated files.v1.File files = 11;
+	int64    parent_id = 12;
+	int64    position = 13;
+	bool     children_private = 14;
 }
 
 message ReadMessagesRequest {
@@ -108,8 +117,46 @@ message TreeMessage {
 	bool   private = 4;
 	string title = 5;
 	string text = 6;
+	int64  parent_id = 7;
+	int64  position = 8;
+	bool   children_private = 9;
+	int32  count = 10;
 }
 
 message ReadTreeMessagesResponse {
 	repeated TreeMessage messages = 1;
+}
+
+message ListChildrenRequest {
+	int64 viewer_id = 1;
+	int64 owner_id = 2;
+	int64 parent_id = 3;
+	int32 limit = 4;
+	int32 offset = 5;
+	reserved 6;
+}
+
+message ListChildrenResponse {
+	repeated TreeMessage messages = 1;
+	bool is_last_page = 2;
+}
+
+message CountChildrenRequest {
+	int64 viewer_id = 1;
+	int64 owner_id = 2;
+	int64 parent_id = 3;
+	reserved 4;
+}
+
+message CountChildrenResponse {
+	int32 count = 1;
+}
+
+message ResolvePathRequest {
+	int64 viewer_id = 1;
+	int64 id = 2;
+}
+
+message ResolvePathResponse {
+	repeated int64 ids = 1;
 }

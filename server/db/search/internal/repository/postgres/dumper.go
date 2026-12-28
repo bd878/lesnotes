@@ -234,7 +234,7 @@ func (r *Dumper) Restore(ctx context.Context, snapshot *search.SearchSnapshot) e
 	switch v := snapshot.GetItem().(type) {
 	case *search.SearchSnapshot_Message:
 		const query = "INSERT INTO %s(id, user_id, name, text, title, private, created_at, updated_at, parent_id, children_private) " +
-			"VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,COALESCE($10, true))"
+			"VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)"
 
 		m := v.Message
 		_, err := tx.Exec(ctx, fmt.Sprintf(query, r.messagesTableName), m.Id, m.UserId, m.Name,
@@ -249,15 +249,6 @@ func (r *Dumper) Restore(ctx context.Context, snapshot *search.SearchSnapshot) e
 		f := v.File
 		_, err := tx.Exec(ctx, fmt.Sprintf(query, r.filesTableName), f.Id, f.UserId, f.Name, f.Mime,
 			f.CreatedAt, f.UpdatedAt, f.Size, f.Private, f.Description)
-
-		return err
-
-	case *search.SearchSnapshot_Thread:
-		// Older snapshots stored hierarchy and privacy after the message records.
-		const query = "UPDATE %s SET parent_id = $3, children_private = $4 WHERE id = $1 AND user_id = $2"
-
-		t := v.Thread
-		_, err := tx.Exec(ctx, fmt.Sprintf(query, r.messagesTableName), t.Id, t.UserId, t.ParentId, t.Private)
 
 		return err
 

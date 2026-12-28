@@ -11,8 +11,8 @@ async function redirectSearch(ctx, next) {
 
 	const params = new URLSearchParams(ctx.query)
 	params.set("q", form.query)
-	params.set("id", form.thread)
-	params.set("name", form.thread_name)
+	params.set("id", form.message_id)
+	params.set("name", form.name)
 
 	ctx.redirect(ctx.router.url('search', {}, {query: params.toString()}))
 	ctx.status = 302

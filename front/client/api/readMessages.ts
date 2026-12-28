@@ -1,19 +1,19 @@
 import api from './api';
 import models from './models';
 
-async function readMessages(thread: number, order: number, limit: number, offset: number) {
+async function readMessages(parentID: number, order: number, limit: number, offset: number) {
 	let result = {
 		error:       models.error(),
 		messages:    [],
 		paging:      models.paging(),
 	}
 
-	console.log("readMessages", "thread", thread, "order", order, "limit", limit, "offset", offset)
+	console.log("readMessages", "parentID", parentID, "order", order, "limit", limit, "offset", offset)
 
 	try {
 		const [response, error] = await api('/messages/v1/read', {
 			queryParams: {
-				thread: thread,
+				parent: parentID,
 				limit:  limit,
 				order:  order,
 				offset: offset,

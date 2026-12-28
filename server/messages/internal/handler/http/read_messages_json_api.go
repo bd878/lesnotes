@@ -12,7 +12,7 @@ import (
 )
 
 func (h *Handler) ReadMessagesJsonAPI(w http.ResponseWriter, req *http.Request) (err error) {
-	var threadID int64
+	var parentID int64
 
 	user, ok := req.Context().Value(middleware.UserContextKey{}).(*users.User)
 	if !ok {
@@ -44,20 +44,20 @@ func (h *Handler) ReadMessagesJsonAPI(w http.ResponseWriter, req *http.Request) 
 		return err
 	}
 
-	if request.ThreadID != nil {
-		threadID = *request.ThreadID
+	if request.ParentID != nil {
+		parentID = *request.ParentID
 	} else {
-		threadID = -1
+		parentID = -1
 	}
 
 	// TODO: refactor
 	if request.UserID != 0 {
-		return h.readMessageOrMessages(req.Context(), w, request.UserID, request.Limit, request.Offset, request.MessageID, threadID, request.Name, request.Asc, true)
+		return h.readMessageOrMessages(req.Context(), w, request.UserID, request.Limit, request.Offset, request.MessageID, parentID, request.Name, request.Asc, true)
 	} else if len(request.IDs) > 0 {
 		return h.readBatchMessages(req.Context(), w, user.ID, request.IDs)
 	} else if user.ID == users.PublicUserID {
-		return h.readMessageOrMessages(req.Context(), w, user.ID, request.Limit, request.Offset, request.MessageID, threadID, request.Name, request.Asc, true)
+		return h.readMessageOrMessages(req.Context(), w, user.ID, request.Limit, request.Offset, request.MessageID, parentID, request.Name, request.Asc, true)
 	} else {
-		return h.readMessageOrMessages(req.Context(), w, user.ID, request.Limit, request.Offset, request.MessageID, threadID, request.Name, request.Asc, false)
+		return h.readMessageOrMessages(req.Context(), w, user.ID, request.Limit, request.Offset, request.MessageID, parentID, request.Name, request.Asc, false)
 	}
 }

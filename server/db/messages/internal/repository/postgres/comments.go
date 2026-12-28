@@ -49,28 +49,9 @@ func (r *CommentsRepository) Delete(ctx context.Context, id, userID int64) (err 
 }
 
 func (r *CommentsRepository) DeleteMessageComments(ctx context.Context, messageID int64) (err error) {
-	var tx pgx.Tx
-	tx, err = r.pool.BeginTx(ctx, pgx.TxOptions{})
-	if err != nil {
-		return err
-	}
-	defer func() {
-		p := recover()
-		switch {
-		case p != nil:
-			_ = tx.Rollback(ctx)
-			panic(p)
-		case err != nil:
-			fmt.Fprintf(os.Stderr, "[DeleteMessageComments]: rollback with error: %v\n", err)
-			err = tx.Rollback(ctx)
-		default:
-			err = tx.Commit(ctx)
-		}
-	}()
-
 	const query = "DELETE FROM %s WHERE message_id = $1"
 
-	_, err = tx.Exec(ctx, r.table(query), messageID)
+	_, err = r.pool.Exec(ctx, r.table(query), messageID)
 
 	return
 }

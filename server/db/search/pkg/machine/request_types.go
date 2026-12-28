@@ -8,12 +8,6 @@ const (
 	DeleteMessageRequest
 	PublishMessagesRequest
 	PrivateMessagesRequest
-	AppendThreadRequest
-	UpdateThreadRequest
-	DeleteThreadRequest
-	ChangeThreadParentRequest
-	PublishThreadRequest
-	PrivateThreadRequest
 	AppendFileRequest
 	DeleteFilesRequest
 	PublishFilesRequest
@@ -21,4 +15,5 @@ const (
 	AppendTranslationRequest
 	DeleteTranslationRequest
 	UpdateTranslationRequest
+	ChangeMessageParentRequest
 )

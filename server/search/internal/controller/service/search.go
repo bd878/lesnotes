@@ -26,7 +26,7 @@ func New(container di.Container) Controller {
 	}
 }
 
-func (s Controller) SaveMessage(ctx context.Context, id, userID int64, name, title, text string, private bool, createdAt, updatedAt string) (err error) {
+func (s Controller) SaveMessage(ctx context.Context, id, userID, parentID int64, name, title, text string, private, childrenPrivate bool, createdAt, updatedAt string) (err error) {
 	slog.Debug("save search message",
 		slog.Int64("id", id),
 		slog.Int64("user_id", userID),
@@ -37,14 +37,16 @@ func (s Controller) SaveMessage(ctx context.Context, id, userID int64, name, tit
 	)
 
 	cmd, err := proto.Marshal(&search.AppendMessageCommand{
-		Id:        id,
-		Text:      text,
-		Title:     title,
-		Name:      name,
-		UserId:    userID,
-		Private:   private,
-		CreatedAt: createdAt,
-		UpdatedAt: updatedAt,
+		Id:              id,
+		ParentId:        parentID,
+		ChildrenPrivate: childrenPrivate,
+		Text:            text,
+		Title:           title,
+		Name:            name,
+		UserId:          userID,
+		Private:         private,
+		CreatedAt:       createdAt,
+		UpdatedAt:       updatedAt,
 	})
 	if err != nil {
 		return err
@@ -77,6 +79,26 @@ func (s Controller) DeleteMessage(ctx context.Context, id, userID int64) (err er
 	})
 
 	return
+}
+
+func (s Controller) ChangeMessageParent(ctx context.Context, id, userID, parentID int64, updatedAt string) error {
+	cmd, err := proto.Marshal(&search.ChangeMessageParentCommand{
+		Id:        id,
+		UserId:    userID,
+		ParentId:  parentID,
+		UpdatedAt: updatedAt,
+	})
+	if err != nil {
+		return err
+	}
+
+	_, err = s.client.Apply(ctx, &api.Command{
+		ReqType:  int32(machine.ChangeMessageParentRequest),
+		Cmd:      cmd,
+		Duration: "10s",
+	})
+
+	return err
 }
 
 func (s Controller) UpdateMessage(ctx context.Context, id, userID int64, name, title, text *string, updatedAt string) (err error) {
@@ -138,145 +160,6 @@ func (s Controller) PrivateMessages(ctx context.Context, ids []int64, userID int
 
 	_, err = s.client.Apply(ctx, &api.Command{
 		ReqType:  int32(machine.PrivateMessagesRequest),
-		Cmd:      cmd,
-		Duration: "10s",
-	})
-
-	return
-}
-
-func (s Controller) SaveThread(ctx context.Context, id, userID, parentID int64, name, description string, private bool, createdAt, updatedAt string) (err error) {
-	slog.Debug("save thread",
-		slog.Int64("id", id),
-		slog.Int64("user_id", userID),
-		slog.Int64("parent_id", parentID),
-		slog.String("name", name),
-		slog.String("description", description),
-		slog.Bool("private", private),
-	)
-
-	cmd, err := proto.Marshal(&search.AppendThreadCommand{
-		Id:          id,
-		Name:        name,
-		UserId:      userID,
-		ParentId:    parentID,
-		Description: description,
-		Private:     private,
-		CreatedAt:   createdAt,
-		UpdatedAt:   updatedAt,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.AppendThreadRequest),
-		Cmd:      cmd,
-		Duration: "10s",
-	})
-
-	return
-}
-
-func (s Controller) DeleteThread(ctx context.Context, id, userID int64) (err error) {
-	slog.Debug("delete thread", slog.Int64("id", id), slog.Int64("user_id", userID))
-
-	cmd, err := proto.Marshal(&search.DeleteThreadCommand{
-		UserId: userID,
-		Id:     id,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.DeleteThreadRequest),
-		Cmd:      cmd,
-		Duration: "10s",
-	})
-
-	return
-}
-
-func (s Controller) UpdateThread(ctx context.Context, id, userID int64, name, description *string, updatedAt string) (err error) {
-	slog.Debug("update thread", slog.Int64("id", id), slog.Int64("user_id", userID), slog.Any("name", name), slog.Any("description", description))
-
-	cmd, err := proto.Marshal(&search.UpdateThreadCommand{
-		Id:          id,
-		Description: description,
-		Name:        name,
-		UserId:      userID,
-		UpdatedAt:   updatedAt,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.UpdateThreadRequest),
-		Cmd:      cmd,
-		Duration: "10s",
-	})
-
-	return
-}
-
-func (s Controller) ChangeThreadParent(ctx context.Context, id, userID, parentID int64) (err error) {
-	slog.Debug("change thread parent", slog.Int64("id", id), slog.Int64("user_id", userID), slog.Int64("parent_id", parentID))
-
-	cmd, err := proto.Marshal(&search.ChangeThreadParentCommand{
-		Id:       id,
-		UserId:   userID,
-		ParentId: parentID,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.ChangeThreadParentRequest),
-		Cmd:      cmd,
-		Duration: "10s",
-	})
-
-	return
-}
-
-func (s Controller) PrivateThread(ctx context.Context, id, userID int64, updatedAt string) (err error) {
-	slog.Debug("private thread", slog.Int64("id", id), slog.Int64("user_id", userID))
-
-	cmd, err := proto.Marshal(&search.PrivateThreadCommand{
-		Id:        id,
-		UserId:    userID,
-		UpdatedAt: updatedAt,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.PrivateThreadRequest),
-		Cmd:      cmd,
-		Duration: "10s",
-	})
-
-	return
-}
-
-func (s Controller) PublishThread(ctx context.Context, id, userID int64, updatedAt string) (err error) {
-	slog.Debug("publish thread", slog.Int64("id", id), slog.Int64("user_id", userID))
-
-	cmd, err := proto.Marshal(&search.PublishThreadCommand{
-		Id:        id,
-		UserId:    userID,
-		UpdatedAt: updatedAt,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.PublishThreadRequest),
 		Cmd:      cmd,
 		Duration: "10s",
 	})
@@ -449,11 +332,11 @@ func (s Controller) UpdateTranslation(ctx context.Context, messageID int64, lang
 	return
 }
 
-func (s Controller) SearchMessages(ctx context.Context, userID int64, substr string, threadID int64, name string, public int32) (list []*model.Message, err error) {
+func (s Controller) SearchMessages(ctx context.Context, userID int64, substr string, parentID int64, name string, public int32) (list []*model.Message, err error) {
 	slog.Debug("search messages",
 		slog.Int64("user_id", userID),
 		slog.String("substr", substr),
-		slog.Int64("thread_id", threadID),
+		slog.Int64("parent_id", parentID),
 		slog.Int("public", int(public)),
 		slog.String("name", name),
 	)
@@ -461,7 +344,7 @@ func (s Controller) SearchMessages(ctx context.Context, userID int64, substr str
 	res, err := s.client.SearchMessages(ctx, &search.SearchMessagesRequest{
 		Substr:   substr,
 		UserId:   userID,
-		ThreadId: &threadID,
+		ParentId: &parentID,
 		Public:   &public,
 		Name:     &name,
 	})

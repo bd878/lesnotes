@@ -9,46 +9,56 @@ import (
 
 func MessageFromProto(proto *messages.Message) *Message {
 	return &Message{
-		ID:           proto.Id,
-		CreatedAt:    proto.CreatedAt,
-		UpdatedAt:    proto.UpdatedAt,
-		UserID:       proto.UserId,
-		Text:         proto.Text,
-		Title:        proto.Title,
-		FileIDs:      proto.FileIds,
-		Files:        files.MapFilesFromProto(files.FileFromProto, proto.Files),
-		Private:      proto.Private,
-		Name:         proto.Name,
-		Translations: MapTranslationPreviewsFromProto(TranslationPreviewFromProto, proto.Translations),
+		ID:              proto.Id,
+		CreatedAt:       proto.CreatedAt,
+		UpdatedAt:       proto.UpdatedAt,
+		UserID:          proto.UserId,
+		ParentID:        proto.ParentId,
+		Position:        proto.Position,
+		ChildrenPrivate: proto.ChildrenPrivate,
+		Text:            proto.Text,
+		Title:           proto.Title,
+		FileIDs:         proto.FileIds,
+		Files:           files.MapFilesFromProto(files.FileFromProto, proto.Files),
+		Private:         proto.Private,
+		Name:            proto.Name,
+		Translations:    MapTranslationPreviewsFromProto(TranslationPreviewFromProto, proto.Translations),
 	}
 }
 
 func TreeMessageFromProto(proto *messages.TreeMessage) *Message {
 	return &Message{
-		ID:           proto.Id,
-		UserID:       proto.UserId,
-		Name:         proto.Name,
-		Private:      proto.Private,
-		Title:        proto.Title,
-		Text:         proto.Text,
-		Files:        []*files.File{},
-		Translations: []*TranslationPreview{},
+		Count:           proto.Count,
+		ID:              proto.Id,
+		UserID:          proto.UserId,
+		ParentID:        proto.ParentId,
+		Position:        proto.Position,
+		ChildrenPrivate: proto.ChildrenPrivate,
+		Name:            proto.Name,
+		Private:         proto.Private,
+		Title:           proto.Title,
+		Text:            proto.Text,
+		Files:           []*files.File{},
+		Translations:    []*TranslationPreview{},
 	}
 }
 
 func MessageToProto(msg *Message) *messages.Message {
 	return &messages.Message{
-		Id:           msg.ID,
-		UserId:       msg.UserID,
-		CreatedAt:    msg.CreatedAt,
-		UpdatedAt:    msg.UpdatedAt,
-		Text:         msg.Text,
-		Title:        msg.Title,
-		FileIds:      msg.FileIDs,
-		Files:        files.MapFilesToProto(files.FileToProto, msg.Files),
-		Private:      msg.Private,
-		Name:         msg.Name,
-		Translations: MapTranslationPreviewsToProto(TranslationPreviewToProto, msg.Translations),
+		Id:              msg.ID,
+		UserId:          msg.UserID,
+		ParentId:        msg.ParentID,
+		Position:        msg.Position,
+		ChildrenPrivate: msg.ChildrenPrivate,
+		CreatedAt:       msg.CreatedAt,
+		UpdatedAt:       msg.UpdatedAt,
+		Text:            msg.Text,
+		Title:           msg.Title,
+		FileIds:         msg.FileIDs,
+		Files:           files.MapFilesToProto(files.FileToProto, msg.Files),
+		Private:         msg.Private,
+		Name:            msg.Name,
+		Translations:    MapTranslationPreviewsToProto(TranslationPreviewToProto, msg.Translations),
 	}
 }
 

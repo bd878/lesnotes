@@ -1,16 +1,16 @@
 package main
 
 import (
+	"database/sql"
 	"flag"
 	"fmt"
 	"os"
-	"database/sql"
 
 	"github.com/bd878/gallery/server/internal/system"
 
 	"github.com/bd878/gallery/server/db/search"
-	"github.com/bd878/gallery/server/db/search/migrations"
 	"github.com/bd878/gallery/server/db/search/config"
+	"github.com/bd878/gallery/server/db/search/migrations"
 )
 
 func init() {
@@ -30,12 +30,12 @@ func main() {
 	cfg := config.Load(flag.Arg(0))
 
 	s, err := system.NewSystem(system.Config{
-		RpcAddr:            cfg.RpcAddr,
-		NodeName:           cfg.NodeName,
-		LogLevel:           cfg.LogLevel,
-		SkipCaller:         1,
-		PGConn:             cfg.PGConn,
-		GooseTableName:     cfg.GooseTableName,
+		RpcAddr:        cfg.RpcAddr,
+		NodeName:       cfg.NodeName,
+		LogLevel:       cfg.LogLevel,
+		SkipCaller:     1,
+		PGConn:         cfg.PGConn,
+		GooseTableName: cfg.GooseTableName,
 	})
 	if err != nil {
 		panic(err)
@@ -55,13 +55,6 @@ func main() {
 		fmt.Fprintf(os.Stderr, "server exited %v\n", err)
 		panic(err)
 	}
-
-	// Preserve the existing schema if Raft could not restore its snapshot.
-	defer func() {
-		if err := s.ResetDB(); err != nil {
-			fmt.Fprintln(os.Stderr, "failed to reset db", err)
-		}
-	}()
 
 	fmt.Println("starting search db")
 	defer fmt.Println("stopped search db")

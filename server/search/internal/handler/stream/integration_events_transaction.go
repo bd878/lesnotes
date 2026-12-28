@@ -6,11 +6,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/bd878/gallery/server/internal/di"
-	"github.com/bd878/gallery/server/internal/am"
-	messageevents "github.com/bd878/gallery/server/messages/pkg"
-	threadsevents "github.com/bd878/gallery/server/threads/pkg"
 	filesevents "github.com/bd878/gallery/server/files/pkg/events"
+	"github.com/bd878/gallery/server/internal/am"
+	"github.com/bd878/gallery/server/internal/di"
+	messageevents "github.com/bd878/gallery/server/messages/pkg"
 )
 
 func RegisterIntegrationEventHandlersTx(c di.Container) (err error) {
@@ -43,11 +42,6 @@ func RegisterIntegrationEventHandlersTx(c di.Container) (err error) {
 	js := c.Get("js").(am.RawMessageStream)
 
 	err = js.Subscribe(messageevents.MessagesChannel, evtMsgHandler, am.GroupName("search-messages"))
-	if err != nil {
-		return
-	}
-
-	err = js.Subscribe(threadsevents.ThreadsChannel, evtMsgHandler, am.GroupName("search-threads"))
 	if err != nil {
 		return
 	}

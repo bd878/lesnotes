@@ -11,7 +11,7 @@ const ns_in_ms = 10**6
 export interface MessagesList extends Paging {
 	messages: Message[]
 	name: string
-	threadID: number
+	parentID: number
 }
 
 export interface Message {
@@ -24,7 +24,7 @@ export interface Message {
 	title:         string;
 	count:         number;
 	files:         File[];
-	thread:        Identity;
+	parentMessage: Identity;
 	highlight:     boolean;
 	translations:  TranslationPreview[];
 	messages:      MessagesList;
@@ -41,7 +41,7 @@ export interface Identity {
 const EmptyMessagesList: MessagesList = Object.freeze({
 	...EmptyPaging,
 	name: "",
-	threadID: 0,
+	parentID: 0,
 	messages: [],
 })
 
@@ -63,8 +63,6 @@ const EmptyMessage: Message = Object.freeze({
 	name: "",
 	files:  [],
 	highlight: false,
-	thread: EmptyIdentity,
-	parentThread: EmptyIdentity,
 	parentMessage: EmptyIdentity,
 	translations: [],
 	messages: EmptyMessagesList,
@@ -79,7 +77,7 @@ function mapMessagesListFromProto(list?: any): MessagesList {
 	const res = {
 		...paging(list),
 		name: list.name,
-		threadID: list.id,
+		parentID: list.id,
 		messages: list.messages.map(mapMessageFromProto),
 	}
 
@@ -112,10 +110,8 @@ export default function mapMessageFromProto(message?: any): Message {
 		text:        message.text,
 		name:        message.name,
 		title:       message.title,
-		count:       message.count, // TODO: mv count under thread
+		count:       message.count,
 		highlight:   message.highlight,
-		thread:      mapIdentityFromProto(message.thread),
-		parentThread: mapIdentityFromProto(message.parent_thread),
 		parentMessage: mapIdentityFromProto(message.parent_message),
 		private:     Boolean(message.private),
 		messages:    EmptyMessagesList,

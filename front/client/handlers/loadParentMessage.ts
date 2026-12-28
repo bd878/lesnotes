@@ -5,7 +5,7 @@ import * as is from '../third_party/is';
 async function loadParentMessage(ctx, next) {
 	const token = ctx.state.token
 	const userID = parseInt(ctx.params.user) || 0
-	const id = ctx.state.threadID
+	const id = ctx.state.messageID
 	const name = ctx.state.parentName || ""
 
 	ctx.log.info("--> loadParentMessage")

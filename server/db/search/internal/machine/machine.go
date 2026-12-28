@@ -1,17 +1,18 @@
 package machine
 
 import (
-	"log/slog"
 	"context"
+	"log/slog"
 
-	"github.com/hashicorp/raft"
-	"google.golang.org/protobuf/proto"
 	"github.com/bd878/gallery/server/api/search"
 	"github.com/bd878/gallery/server/db/search/pkg/machine"
+	"github.com/hashicorp/raft"
+	"google.golang.org/protobuf/proto"
 )
 
 type MessagesRepository interface {
-	SaveMessage(ctx context.Context, id, userID int64, name, title, text string, private bool, createdAt, updatedAt string) error
+	SaveMessage(ctx context.Context, id, userID, parentID int64, name, title, text string, private, childrenPrivate bool, createdAt, updatedAt string) error
+	ChangeMessageParent(ctx context.Context, id, userID, parentID int64, updatedAt string) error
 	UpdateMessage(ctx context.Context, id, userID int64, name, title, text *string, updatedAt string) error
 	PrivateMessages(ctx context.Context, ids []int64, userID int64, updatedAt string) error
 	PublishMessages(ctx context.Context, ids []int64, userID int64, updatedAt string) error
@@ -23,15 +24,6 @@ type FilesRepository interface {
 	DeleteFiles(ctx context.Context, id []int64, userID int64) (err error)
 	PublishFiles(ctx context.Context, id []int64, userID int64, updatedAt string) (err error)
 	PrivateFiles(ctx context.Context, id []int64, userID int64, updatedAt string) (err error)
-}
-
-type ThreadsRepository interface {
-	SaveThread(ctx context.Context, id, userID, parentID int64, name, description string, private bool, createdAt, updatedAt string) error
-	UpdateThread(ctx context.Context, id, userID int64, name, description *string, updatedAt string) error
-	DeleteThread(ctx context.Context, id, userID int64) error
-	ChangeThreadParent(ctx context.Context, id, userID, parentID int64) error
-	PublishThread(ctx context.Context, id, userID int64, updatedAt string) error
-	PrivateThread(ctx context.Context, id, userID int64, updatedAt string) error
 }
 
 type TranslationsRepository interface {
@@ -52,21 +44,19 @@ type Dumper interface {
 var _ raft.FSM = (*Machine)(nil)
 
 type Machine struct {
-	dumper             Dumper
-	messagesRepo       MessagesRepository
-	filesRepo          FilesRepository
-	threadsRepo        ThreadsRepository
-	translationsRepo   TranslationsRepository
+	dumper           Dumper
+	messagesRepo     MessagesRepository
+	filesRepo        FilesRepository
+	translationsRepo TranslationsRepository
 }
 
-func New(messagesRepo MessagesRepository, filesRepo FilesRepository, threadsRepo ThreadsRepository,
+func New(messagesRepo MessagesRepository, filesRepo FilesRepository,
 	translationsRepo TranslationsRepository, dumper Dumper) *Machine {
 	return &Machine{
-		dumper:              dumper,
-		messagesRepo:        messagesRepo,
-		filesRepo:           filesRepo,
-		translationsRepo:    translationsRepo,
-		threadsRepo:         threadsRepo,
+		dumper:           dumper,
+		messagesRepo:     messagesRepo,
+		filesRepo:        filesRepo,
+		translationsRepo: translationsRepo,
 	}
 }
 
@@ -76,6 +66,8 @@ func (f *Machine) Apply(record *raft.Log) interface{} {
 	switch reqType {
 	case machine.AppendMessageRequest:
 		return f.applyAppendMessage(buf[1:])
+	case machine.ChangeMessageParentRequest:
+		return f.applyChangeMessageParent(buf[1:])
 	case machine.UpdateMessageRequest:
 		return f.applyUpdateMessage(buf[1:])
 	case machine.DeleteMessageRequest:
@@ -84,18 +76,6 @@ func (f *Machine) Apply(record *raft.Log) interface{} {
 		return f.applyPublishMessages(buf[1:])
 	case machine.PrivateMessagesRequest:
 		return f.applyPrivateMessages(buf[1:])
-	case machine.AppendThreadRequest:
-		return f.applyAppendThread(buf[1:])
-	case machine.UpdateThreadRequest:
-		return f.applyUpdateThread(buf[1:])
-	case machine.DeleteThreadRequest:
-		return f.applyDeleteThread(buf[1:])
-	case machine.ChangeThreadParentRequest:
-		return f.applyChangeThreadParent(buf[1:])
-	case machine.PublishThreadRequest:
-		return f.applyPublishThread(buf[1:])
-	case machine.PrivateThreadRequest:
-		return f.applyPrivateThread(buf[1:])
 	case machine.AppendFileRequest:
 		return f.applyAppendFile(buf[1:])
 	case machine.DeleteFilesRequest:
@@ -118,9 +98,20 @@ func (f *Machine) Apply(record *raft.Log) interface{} {
 
 func (f *Machine) applyAppendMessage(raw []byte) interface{} {
 	var cmd search.AppendMessageCommand
-	proto.Unmarshal(raw, &cmd)
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
 
-	return f.messagesRepo.SaveMessage(context.TODO(), cmd.Id, cmd.UserId, cmd.Name, cmd.Title, cmd.Text, cmd.Private, cmd.CreatedAt, cmd.UpdatedAt)
+	return f.messagesRepo.SaveMessage(context.TODO(), cmd.Id, cmd.UserId, cmd.ParentId, cmd.Name, cmd.Title, cmd.Text, cmd.Private, cmd.ChildrenPrivate, cmd.CreatedAt, cmd.UpdatedAt)
+}
+
+func (f *Machine) applyChangeMessageParent(raw []byte) interface{} {
+	var cmd search.ChangeMessageParentCommand
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
+		return err
+	}
+
+	return f.messagesRepo.ChangeMessageParent(context.Background(), cmd.Id, cmd.UserId, cmd.ParentId, cmd.UpdatedAt)
 }
 
 func (f *Machine) applyUpdateMessage(raw []byte) interface{} {
@@ -149,48 +140,6 @@ func (f *Machine) applyPrivateMessages(raw []byte) interface{} {
 	proto.Unmarshal(raw, &cmd)
 
 	return f.messagesRepo.PrivateMessages(context.TODO(), cmd.Ids, cmd.UserId, cmd.UpdatedAt)
-}
-
-func (f *Machine) applyAppendThread(raw []byte) interface{} {
-	var cmd search.AppendThreadCommand
-	proto.Unmarshal(raw, &cmd)
-
-	return f.threadsRepo.SaveThread(context.TODO(), cmd.Id, cmd.UserId, cmd.ParentId, cmd.Name, cmd.Description, cmd.Private, cmd.CreatedAt, cmd.UpdatedAt)
-}
-
-func (f *Machine) applyUpdateThread(raw []byte) interface{} {
-	var cmd search.UpdateThreadCommand
-	proto.Unmarshal(raw, &cmd)
-
-	return f.threadsRepo.UpdateThread(context.TODO(), cmd.Id, cmd.UserId, cmd.Name, cmd.Description, cmd.UpdatedAt)
-}
-
-func (f *Machine) applyDeleteThread(raw []byte) interface{} {
-	var cmd search.DeleteThreadCommand
-	proto.Unmarshal(raw, &cmd)
-
-	return f.threadsRepo.DeleteThread(context.TODO(), cmd.Id, cmd.UserId)
-}
-
-func (f *Machine) applyChangeThreadParent(raw []byte) interface{} {
-	var cmd search.ChangeThreadParentCommand
-	proto.Unmarshal(raw, &cmd)
-
-	return f.threadsRepo.ChangeThreadParent(context.TODO(), cmd.Id, cmd.UserId, cmd.ParentId)
-}
-
-func (f *Machine) applyPublishThread(raw []byte) interface{} {
-	var cmd search.PublishThreadCommand
-	proto.Unmarshal(raw, &cmd)
-
-	return f.threadsRepo.PublishThread(context.TODO(), cmd.Id, cmd.UserId, cmd.UpdatedAt)
-}
-
-func (f *Machine) applyPrivateThread(raw []byte) interface{} {
-	var cmd search.PrivateThreadCommand
-	proto.Unmarshal(raw, &cmd)
-
-	return f.threadsRepo.PrivateThread(context.TODO(), cmd.Id, cmd.UserId, cmd.UpdatedAt)
 }
 
 func (f *Machine) applyAppendFile(raw []byte) interface{} {

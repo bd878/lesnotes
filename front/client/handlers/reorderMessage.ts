@@ -1,0 +1,26 @@
+import api from '../api'
+
+async function reorderMessage(ctx) {
+	const token = ctx.state.token
+	if (!token) {
+		ctx.status = 401
+		return
+	}
+
+	const { id, next } = ctx.request.body ?? {}
+	if (!Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(next) || next <= 0 || id === next) {
+		ctx.status = 400
+		return
+	}
+
+	const response = await api.reorderMessageJson(token, id, next)
+	if (response.error.error) {
+		ctx.log.error(response.error)
+		ctx.status = response.error.status >= 400 ? response.error.status : 502
+		return
+	}
+
+	ctx.status = response.id === id ? 204 : 502
+}
+
+export default reorderMessage
