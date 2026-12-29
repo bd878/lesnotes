@@ -1,0 +1,27 @@
+<div class="grow flex flex-col overflow-x-hidden">
+	<div class="flex flex-col overflow-x-hidden mb-5 small:mb-3 w-full max-w-md">
+		{{> header header}}
+	</div>
+
+	{{#if messageView}}
+		<div class="flex flex-col grow w-full mb-3 small:mb-1">
+			{{#if messagePath}}{{> messagePath messagePath}}{{/if}}
+
+			<div class="flex flex-col grow border border-1 border-solid rounded-md">
+				{{> messageView messageView}}
+			</div>
+		</div>
+	{{else}}
+		<div class="grow mb-5 small:mb-3">
+			{{> searchList messagesList}}
+		</div>
+	{{/if}}
+
+	{{#if messageFeatures}}
+		<div class="mb-5 small:mb-3">
+			{{> messageFeatures messageFeatures}}
+		</div>
+	{{/if}}
+
+	{{> controlPanel controlPanel}}
+</div>

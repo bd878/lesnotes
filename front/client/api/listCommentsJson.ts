@@ -31,7 +31,6 @@ async function listCommentsJson(token: string, message: number, name: string, li
 		if (error.error) {
 			result.error = models.error(error)
 		} else {
-			// response.comments.reverse() flex-col-reverse comments mustache
 			result.comments = response.comments.map(models.comment)
 		}
 	} catch (e) {

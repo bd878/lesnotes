@@ -1,5 +1,4 @@
-import type { Builder, Translate } from './builder'
-import type { Href } from '../utils/href'
+import type { Builder, Href, Translate } from './builder'
 
 export default class SearchFormBuilder implements Builder {
 	private query = ""
@@ -30,7 +29,6 @@ export default class SearchFormBuilder implements Builder {
 			messageID: this.messageID,
 			messageName: this.messageName,
 			searchPlaceholder: this.translate("searchPlaceholder"),
-			searchMessages: this.translate("search"),
 		}
 	}
 }

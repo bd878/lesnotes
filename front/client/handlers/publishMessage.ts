@@ -1,7 +1,9 @@
+import type { Context } from '../types/context'
+
 import * as is from '../third_party/is'
 import api from '../api'
 
-async function publishMessage(ctx, next) {
+async function publishMessage(ctx: Context, next) {
 	ctx.log.info("--> publishMessage")
 
 	let form = ctx.request.body

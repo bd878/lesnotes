@@ -1,0 +1,7 @@
+<div class="h-full{{#if @isMobile}} max-h-[300px]{{/if}}">
+	<ul class="h-full flex overflow-x-hidden max-w-full {{#if @isMobile}}flex-col-reverse{{else}}flex-col justify-end{{/if}}">
+		{{#each comments}}
+			<li class="max-w-full whitespace-pre-wrap wrap-break-word">{{text}}</li>
+		{{/each}}
+	</ul>
+</div>

@@ -27,4 +27,4 @@ function init() {
 	elems.filesInputElem.addEventListener("change",       e => onFileInputChange(elems, e))
 }
 
-window.addEventListener("load", init)
+init()

@@ -1,7 +1,9 @@
+import type { Context } from '../types/context'
+
 import * as is from '../third_party/is'
 import api from '../api'
 
-async function sendTranslation(ctx) {
+async function sendTranslation(ctx: Context) {
 	ctx.log.info("--> sendTranslation")
 
 	let form = ctx.request.body

@@ -1,14 +1,14 @@
+import type { Context } from '../types/context'
+
 import * as is from '../third_party/is';
 import MessageFeaturesBuilder from '../builders/messageFeaturesBuilder';
 import MessageNavigationBuilder from '../builders/messageNavigationBuilder';
 
-async function messageFeatures(ctx, next) {
+async function messageFeatures(ctx: Context, next) {
 	ctx.log.info("--> messageFeatures")
 
-	const { href, translate } = ctx.state
-
-	const messageFeatures = new MessageFeaturesBuilder(href, translate)
-	const messageNavigation = new MessageNavigationBuilder(href, translate)
+	const messageFeatures = new MessageFeaturesBuilder(ctx.state.href, ctx.state.translate)
+	const messageNavigation = new MessageNavigationBuilder(ctx.state.href, ctx.state.translate)
 
 	if (is.array(ctx.state.message.files) && ctx.state.message.files.length > 0) {
 		messageNavigation.addAttachments()

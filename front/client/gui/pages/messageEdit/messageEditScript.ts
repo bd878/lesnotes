@@ -21,4 +21,4 @@ function init() {
 	elems.filesListElem.addEventListener("click",    e => onFilesListClick(elems, e))
 }
 
-window.addEventListener("load", init)
+init()

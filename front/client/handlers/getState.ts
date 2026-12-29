@@ -1,18 +1,21 @@
-import i18n from '../i18n'
-import createHref from '../utils/href'
+import type { Href } from '../builders/builder'
 import type {IDLimitOffset} from '../types'
+import type { Context } from '../types/context'
+
+import { languages, themes, fontSizes } from '../preferences'
+import i18n from '../i18n'
 import { PublicUser } from '../api/models/user'
 import * as is from '../third_party/is';
 
 const defaultLimit = parseInt(LIMIT) || 10
 
-async function getState(ctx, next) {
+async function getState(ctx: Context, next) {
 	ctx.log.info("--> getState")
 
+	ctx.state.href = getHref(ctx)
 	ctx.state.fontSize = getFontSize(ctx)
 	ctx.state.lang = getLanguage(ctx)
 	ctx.state.translate = i18n(ctx.state.lang)
-	ctx.state.href = createHref(ctx.path, ctx.search)
 	ctx.state.theme = getTheme(ctx)
 	ctx.state.nav = getMessageView(ctx)
 	ctx.state.trans = getTranslation(ctx)
@@ -30,71 +33,75 @@ async function getState(ctx, next) {
 	ctx.log.info("<-- getState")
 }
 
-function getSearchParams(ctx) {
-	const params = new URLSearchParams(ctx.query)
-	return {
-		query: params.get("q"),
-		id: params.get("id"),
-		name: params.get("name"),
+function getHref(ctx: Context): Href {
+	const { path: currentPath, search } = ctx
+
+	return (path = currentPath, changes) => {
+		if (!changes) return path + search
+
+		const params = new URLSearchParams(search)
+
+		for (const [key, value] of Object.entries(changes)) {
+			if (value === null) {
+				params.delete(key)
+			} else {
+				params.set(key, value)
+			}
+		}
+
+		return params.size ? path + "?" + params.toString() : path
 	}
 }
 
-function getToken(ctx): string {
+function getSearchParams(ctx: Context) {
+	const params = new URLSearchParams(ctx.query)
+	return {
+		query: params.get("q") || "",
+		id: parseInt(params.get("id")) || 0,
+		name: params.get("name") || "",
+	}
+}
+
+function getToken(ctx: Context): string {
 	return ctx.cookies.get("token")
 }
 
-function getIsAuthed(ctx): boolean {
+function getIsAuthed(ctx: Context): boolean {
 	const id = ctx.state.me?.ID
 	return id > 0 && id !== PublicUser.ID
 }
 
-function getMessageID(ctx): number {
+function getMessageID(ctx: Context): number {
 	return parseInt(ctx.params.idOrName) || 0
 }
 
-function getMessageName(ctx): string {
+function getMessageName(ctx: Context): string {
 	return ctx.params.messageName || ctx.params.messageOrParentName || ""
 }
 
-function getParentName(ctx): string {
+function getParentName(ctx: Context): string {
 	return ctx.params.parentName || ctx.params.messageOrParentName || ""
 }
 
-function getFontSize(ctx) {
-	switch (ctx.query.size) {
-	case "small":
-	case "medium":
-	case "large":
-		return ctx.query.size
-	default:
-		return "medium"
-	}
+function getFontSize(ctx: Context) {
+	const size = ctx.cookies.get("size")
+
+	return fontSizes.includes(size) ? size : "medium"
 }
 
-function getLanguage(ctx) {
-	switch (ctx.query.lang) {
-	case "ru":
-	case "en":
-	case "fr":
-	case "de":
-		return ctx.query.lang;
-	default:
-		return ctx.acceptsLanguages(["ru", "en", "fr", "de"]) || "en"
-	}
+function getLanguage(ctx: Context) {
+	const lang = ctx.cookies.get("lang")
+
+	return languages.includes(lang) ? lang : ctx.acceptsLanguages(languages) || "en"
 }
 
-function getTheme(ctx) {
-	switch (ctx.query.theme) {
-	case "dark":
-		return "dark"
-	case "light":
-		return "light"
-	default:
-		return "light"
-	}
+function getTheme(ctx: Context) {
+	const theme = ctx.cookies.get("theme")
+
+	return themes.includes(theme) ? theme : "light"
 }
 
-function getTranslation(ctx) {
+function getTranslation(ctx: Context) {
 	const [lang = "", mode = ""] = ((new URLSearchParams(ctx.request.search)).get("trans") || "").split(",")
 	const result = { lang: "", mode: "" }
 
@@ -120,7 +127,7 @@ function getTranslation(ctx) {
 	return result
 }
 
-function getMessageView(ctx) {
+function getMessageView(ctx: Context) {
 	switch (ctx.query.nav) {
 	case "files":
 	case "comments":
@@ -131,7 +138,7 @@ function getMessageView(ctx) {
 	}
 }
 
-function getCwd(ctx) {
+function getCwd(ctx: Context) {
 	const params = new URLSearchParams(ctx.request.search)
 
 	return idLimitOffset([idOrName(params.get("cwd")), ...(params.get(params.get("cwd") || "0") || "").split(",").map(parseFloat).filter(v => !isNaN(v))])
@@ -142,7 +149,7 @@ function idLimitOffset(numbers: [IDOrName, ...number[]]): IDLimitOffset {
 	return {id, name, limit, offset}
 }
 
-function getLeaves(ctx): IDLimitOffset[] {
+function getLeaves(ctx: Context): IDLimitOffset[] {
 	const result = []
 
 	for (const [key, value] of new URLSearchParams(ctx.request.search)) {

@@ -1,22 +1,26 @@
+import type { Context } from '../types/context'
+
+import { EmptyMessagesList } from '../api/models/message'
 import api from '../api';
 import * as is from '../third_party/is';
 
-async function loadTree(ctx, next) {
+async function loadTree(ctx: Context, next) {
 	ctx.log.info("--> loadTree")
 
-	ctx.state.tree = await api.readTreeJson(ctx.state.token, ctx.state.messageID, ctx.state.messageName,
+	const result = await api.readTreeJson(ctx.state.token, ctx.state.messageID, ctx.state.messageName,
 		0, ctx.state.parentName, ctx.state.cwd.limit, ctx.state.cwd.offset, ctx.state.leaves)
 
-	if (is.notEmpty(ctx.state.tree)) {
-		if (ctx.state.tree.error.error) {
-			ctx.log.error(ctx.state.tree.error)
+	if (is.notEmpty(result)) {
+		if (result.error.error) {
+			ctx.log.error(result.error)
 			ctx.body = "error"
 			ctx.status = 400;
 			return;
 		}
-		ctx.state.tree = ctx.state.tree.list
+
+		ctx.state.tree = result.list
 	} else {
-		ctx.state.tree = {}
+		ctx.state.tree = EmptyMessagesList
 	}
 
 	await next()

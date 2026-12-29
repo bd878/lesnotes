@@ -1,9 +1,11 @@
+import type { Context } from '../types/context'
+
 import signup from '../routes/signup'
 import * as is from '../third_party/is'
 import Config from 'config';
 import api from '../api';
 
-async function doSignup(ctx, next) {
+async function doSignup(ctx: Context, next) {
 	ctx.log.info("--> doSignup")
 
 	const response = await processSignup(ctx)
@@ -23,7 +25,7 @@ async function doSignup(ctx, next) {
 	ctx.log.info("<-- doSignup")
 }
 
-async function processSignup(ctx) {
+async function processSignup(ctx: Context) {
 	let form = ctx.request.body
 
 
@@ -32,9 +34,7 @@ async function processSignup(ctx) {
 		form = {}
 	}
 
-	const params = new URLSearchParams(ctx.search)
-
-	return await api.signup(form.login, form.password, params.get("lang"))
+	return await api.signup(form.login, form.password, ctx.state.lang)
 }
 
 export default doSignup

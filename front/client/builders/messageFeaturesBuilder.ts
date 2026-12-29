@@ -1,14 +1,13 @@
-import type { Builder, Translate } from './builder'
-import type { Href } from '../utils/href'
+import type { Builder, Href, Translate } from './builder'
 import type { Comment } from '../api/models'
 import type { FileWithMime } from '../types'
 
 export default class MessageFeaturesBuilder implements Builder {
 	private navigation?: object
 	private comments?: object
-	private commentsList?: { comments: Comment[] }
-	private newComment?: { commentPlaceholder: string, newComment: string, redirectUrl: string, message: number | string, sendAction: string }
-	private filesView?: { files: (FileWithMime & { imgSrc: string, fileHref: string })[] }
+	private commentsList?: object
+	private newComment?: object
+	private filesView?: object
 	private translations?: object
 
 	constructor(private readonly href: Href, private readonly translate: Translate) {}

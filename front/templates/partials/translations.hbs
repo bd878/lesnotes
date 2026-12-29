@@ -1,0 +1,15 @@
+{{#if translationsList}}
+	{{> translationsList translationsList}}
+{{/if}}
+
+{{#if addTranslation}}
+	<div>{{> addTranslation addTranslation}}</div>
+{{/if}}
+
+{{#if hasContent}}
+	<div class="flex flex-col grow p-2 border border-1 border-solid rounded-md h-full">
+		{{#if translationView}}{{> translationView translationView}}{{/if}}
+		{{#if translationEditForm}}{{> translationEditForm translationEditForm}}{{/if}}
+		{{#if newTranslationForm}}{{> newTranslationForm newTranslationForm}}{{/if}}
+	</div>
+{{/if}}

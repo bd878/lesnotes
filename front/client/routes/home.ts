@@ -1,8 +1,10 @@
+import type { Context } from '../types/context'
+
 import * as is from '../third_party/is';
 import newRootMessage from './newRootMessage';
 import homeTree from './homeTree';
 
-async function home(ctx) {
+async function home(ctx: Context) {
 	ctx.log.info("--> home")
 
 	if (ctx.userAgent.isMobile) {

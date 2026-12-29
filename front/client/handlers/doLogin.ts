@@ -1,9 +1,11 @@
+import type { Context } from '../types/context'
+
 import login from '../routes/login'
 import * as is from '../third_party/is'
 import Config from 'config';
 import api from '../api';
 
-async function doLogin(ctx, next) {
+async function doLogin(ctx: Context, next) {
 	ctx.log.info("--> doLogin")
 
 	const response = await processLogin(ctx)
@@ -23,7 +25,7 @@ async function doLogin(ctx, next) {
 	ctx.log.info("<-- doLogin")
 }
 
-async function processLogin(ctx) {
+async function processLogin(ctx: Context) {
 	let form = ctx.request.body
 
 	if (is.empty(form)) {
@@ -31,9 +33,7 @@ async function processLogin(ctx) {
 		form = {}
 	}
 
-	const params = new URLSearchParams(ctx.search)
-
-	return await api.login(form.login, form.password, params.get("lang"))
+	return await api.login(form.login, form.password, ctx.state.lang)
 }
 
 export default doLogin;

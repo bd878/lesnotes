@@ -1,0 +1,39 @@
+<details class="mb-2 text-sm small:text-xs large:text-md">
+	<summary class="cursor-pointer text-center hover:underline">{{settingsHeader}}</summary>
+
+	<form action="/settings" method="POST" class="mt-2 flex flex-col gap-2">
+		<input type="hidden" name="redirect" value="{{redirect}}">
+
+		<fieldset>
+			<legend>{{langHeader}}</legend>
+			{{#each langs}}
+				<label class="mr-2 cursor-pointer">
+					<input type="radio" name="lang" value="{{lang}}" {{#if myLang}}checked{{/if}}>
+					{{label}}
+				</label>
+			{{/each}}
+		</fieldset>
+
+		<fieldset>
+			<legend>{{themeHeader}}</legend>
+			{{#each themes}}
+				<label class="mr-2 cursor-pointer">
+					<input type="radio" name="theme" value="{{theme}}" {{#if myTheme}}checked{{/if}}>
+					{{label}}
+				</label>
+			{{/each}}
+		</fieldset>
+
+		<fieldset>
+			<legend>{{fontSizeHeader}}</legend>
+			{{#each fonts}}
+				<label class="mr-2 cursor-pointer {{css}}">
+					<input type="radio" name="size" value="{{font}}" {{#if myFont}}checked{{/if}}>
+					aA
+				</label>
+			{{/each}}
+		</fieldset>
+
+		<button type="submit" class="cursor-pointer border rounded-md px-4">{{updateButton}}</button>
+	</form>
+</details>

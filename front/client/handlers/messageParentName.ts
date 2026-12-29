@@ -1,6 +1,8 @@
+import type { Context } from '../types/context'
+
 import * as is from '../third_party/is';
 
-async function messageParentName(ctx, next) {
+async function messageParentName(ctx: Context, next) {
 	ctx.log.info("--> messageParentName")
 
 	if (is.notEmpty(ctx.state.message) && is.notEmpty(ctx.state.message.parentMessage.name)) {

@@ -1,7 +1,9 @@
+import type { Context } from '../types/context'
+
 import deleteTranslationJson from '../api/deleteTranslationJson'
 import * as is from '../third_party/is'
 
-async function deleteTranslation(ctx) {
+async function deleteTranslation(ctx: Context) {
 	ctx.log.info("--> deleteTranslation")
 
 	let form = ctx.request.body

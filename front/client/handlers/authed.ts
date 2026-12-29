@@ -1,7 +1,9 @@
+import type { Context } from '../types/context'
+
 import * as is from '../third_party/is';
 import api from '../api';
 
-async function authed(ctx, next) {
+async function authed(ctx: Context, next) {
 	ctx.log.info("--> authed")
 
 	if (is.empty(ctx.state.token)) {

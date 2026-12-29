@@ -37,7 +37,6 @@ for host in ${HOSTS[@]}; do
     ssh "$host" "/srv/misc/scripts/stop_front.sh"
 
     scp -r build/* $host:/srv/gallery/$ENV/front/build/
-    scp -r templates/* $host:/srv/gallery/$ENV/front/templates/
     scp -r public/* $host:/srv/gallery/$ENV/front/public/
     scp etag $host:/srv/gallery/$ENV/front/
 

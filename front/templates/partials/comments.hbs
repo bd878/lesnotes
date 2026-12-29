@@ -1,0 +1,11 @@
+<div class="flex flex-col h-full overflow-hidden">
+	{{#if commentsList}}
+		<div class="mb-2 h-full overflow-y-auto">
+			{{> commentsList commentsList}}
+		</div>
+	{{/if}}
+
+	{{#if newComment}}
+		{{> newComment newComment}}
+	{{/if}}
+</div>

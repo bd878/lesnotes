@@ -1,6 +1,8 @@
+import type { Context } from '../types/context'
+
 import * as is from '../third_party/is'
 
-async function editHrefRedirect(ctx, next) {
+async function editHrefRedirect(ctx: Context, next) {
 	ctx.log.info("--> editHrefRedirect")
 
 	if (is.notEmpty(ctx.params.parentName)) {

@@ -1,27 +1,10 @@
-import type { MessagesList } from '../api/models'
-import type { Builder, Translate } from './builder'
-import type { Href } from '../utils/href'
+import type { Message, MessagesList } from '../api/models'
+import type { Builder, Href, Translate } from './builder'
 
 interface ListData {
-	messageID: number
-	hasPagination: boolean
-	isLastPage: boolean
-	loadMoreHref: string
+	loadMoreHref?: string
 	noMessagesText: string
-	messages: {
-		ID: number
-		title: string
-		text: string
-		count: number
-		highlight: boolean
-		draggable: boolean
-		showMessageLink: boolean
-		messageHref: string
-		openMessageHref: string
-		foldHref?: string
-		unfoldHref?: string
-		messages?: ListData
-	}[]
+	messages: object[]
 }
 
 export default class MessagesListBuilder implements Builder<ListData> {
@@ -36,10 +19,21 @@ export default class MessagesListBuilder implements Builder<ListData> {
 		private readonly limit: number,
 	) {}
 
-	addTree(tree: MessagesList, parentName = "", isAuthed = false) {
+	addTree(tree: MessagesList) {
 		this.tree = tree
+
+		return this
+	}
+
+	addParentName(parentName = "") {
 		this.parentName = parentName
+
+		return this
+	}
+
+	addIsAuthed(isAuthed = false) {
 		this.isAuthed = isAuthed
+
 		return this
 	}
 
@@ -48,29 +42,48 @@ export default class MessagesListBuilder implements Builder<ListData> {
 	}
 
 	private buildList(list: MessagesList, messageID: number): ListData {
-		const limit = this.limit
+		return {
+			loadMoreHref: this.loadMoreHref(list, messageID),
+			noMessagesText: this.translate("noMessagesText"),
+			messages: list.messages.map(message => this.buildMessage(message)),
+		}
+	}
+
+	private buildMessage(message: Message) {
+		const { ID, title, text, count, highlight, messages: childList } = message
+		const children = childList.messages.length ? this.buildList(childList, ID) : undefined
 
 		return {
-			messageID,
-			isLastPage: list.isLastPage,
-			hasPagination: !(list.isFirstPage && list.isLastPage),
-			loadMoreHref: this.href(undefined, { [messageID]: `${list.count + limit},${list.offset}` }),
-			noMessagesText: this.translate("noMessagesText"),
-			messages: list.messages.map(message => {
-				const { ID, title, text, count, highlight, name } = message
-				const openPath = this.isMobile ? `/${name}/tree` : this.isAuthed ? `/${name}/new` : `/${name}`
-
-				return {
-					ID, title, text, count, highlight,
-					draggable: this.isAuthed,
-					showMessageLink: this.isAuthed || count > 0,
-					messageHref: this.href(this.parentName ? `/${this.parentName}/${name}` : `/messages/${ID}`),
-					openMessageHref: this.href(openPath),
-					foldHref: count ? this.href(undefined, { [ID]: null }) : undefined,
-					unfoldHref: count ? this.href(undefined, { [ID]: `${limit},0` }) : undefined,
-					messages: message.messages.messages.length ? this.buildList(message.messages, ID) : undefined,
-				}
-			}),
+			ID, title, text, count, highlight,
+			draggable: this.isAuthed,
+			messageHref: this.messageHref(message),
+			openMessageHref: this.openMessageHref(message),
+			toggleHref: this.toggleHref(message, !!children),
+			children,
 		}
+	}
+
+	private messageHref({ ID, name }: Message) {
+		return this.href(this.parentName ? `/${this.parentName}/${name}` : `/messages/${ID}`)
+	}
+
+	private openMessageHref({ name, count }: Message) {
+		if (!this.isAuthed && !count) return
+
+		if (this.isMobile) return this.href(`/${name}/tree`)
+
+		return this.href(this.isAuthed ? `/${name}/new` : `/${name}`)
+	}
+
+	private toggleHref({ ID, count }: Message, expanded: boolean) {
+		if (!count) return
+
+		return this.href(undefined, { [ID]: expanded ? null : `${this.limit},0` })
+	}
+
+	private loadMoreHref(list: MessagesList, messageID: number) {
+		if (list.isLastPage) return
+
+		return this.href(undefined, { [messageID]: `${list.count + this.limit},${list.offset}` })
 	}
 }

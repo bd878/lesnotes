@@ -4,13 +4,12 @@ export default class ContentBuilder implements Builder {
 	private messageEditForm?: object
 	private messageView?: object
 	private newMessageForm?: object
-	private nestedMessageView?: object
 	private messagePath?: object
 	private header?: object
 	private messagesTree?: object
+	private messagesList?: object
 	private messageFeatures?: object
 	private controlPanel?: object
-	private messageHeader?: object
 
 	addMessagesTree(tree: Builder) {
 		this.messagesTree = tree.build()
@@ -18,8 +17,8 @@ export default class ContentBuilder implements Builder {
 		return this
 	}
 
-	addMessageHeader(header: Builder) {
-		this.messageHeader = header.build()
+	addMessagesList(list: Builder) {
+		this.messagesList = list.build()
 
 		return this
 	}
@@ -48,12 +47,6 @@ export default class ContentBuilder implements Builder {
 		return this
 	}
 
-	addNestedMessageView(view: Builder) {
-		this.nestedMessageView = view.build()
-
-		return this
-	}
-
 	addControlPanel(panel: Builder) {
 		this.controlPanel = panel.build()
 
@@ -74,22 +67,19 @@ export default class ContentBuilder implements Builder {
 
 	build() {
 		return {
-			hasFeatures: this.messageFeatures != undefined,
 			hasMessage: this.messageView != undefined
 						|| this.messageEditForm != undefined
 						|| this.newMessageForm != undefined,
-			hasMessagesTree: this.messagesTree != undefined,
 
 			messagePath: this.messagePath,
 			messageEditForm: this.messageEditForm,
 			messageView: this.messageView,
-			nestedMessageView: this.nestedMessageView,
 			header: this.header,
 			messageFeatures: this.messageFeatures,
 			newMessageForm: this.newMessageForm,
 			messagesTree: this.messagesTree,
+			messagesList: this.messagesList,
 			controlPanel: this.controlPanel,
-			messageHeader: this.messageHeader,
 		}
 	}
 }

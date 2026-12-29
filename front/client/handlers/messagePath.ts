@@ -1,8 +1,10 @@
+import type { Context } from '../types/context'
+
 import * as is from '../third_party/is';
 import {EmptyMessage} from '../api/models/message';
 import readPathJson from '../api/readPathJson';
 
-async function messagePath(ctx, next) {
+async function messagePath(ctx: Context, next) {
 	const token = ctx.state.token
 
 	ctx.log.info("--> messagePath")

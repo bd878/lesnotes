@@ -14,4 +14,4 @@ function init() {
 	elems.messagesListElem.addEventListener('scroll',     debounce(e => onMessagesListScroll(elems, e), 1000))
 }
 
-window.addEventListener("load", init)
+init()

@@ -16,15 +16,15 @@
 		</div>
 	{{/if}}
 
-	{{#if hasFeatures}}
+	{{#if messageFeatures}}
 		<div class="mb-5 small:mb-3">
-			{{#if messageFeatures}}{{> messageFeatures messageFeatures}}{{/if}}
+			{{> messageFeatures messageFeatures}}
 		</div>
 	{{/if}}
 
-	{{#if hasMessagesTree}}
+	{{#if messagesTree}}
 		<div class="h-0 grow mb-5 small:mb-3">
-			{{#if messagesTree}}{{> messagesTree messagesTree}}{{/if}}
+			{{> messagesTree messagesTree}}
 		</div>
 	{{/if}}
 

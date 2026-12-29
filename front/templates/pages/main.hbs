@@ -1,0 +1,15 @@
+{{#> layouts/default}}
+	<div class="mt-2 max-w-md min-w-3xs w-full">
+		<div class="flex flex-row justify-between {{#if @isMobile}}mb-3{{else}}mb-4{{/if}}">
+			{{> sidebar content.sidebar}}
+
+			{{#with content.authorization}}
+				<div class="py-1">
+					<a href="{{loginHref}}" class="underline hover:text-blue-600">{{login}}</a>
+					|
+					<a href="{{signupHref}}" class="underline hover:text-blue-600">{{signup}}</a>
+				</div>
+			{{/with}}
+		</div>
+	</div>
+{{/layouts/default}}

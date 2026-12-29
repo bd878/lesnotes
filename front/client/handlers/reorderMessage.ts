@@ -1,6 +1,8 @@
+import type { Context } from '../types/context'
+
 import api from '../api'
 
-async function reorderMessage(ctx) {
+async function reorderMessage(ctx: Context) {
 	const token = ctx.state.token
 	if (!token) {
 		ctx.status = 401

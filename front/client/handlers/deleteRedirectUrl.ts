@@ -1,6 +1,8 @@
+import type { Context } from '../types/context'
+
 import * as is from '../third_party/is'
 
-async function deleteRedirectUrl(ctx, next) {
+async function deleteRedirectUrl(ctx: Context, next) {
 	ctx.log.info("--> deleteRedirectUrl")
 
 	if (is.notEmpty(ctx.params.parentName)) {

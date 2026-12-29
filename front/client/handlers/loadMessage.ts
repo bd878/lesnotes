@@ -1,9 +1,11 @@
-import type { Message, File } from '../api/models'
+import type { File } from '../api/models'
 import type { FileWithMime } from '../types'
+import type { Context } from '../types/context'
+
 import readMessageJson, { EmptyReadMessage } from '../api/readMessageJson';
 import * as is from '../third_party/is';
 
-async function loadMessage(ctx, next) {
+async function loadMessage(ctx: Context, next) {
 	const id = ctx.state.messageID
 	const name = ctx.state.messageName || ""
 	const userID = parseInt(ctx.params.user) || 0
@@ -11,35 +13,38 @@ async function loadMessage(ctx, next) {
 
 	ctx.log.info("--> loadMessage")
 
+	let result: typeof EmptyReadMessage
+
 	if (is.notEmpty(token)) {
 		if (is.notEmpty(id)) {
-			ctx.state.message = await readMessageJson(token, 0 /* me */, id)
+			result = await readMessageJson(token, 0 /* me */, id)
 		} else if (is.notEmpty(name)) {
-			ctx.state.message = await readMessageJson(token, 0 /* me */, 0, name /* public name */)
+			result = await readMessageJson(token, 0 /* me */, 0, name /* public name */)
 		}
 	} else if (is.notEmpty(userID)) {
 		if (is.notEmpty(id)) {
-			ctx.state.message = await readMessageJson("", userID, id)
+			result = await readMessageJson("", userID, id)
 		}
 	} else if (is.notEmpty(name)) {
-		ctx.state.message = await readMessageJson("", 0 /* public */, 0, name /* public name */)
+		result = await readMessageJson("", 0 /* public */, 0, name /* public name */)
 	} else if (is.notEmpty(id)) {
-		ctx.state.message = await readMessageJson("", 0 /* public */, id)
+		result = await readMessageJson("", 0 /* public */, id)
 	}
 
-	if (is.notEmpty(ctx.state.message)) {
-		if (ctx.state.message.error.error) {
-			ctx.log.error(ctx.state.message.error)
+	if (is.notEmpty(result)) {
+		if (result.error.error) {
+			ctx.log.error(result.error)
 			ctx.body = "error"
 			ctx.status = 400;
 			return;
 		}
 
-		ctx.state.message = ctx.state.message.message
-		ctx.state.message.files = ctx.state.message.files.map(fileWithMime)
-		ctx.state.message.files.sort(sortImagesFirst)
+		ctx.state.message = {
+			...result.message,
+			files: result.message.files.map(fileWithMime).sort(sortImagesFirst),
+		}
 	} else {
-		ctx.state.message = EmptyReadMessage.message
+		ctx.state.message = { ...EmptyReadMessage.message, files: [] }
 	}
 
 	await next()

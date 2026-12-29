@@ -1,15 +1,17 @@
+import type { Context } from '../types/context'
+
 import api from '../api';
 import { PublicUser } from '../api/models/user';
 
 function log(f) {
-	return async function getMeLog(ctx, next) {
+	return async function getMeLog(ctx: Context, next) {
 		ctx.log.info("--> getMe")
 		await f(ctx, next)
 		ctx.log.info("<-- getMe")
 	}
 }
 
-async function getMe(ctx, next) {
+async function getMe(ctx: Context, next) {
 	const resp = await api.getMeJson(ctx.cookies.get("token"))
 
 	const { error, status, code } = resp.error

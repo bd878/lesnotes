@@ -41,7 +41,6 @@ for host in ${HOSTS[@]}; do
     ssh "$host" "sudo systemctl stop front"
 
     scp -r build/* $host:/srv/gallery/$ENV/front/build/
-    scp -r templates/* $host:/srv/gallery/$ENV/front/templates/
     scp -r node_modules/ $host:/srv/gallery/$ENV/front/
     scp -r public/* $host:/srv/gallery/$ENV/front/public/
     scp -r package.json $host:/srv/gallery/$ENV/front/

@@ -1,15 +1,15 @@
-import type { Builder, Translate } from './builder'
-import type { Href } from '../utils/href'
+import type { Builder, Href, Translate } from './builder'
 import type { Assets } from '../rendering/assets'
+
 import crop from '../utils/crop'
 
 export default class LayoutBuilder implements Builder {
-	private header?: object
 	private content?: object
 	private title = "Les Notes"
 	private lang = "en"
 	private theme = "light"
 	private fontSize = "medium"
+	private settings?: object
 	private footer?: Record<string, string>
 
 	constructor(
@@ -26,14 +26,14 @@ export default class LayoutBuilder implements Builder {
 		return this
 	}
 
-	addHeader(header: Builder) {
-		this.header = header.build()
+	addTitle(title: string) {
+		this.title = crop(title, 40)
 
 		return this
 	}
 
-	addTitle(title: string) {
-		this.title = crop(title, 40)
+	addSettings(settings: Builder) {
+		this.settings = settings.build()
 
 		return this
 	}
@@ -59,9 +59,9 @@ export default class LayoutBuilder implements Builder {
 
 	build() {
 		return {
-			header: this.header,
 			content: this.content,
 			footer: this.footer,
+			settings: this.settings,
 			title: this.title,
 			lang: this.lang,
 			theme: this.theme,

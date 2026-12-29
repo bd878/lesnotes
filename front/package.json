@@ -2,11 +2,11 @@
 	"name": "@bd878/galleryserver",
 	"version": "1.0.0",
 	"description": "gallery front",
-	"main": "client/index.js",
+	"main": "build/index.js",
 	"author": "bd878",
 	"license": "MIT",
 	"scripts": {
-		"start": "node ./client/index.ts",
+		"start": "node ./build/index.js",
 		"server": "npx tsc -p tsconfig-server.json && node ./scripts/build-server.js",
 		"gui": "npx tsc -p tsconfig-gui.json && node ./scripts/build-gui.js"
 	},

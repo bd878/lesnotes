@@ -1,11 +1,10 @@
-import type { Builder, Translate } from './builder'
-import type { Href } from '../utils/href'
+import type { Builder, Href, Translate } from './builder'
 
 export default class MainBuilder implements Builder {
 	private sidebar?: object
 	private authorization?: { loginHref: string, signupHref: string, login: string, signup: string }
 
-	constructor(private readonly href: Href, private readonly translate: Translate, private readonly backendURL: string) {}
+	constructor(private readonly href: Href, private readonly translate: Translate) {}
 
 	addAuthorization() {
 		this.authorization = {
@@ -24,8 +23,6 @@ export default class MainBuilder implements Builder {
 
 	build() {
 		return {
-			authUrl: `https://${this.backendURL}/tg_auth`,
-
 			sidebar: this.sidebar,
 			authorization: this.authorization,
 		}

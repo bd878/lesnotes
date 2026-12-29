@@ -1,0 +1,17 @@
+<div id="search-list" class="flex flex-col w-full max-w-lg">
+	<ul class="flex flex-col grow overflow-y-auto">
+		{{#each messages}}
+			<li id="list-{{ID}}" class="flex flex-row max-w-full whitespace-nowrap justify-between">
+				<a href="{{messageHref}}" target="_self" data-message-id="{{ID}}" class="overflow-hidden text-ellipsis mr-2 dark:hover:bg-slate-600 dark:hover:text-white hover:bg-gray-300 w-full">
+					{{label}}
+				</a>
+
+				<a href="{{openMessageHref}}" target="_self" class="dark:hover:text-white {{#unless @isMobile}}px-4 {{/unless}}hover:bg-blue-100 dark:hover:bg-slate-600">
+					&gt;&gt;
+				</a>
+			</li>
+		{{else}}
+			<li class="text-gray-600 italic">{{noMessagesText}}</li>
+		{{/each}}
+	</ul>
+</div>

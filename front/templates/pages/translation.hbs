@@ -1,0 +1,27 @@
+{{#> layouts/default}}
+	{{#with content}}
+		<div class="h-full max-w-full flex flex-row">
+			<div class="min-w-fit max-w-fit ml-8">
+				{{#if sidebar}}{{> sidebar sidebar}}{{/if}}
+			</div>
+
+			{{#if translation}}
+				<div class="min-w-lg max-w-lg flex flex-row ml-8">
+					<div class="flex flex-col w-full">
+						{{#if translations}}{{> translations translations}}{{/if}}
+
+						<div class="h-full flex flex-col grow p-2 border border-1 border-solid rounded-md">
+							{{> translationView translation=translation}}
+						</div>
+					</div>
+				</div>
+			{{/if}}
+
+			<div class="ml-8 mr-8 flex flex-col max-w-md min-w-md overflow-x-hidden {{#if @isMobile}}overflow-y-auto{{else}}h-full{{/if}}">
+				{{#if messageNavigation}}{{> messageNavigation messageNavigation}}{{/if}}
+				{{#if filesView}}{{> filesView filesView}}{{/if}}
+				{{#if comments}}{{> comments comments}}{{/if}}
+			</div>
+		</div>
+	{{/with}}
+{{/layouts/default}}

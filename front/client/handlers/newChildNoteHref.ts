@@ -1,6 +1,8 @@
+import type { Context } from '../types/context'
+
 import * as is from '../third_party/is'
 
-async function newChildNoteHref(ctx, next) {
+async function newChildNoteHref(ctx: Context, next) {
 	ctx.log.info("--> newChildNoteHref")
 
 	if (is.notEmpty(ctx.state.parentName)) {

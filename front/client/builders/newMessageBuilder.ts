@@ -1,5 +1,4 @@
-import type { Builder, Translate } from './builder'
-import type { Href } from '../utils/href'
+import type { Builder, Href, Translate } from './builder'
 import type { FileWithMime } from '../types'
 
 export default class NewMessageBuilder implements Builder {
@@ -34,7 +33,6 @@ export default class NewMessageBuilder implements Builder {
 
 	build() {
 		return {
-			hasFiles: this.filesList != undefined,
 			filesSummary: this.translate("filesSummary"),
 			titlePlaceholder: this.translate("titlePlaceholder"),
 			textPlaceholder: this.translate("textPlaceholder"),

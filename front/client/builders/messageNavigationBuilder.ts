@@ -1,5 +1,4 @@
-import type { Builder, Translate } from './builder'
-import type { Href } from '../utils/href'
+import type { Builder, Href, Translate } from './builder'
 
 export default class MessageNavigationBuilder implements Builder {
 	private attachments = false

@@ -1,6 +1,6 @@
 import type { Message } from '../api/models'
-import type { Builder } from './builder'
-import type { Href } from '../utils/href'
+import type { Builder, Href } from './builder'
+
 import crop from '../utils/crop'
 
 export default class MessagePathBuilder implements Builder {

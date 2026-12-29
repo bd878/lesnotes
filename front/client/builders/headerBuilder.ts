@@ -1,9 +1,8 @@
-import type { Builder, Translate } from './builder'
-import type { Href } from '../utils/href'
+import type { Builder, Href, Translate } from './builder'
 
 export default class HeaderBuilder implements Builder {
 	private searchForm?: object
-	private newNote?: { newNoteButton: string, newNoteHref: string }
+	private newNote?: object
 	private auth?: object
 
 	constructor(private readonly href: Href, private readonly translate: Translate) {}

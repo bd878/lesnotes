@@ -1,7 +1,9 @@
+import type { Context } from '../types/context'
+
 import * as is from '../third_party/is';
 import api from '../api';
 
-async function notAuthed(ctx, next) {
+async function notAuthed(ctx: Context, next) {
 	ctx.log.info("--> notAuthed")
 
 	if (is.undef(ctx.state.token)) {

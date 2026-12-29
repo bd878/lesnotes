@@ -180,7 +180,7 @@ const texts = {
 		terms: "Einrichtung",
 		contact: "Kontakt",
 		docs: "Dokumentation",
-		fontSizeHeader: ""
+		fontSizeHeader: "Schriftgröße"
 	},
 	"fr": {
 		logout: "se déconnecter",
@@ -200,7 +200,7 @@ const texts = {
 		edit: "modifier",
 		publish: "publier",
 		private: "cacher",
-		updateButton: "rénover",
+		updateButton: "Enregistrer",
 		selectFiles: "sélectionner",
 		cancelButton: "annuler",
 		filesPlaceholder: "Fichier",
@@ -208,7 +208,7 @@ const texts = {
 		newMessageText: "Votre texte...",
 		noMessagesText: "pas de texte",
 		themeHeader: "Mode",
-		langHeader: "Language",
+		langHeader: "Langue",
 		darkTheme: "sombre",
 		lightTheme: "classique",
 		messagesSection: "Notes",
@@ -241,7 +241,7 @@ const texts = {
 		terms: "Règles",
 		contact: "Contacts",
 		docs: "Détails téchniques",
-		fontSizeHeader: ""
+		fontSizeHeader: "Taille du texte"
 	}
 }
 

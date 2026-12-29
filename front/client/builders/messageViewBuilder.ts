@@ -1,5 +1,4 @@
-import type { Builder } from './builder'
-import type { Href } from '../utils/href'
+import type { Builder, Href } from './builder'
 import type { Message } from '../api/models'
 
 export default class MessageViewBuilder implements Builder {

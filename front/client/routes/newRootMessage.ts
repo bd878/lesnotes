@@ -1,33 +1,41 @@
+import type { Context } from '../types/context'
+
 import NewMessageBuilder from '../builders/newMessageBuilder'
 import ContentBuilder from '../builders/contentBuilder'
 import LayoutBuilder from '../builders/layoutBuilder';
+import SettingsBuilder from '../builders/settingsBuilder';
 import AuthBuilder from '../builders/authBuilder';
 import HeaderBuilder from '../builders/headerBuilder';
 import ControlPanelBuilder from '../builders/controlPanelBuilder';
 import SearchFormBuilder from '../builders/searchFormBuilder';
 import MessagesListBuilder from '../builders/messagesListBuilder';
 import MessagesTreeBuilder from '../builders/messagesTreeBuilder';
+import { render } from '../rendering/renderer'
+import { assets } from '../rendering/assets'
 
-async function newRootMessage(ctx) {
+async function newRootMessage(ctx: Context) {
 	ctx.log.info("--> newMessage")
 
-	const { href, translate } = ctx.state
 	const { isMobile } = ctx.userAgent
 
 	const panel = new ControlPanelBuilder()
-	const messageForm = new NewMessageBuilder(href, translate)
+	const messageForm = new NewMessageBuilder(ctx.state.href, ctx.state.translate)
 	const content = new ContentBuilder()
-	const layout = new LayoutBuilder(href, translate, ctx.assets)
-		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
-	const header = new HeaderBuilder(href, translate)
-	const messagesList = new MessagesListBuilder(href, translate, isMobile, parseInt(LIMIT))
-	const auth = new AuthBuilder(href, translate)
-	const searchForm = new SearchFormBuilder(href, translate)
+	const settings = new SettingsBuilder(ctx.state.href, ctx.state.translate)
+	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
+	const header = new HeaderBuilder(ctx.state.href, ctx.state.translate)
+	const messagesList = new MessagesListBuilder(ctx.state.href, ctx.state.translate, isMobile, parseInt(LIMIT))
+	const auth = new AuthBuilder(ctx.state.href, ctx.state.translate)
+	const searchForm = new SearchFormBuilder(ctx.state.href, ctx.state.translate)
 	const tree = new MessagesTreeBuilder()
+
+	messagesList
+		.addParentName(ctx.state.parentName)
+		.addIsAuthed(ctx.state.isAuthed)
 
 	if (!isMobile) {
 		content.addMessagesTree(
-			tree.addList(messagesList.addTree(ctx.state.tree, ctx.state.parentName, ctx.state.isAuthed))
+			tree.addList(messagesList.addTree(ctx.state.tree))
 		)
 	}
 
@@ -36,6 +44,8 @@ async function newRootMessage(ctx) {
 	}
 
 	layout
+		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
+		.addSettings(settings.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize))
 		.addFooter()
 		.addContent(
 			content
@@ -48,7 +58,7 @@ async function newRootMessage(ctx) {
 				.addHeader(header.addNewNote(ctx.state.newNoteHref))
 		)
 
-	ctx.body = ctx.render("home", layout.build(), isMobile)
+	ctx.body = render("home", layout.build(), isMobile)
 	ctx.status = 200;
 
 	ctx.log.info("<-- newMessage")

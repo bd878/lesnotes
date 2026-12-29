@@ -1,10 +1,9 @@
-import type { Builder, Translate } from './builder'
-import type { Href } from '../utils/href'
+import type { Builder, Href, Translate } from './builder'
 
 export default class SignupBuilder implements Builder {
-	private username?: { usernamePlaceholder: string }
-	private password?: { passwordPlaceholder: string }
-	private submit?: { href: string, submitText: string, linkText: string }
+	private username?: object
+	private password?: object
+	private submit?: object
 	private sidebar?: object
 	private error?: string
 

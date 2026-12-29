@@ -3,6 +3,7 @@
 	"name": "front",
 	"addr": "127.0.0.1",
 	"basedir": "",
+	"public_path": "public",
 	"https": "1",
 	"domain": "dev.lesnotes.space",
 	"public_user_id": "9999999",

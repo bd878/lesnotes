@@ -1,0 +1,10 @@
+<ul{{#unless @isMobile}} class="grow h-0 overflow-y-auto"{{/unless}}>
+	{{#each files}}
+		<li class="mt-2 first:mt-0">
+			<a href="{{fileHref}}" target="_blank" rel="noopener noreferrer" class="mb-1 overflow-hidden cursor-pointer dark:text-blue-600 dark:hover:text-white italic text-blue-600 text-sm">{{name}}</a>
+			{{#if isImage}}
+				<img class="w-full" alt="{{name}}" src="{{imgSrc}}" />
+			{{/if}}
+		</li>
+	{{/each}}
+</ul>
