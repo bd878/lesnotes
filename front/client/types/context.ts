@@ -13,6 +13,8 @@ export interface State {
 	token?: string
 	me?: User
 	isAuthed: boolean
+	isOwner?: boolean
+	isTreeOwner?: boolean
 	error?: string
 
 	nav: "" | "files" | "comments" | "trans"

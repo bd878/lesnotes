@@ -16,24 +16,20 @@ import { assets } from '../rendering/assets'
 async function rootMessage(ctx: Context) {
 	ctx.log.info("--> rootMessage")
 
-	const { isMobile } = ctx.userAgent
-
 	const panel = new ControlPanelBuilder()
 	const content = new ContentBuilder()
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
-	const view = new MessageViewBuilder(ctx.state.href, DOMAIN)
+	const view = new MessageViewBuilder(ctx.state.href, DOMAIN, ctx.state.isOwner)
 	const header = new HeaderBuilder(ctx.state.href, ctx.state.translate)
 	const auth = new AuthBuilder(ctx.state.href, ctx.state.translate)
 	const searchForm = new SearchFormBuilder(ctx.state.href, ctx.state.translate)
-	const messagePath = new MessagePathBuilder(ctx.state.href, isMobile)
-	const messagesList = new MessagesListBuilder(ctx.state.href, ctx.state.translate, isMobile, parseInt(LIMIT))
+	const messagePath = new MessagePathBuilder(ctx.state.href, ctx.userAgent.isMobile)
+	const messagesList = new MessagesListBuilder(ctx.state.href, ctx.state.translate, ctx.userAgent.isMobile, ctx.state.isTreeOwner, parseInt(LIMIT))
 	const tree = new MessagesTreeBuilder()
 
-	messagesList
-		.addParentName(ctx.state.parentName)
-		.addIsAuthed(ctx.state.isAuthed)
+	messagesList.addParentName(ctx.state.parentName)
 
-	if (isMobile) {
+	if (ctx.userAgent.isMobile) {
 		content.addMessagePath(messagePath.addPath(ctx.state.messagePath || []))
 	} else {
 		content.addMessagesTree(tree.addList(messagesList.addTree(ctx.state.tree)))
@@ -54,7 +50,7 @@ async function rootMessage(ctx: Context) {
 						.addDeleteRedirectUrl(ctx.state.deleteRedirectUrl)
 						.addRedirectUrl("")
 						.addMessageEditHref(ctx.state.messageEditHref)
-						.addMessage(ctx.state.message, ctx.state.isAuthed)
+						.addMessage(ctx.state.message)
 				)
 				.addHeader(
 					header
@@ -64,7 +60,7 @@ async function rootMessage(ctx: Context) {
 				.addControlPanel(panel.addAuth(auth.addLogout()))
 		)
 
-	ctx.body = render("message", layout.build(), isMobile)
+	ctx.body = render("message", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200
 
 	ctx.log.info("<-- rootMessage")

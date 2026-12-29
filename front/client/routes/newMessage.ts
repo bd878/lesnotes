@@ -16,8 +16,6 @@ import { assets } from '../rendering/assets'
 async function newMessage(ctx: Context) {
 	ctx.log.info("--> newMessage")
 
-	const { isMobile } = ctx.userAgent
-
 	const panel = new ControlPanelBuilder()
 	const messageForm = new NewMessageBuilder(ctx.state.href, ctx.state.translate)
 	const content = new ContentBuilder()
@@ -25,15 +23,13 @@ async function newMessage(ctx: Context) {
 	const header = new HeaderBuilder(ctx.state.href, ctx.state.translate)
 	const auth = new AuthBuilder(ctx.state.href, ctx.state.translate)
 	const searchForm = new SearchFormBuilder(ctx.state.href, ctx.state.translate)
-	const messagesList = new MessagesListBuilder(ctx.state.href, ctx.state.translate, isMobile, parseInt(LIMIT))
-	const messagePath = new MessagePathBuilder(ctx.state.href, isMobile)
+	const messagesList = new MessagesListBuilder(ctx.state.href, ctx.state.translate, ctx.userAgent.isMobile, ctx.state.isTreeOwner, parseInt(LIMIT))
+	const messagePath = new MessagePathBuilder(ctx.state.href, ctx.userAgent.isMobile)
 	const tree = new MessagesTreeBuilder()
 
-	messagesList
-		.addParentName(ctx.state.parentName)
-		.addIsAuthed(ctx.state.isAuthed)
+	messagesList.addParentName(ctx.state.parentName)
 
-	if (!isMobile) {
+	if (!ctx.userAgent.isMobile) {
 		content
 			.addMessagesTree(
 				tree
@@ -68,7 +64,7 @@ async function newMessage(ctx: Context) {
 				)
 		)
 
-	ctx.body = render("home", layout.build(), isMobile)
+	ctx.body = render("home", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200
 
 	ctx.log.info("<-- newMessage")

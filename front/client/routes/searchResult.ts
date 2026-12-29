@@ -13,14 +13,12 @@ import { assets } from '../rendering/assets'
 async function searchResult(ctx: Context) {
 	ctx.log.info("--> searchResult")
 
-	const { isMobile } = ctx.userAgent
-
 	const panel = new ControlPanelBuilder()
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
 	const auth = new AuthBuilder(ctx.state.href, ctx.state.translate)
 	const header = new HeaderBuilder(ctx.state.href, ctx.state.translate)
 	const content = new ContentBuilder()
-	const messagesList = new SearchMessagesListBuilder(ctx.state.href, ctx.state.translate, isMobile)
+	const messagesList = new SearchMessagesListBuilder(ctx.state.href, ctx.state.translate, ctx.userAgent.isMobile)
 	const searchForm = new SearchFormBuilder(ctx.state.href, ctx.state.translate)
 
 	searchForm
@@ -43,7 +41,7 @@ async function searchResult(ctx: Context) {
 				.addMessagesList(messagesList.addList(ctx.state.list))
 		)
 
-	ctx.body = render("search", layout.build(), isMobile)
+	ctx.body = render("search", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200;
 
 	ctx.log.info("<-- searchResult")

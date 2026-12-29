@@ -15,16 +15,14 @@ import { assets } from '../rendering/assets'
 async function searchMessage(ctx: Context) {
 	ctx.log.info("--> searchMessage")
 
-	const { isMobile } = ctx.userAgent
-
 	const panel = new ControlPanelBuilder()
-	const view = new MessageViewBuilder(ctx.state.href, DOMAIN)
+	const view = new MessageViewBuilder(ctx.state.href, DOMAIN, ctx.state.isOwner)
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
 	const auth = new AuthBuilder(ctx.state.href, ctx.state.translate)
 	const header = new HeaderBuilder(ctx.state.href, ctx.state.translate)
-	const messagePath = new MessagePathBuilder(ctx.state.href, isMobile)
+	const messagePath = new MessagePathBuilder(ctx.state.href, ctx.userAgent.isMobile)
 	const content = new ContentBuilder()
-	const messagesList = new SearchMessagesListBuilder(ctx.state.href, ctx.state.translate, isMobile)
+	const messagesList = new SearchMessagesListBuilder(ctx.state.href, ctx.state.translate, ctx.userAgent.isMobile)
 	const searchForm = new SearchFormBuilder(ctx.state.href, ctx.state.translate)
 
 	searchForm
@@ -32,7 +30,7 @@ async function searchMessage(ctx: Context) {
 		.addMessageID(ctx.state.search.id)
 		.addMessageName(ctx.state.search.name)
 
-	if (!isMobile) {
+	if (!ctx.userAgent.isMobile) {
 		content.addMessagesList(messagesList.addList(ctx.state.list))
 	}
 
@@ -57,11 +55,11 @@ async function searchMessage(ctx: Context) {
 					view
 						.addDeleteRedirectUrl(ctx.state.deleteRedirectUrl)
 						.addMessageEditHref(ctx.state.messageEditHref)
-						.addMessage(ctx.state.message, ctx.state.isAuthed)
+						.addMessage(ctx.state.message)
 				)
 		)
 
-	ctx.body = render("search", layout.build(), isMobile)
+	ctx.body = render("search", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200;
 
 	ctx.log.info("<-- searchMessage")

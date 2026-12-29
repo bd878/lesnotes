@@ -16,24 +16,24 @@ import { assets } from '../rendering/assets'
 async function publicMessage(ctx: Context) {
 	ctx.log.info("--> publicMessage")
 
-	const { isMobile } = ctx.userAgent
-
 	const panel = new ControlPanelBuilder()
 	const content = new ContentBuilder()
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
-	const view = new MessageViewBuilder(ctx.state.href, DOMAIN)
+	const view = new MessageViewBuilder(ctx.state.href, DOMAIN, ctx.state.isOwner)
 	const header = new HeaderBuilder(ctx.state.href, ctx.state.translate)
 	const auth = new AuthBuilder(ctx.state.href, ctx.state.translate)
 	const searchForm = new SearchFormBuilder(ctx.state.href, ctx.state.translate)
-	const messagePath = new MessagePathBuilder(ctx.state.href, isMobile)
-	const messagesList = new MessagesListBuilder(ctx.state.href, ctx.state.translate, isMobile, parseInt(LIMIT))
+	const messagePath = new MessagePathBuilder(ctx.state.href, ctx.userAgent.isMobile)
+	const messagesList = new MessagesListBuilder(ctx.state.href, ctx.state.translate, ctx.userAgent.isMobile, ctx.state.isTreeOwner, parseInt(LIMIT))
 	const tree = new MessagesTreeBuilder()
 
-	messagesList
-		.addParentName(ctx.state.parentName)
-		.addIsAuthed(ctx.state.isAuthed)
+	messagesList.addParentName(ctx.state.parentName)
 
-	if (isMobile) {
+	if (ctx.state.isOwner) {
+		header.addNewNote(ctx.state.newNoteHref)
+	}
+
+	if (ctx.userAgent.isMobile) {
 		content.addMessagePath(messagePath.addPath(ctx.state.messagePath || []))
 	} else {
 		content
@@ -60,17 +60,13 @@ async function publicMessage(ctx: Context) {
 						.addDeleteRedirectUrl(ctx.state.deleteRedirectUrl)
 						.addRedirectUrl("")
 						.addMessageEditHref(ctx.state.messageEditHref)
-						.addMessage(ctx.state.message, ctx.state.isAuthed)
+						.addMessage(ctx.state.message)
 				)
-				.addHeader(
-					header
-						.addNewNote(ctx.state.newNoteHref)
-						.addSearch(searchForm)
-				)
-				.addControlPanel(panel.addAuth(auth.addLogout()))
+				.addHeader(header.addSearch(searchForm))
+				.addControlPanel(panel.addAuth(ctx.state.isAuthed ? auth.addLogout() : auth.addLogin()))
 		)
 
-	ctx.body = render("message", layout.build(), isMobile)
+	ctx.body = render("message", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200
 
 	ctx.log.info("<-- publicMessage")

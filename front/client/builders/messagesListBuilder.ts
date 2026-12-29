@@ -10,12 +10,12 @@ interface ListData {
 export default class MessagesListBuilder implements Builder<ListData> {
 	private tree: MessagesList
 	private parentName = ""
-	private isAuthed = false
 
 	constructor(
 		private readonly href: Href,
 		private readonly translate: Translate,
 		private readonly isMobile: boolean,
+		private readonly isOwner: boolean,
 		private readonly limit: number,
 	) {}
 
@@ -27,12 +27,6 @@ export default class MessagesListBuilder implements Builder<ListData> {
 
 	addParentName(parentName = "") {
 		this.parentName = parentName
-
-		return this
-	}
-
-	addIsAuthed(isAuthed = false) {
-		this.isAuthed = isAuthed
 
 		return this
 	}
@@ -55,7 +49,7 @@ export default class MessagesListBuilder implements Builder<ListData> {
 
 		return {
 			ID, title, text, count, highlight,
-			draggable: this.isAuthed,
+			draggable: this.isOwner,
 			messageHref: this.messageHref(message),
 			openMessageHref: this.openMessageHref(message),
 			toggleHref: this.toggleHref(message, !!children),
@@ -68,11 +62,11 @@ export default class MessagesListBuilder implements Builder<ListData> {
 	}
 
 	private openMessageHref({ name, count }: Message) {
-		if (!this.isAuthed && !count) return
+		if (!this.isOwner && !count) return
 
 		if (this.isMobile) return this.href(`/${name}/tree`)
 
-		return this.href(this.isAuthed ? `/${name}/new` : `/${name}`)
+		return this.href(this.isOwner ? `/${name}/new` : `/${name}`)
 	}
 
 	private toggleHref({ ID, count }: Message, expanded: boolean) {

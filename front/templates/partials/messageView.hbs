@@ -10,7 +10,7 @@
 			{{/if}}
 			<p class="w-full grow overflow-y-auto small:text-sm large:text-lg mb-1 px-1 resize-none text-start whitespace-pre-wrap wrap-break-word {{#if @isMobile}}h-full{{else}}h-0{{/if}}">{{message.text}}</p>
 
-			{{#if isAuthed}}
+			{{#if isOwner}}
 				<div class="flex flex-row justify-between items-end{{#if @isMobile}} px-1 mb-1{{/if}}">
 					<form
 						method="POST"

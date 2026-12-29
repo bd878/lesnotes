@@ -11,7 +11,7 @@ async function messageTree(ctx: Context) {
 	if (is.notEmpty(ctx.state.tree) && ctx.state.tree.count > 0 && ctx.userAgent.isMobile) {
 		await mobileTree(ctx)
 	} else {
-		if (ctx.state.isAuthed && ctx.userAgent.isMobile) {
+		if (ctx.state.isOwner && ctx.userAgent.isMobile) {
 			await newMessage(ctx)
 		} else {
 			await publicMessage(ctx)

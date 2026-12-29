@@ -16,8 +16,6 @@ import { assets } from '../rendering/assets'
 async function publicMessageEdit(ctx: Context) {
 	ctx.log.info("--> publicMessageEdit")
 
-	const { isMobile } = ctx.userAgent
-
 	const panel = new ControlPanelBuilder()
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
 	const messageForm = new MessageEditFormBuilder(ctx.state.href, ctx.state.translate, DOMAIN)
@@ -25,19 +23,17 @@ async function publicMessageEdit(ctx: Context) {
 	const header = new HeaderBuilder(ctx.state.href, ctx.state.translate)
 	const auth = new AuthBuilder(ctx.state.href, ctx.state.translate)
 	const searchForm = new SearchFormBuilder(ctx.state.href, ctx.state.translate)
-	const messagePath = new MessagePathBuilder(ctx.state.href, isMobile)
-	const messagesList = new MessagesListBuilder(ctx.state.href, ctx.state.translate, isMobile, parseInt(LIMIT))
+	const messagePath = new MessagePathBuilder(ctx.state.href, ctx.userAgent.isMobile)
+	const messagesList = new MessagesListBuilder(ctx.state.href, ctx.state.translate, ctx.userAgent.isMobile, ctx.state.isTreeOwner, parseInt(LIMIT))
 	const tree = new MessagesTreeBuilder()
 
-	messagesList
-		.addParentName(ctx.state.parentName)
-		.addIsAuthed(ctx.state.isAuthed)
+	messagesList.addParentName(ctx.state.parentName)
 
 	if (ctx.state.messageFeatures.hasFeatures()) {
 		content.addMessageFeatures(ctx.state.messageFeatures.addNavigation(ctx.state.messageNavigation))
 	}
 
-	if (!isMobile) {
+	if (!ctx.userAgent.isMobile) {
 		content
 			.addMessagesTree(
 				tree
@@ -72,7 +68,7 @@ async function publicMessageEdit(ctx: Context) {
 				.addControlPanel(panel.addAuth(auth.addLogout()))
 		)
 
-	ctx.body = render("messageEdit", layout.build(), isMobile)
+	ctx.body = render("messageEdit", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200
 
 	ctx.log.info("<-- publicMessageEdit")

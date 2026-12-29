@@ -2,13 +2,16 @@ import type { Builder, Href } from './builder'
 import type { Message } from '../api/models'
 
 export default class MessageViewBuilder implements Builder {
-	private isAuthed = false
 	private message?: Message
 	private redirectUrl = ""
 	private deleteRedirectUrl = ""
 	private editHref = ""
 
-	constructor(private readonly href: Href, private readonly domain: string) {}
+	constructor(
+		private readonly href: Href,
+		private readonly domain: string,
+		private readonly isOwner: boolean,
+	) {}
 
 	addRedirectUrl(redirectUrl: string) {
 		this.redirectUrl = redirectUrl
@@ -20,8 +23,7 @@ export default class MessageViewBuilder implements Builder {
 		return this
 	}
 
-	addMessage(message: Message, isAuthed: boolean) {
-		this.isAuthed = isAuthed
+	addMessage(message: Message) {
 		this.message = message
 		return this
 	}
@@ -34,7 +36,7 @@ export default class MessageViewBuilder implements Builder {
 	build() {
 		const editHref = this.editHref
 		return {
-			isAuthed: this.isAuthed,
+			isOwner: this.isOwner,
 			message: this.message,
 			editHref: editHref || this.href(`/messages/${this.message.ID}/edit`),
 			deleteAction: this.href("/message/delete"),
