@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -84,6 +85,15 @@ func (b *authBuilder) restoreAuthorizedUser(ctx context.Context, token string) (
 
 	if err != nil {
 		return nil, err
+	}
+
+	expiresAt, err := time.Parse(time.RFC3339, session.ExpiresAt)
+	if err != nil {
+		return nil, err
+	}
+
+	if !expiresAt.After(time.Now()) {
+		return nil, ErrNoSession
 	}
 
 	user, err := b.users.GetUser(ctx, session.UserID)
