@@ -52,7 +52,7 @@ async function newMessage(ctx: Context) {
 					messageForm
 						.addFilesList([])
 						.addMessageName(ctx.state.parentName)
-						.addMessageID(ctx.state.tree.parentID)
+						.addMessageID(ctx.state.message.ID)
 				)
 				.addControlPanel(
 					panel.addAuth(auth.addLogout())

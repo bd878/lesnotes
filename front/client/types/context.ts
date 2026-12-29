@@ -29,7 +29,6 @@ export interface State {
 	messageName: string
 	parentName: string
 	message?: MessageWithFilesMime
-	parentMessage?: Message
 	messagePath?: Message[]
 	messageFeatures?: MessageFeaturesBuilder
 	messageNavigation?: MessageNavigationBuilder

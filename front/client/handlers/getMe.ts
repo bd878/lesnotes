@@ -12,7 +12,13 @@ function log(f) {
 }
 
 async function getMe(ctx: Context, next) {
-	const resp = await getMeRequest(ctx.cookies.get("token"))
+	const token = ctx.cookies.get("token")
+	if (!token) {
+		ctx.state.me = PublicUser
+		return next()
+	}
+
+	const resp = await getMeRequest(token)
 
 	const { error, status, code } = resp.error
 	if (!error) {
