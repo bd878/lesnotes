@@ -11,6 +11,7 @@ import useragent from './handlers/useragent';
 import favicon from './handlers/favicon';
 import etag from './handlers/etag';
 import getMe from './handlers/getMe';
+import checkSession from './handlers/checkSession';
 import notAuthed from './handlers/notAuthed';
 import { desktopOnly, mobileOnly } from './handlers/device';
 import authed from './handlers/authed';
@@ -84,10 +85,10 @@ router
 		ctx.redirect('/')
 		ctx.status = 301
 	})
-	.get("main",                   "/",                             etag, noCache, getState, notAuthed, main)
-	.get("login",                  "/login",                        etag, noCache, getState, notAuthed, login)
+	.get("main",                   "/",                             etag, noCache, checkSession, getState, notAuthed, main)
+	.get("login",                  "/login",                        etag, noCache, checkSession, getState, notAuthed, login)
 	.get("logout",                 "/logout",                       etag, noCache, getState, expireToken, redirectLogin)
-	.get("signup",                 "/signup",                       etag, noCache, getState, notAuthed, signup)
+	.get("signup",                 "/signup",                       etag, noCache, checkSession, getState, notAuthed, signup)
 	.get("home",                   "/home",                         etag, noCache, getMe, getState, authed, newRootNoteHref, loadTree, checkOwnership, home)
 	.get("newRootMessage",         "/new",                          etag, noCache, getMe, getState, authed, newRootNoteHref, loadTree, checkOwnership, newRootMessage)
 	.get("message",                "/messages/:idOrName",           etag, noCache, getMe, getState, authed, newRootNoteHref, desktopOnly(loadTree), loadMessage, checkOwnership, messageParentName, mobileOnly(messagePath), messageFeatures, rootMessage)
@@ -97,17 +98,17 @@ router
 	.get("searchMessage",          "/search/:idOrName",             etag, noCache, getMe, getState, newRootNoteHref, desktopOnly(searchMessages), loadMessage, checkOwnership, messageParentName, messagePath, searchMessageEditHref, searchMessageDeleteRedirectUrl, messageFeatures, searchMessage)
 	.post("doLogin",               "/login",                        etag, getState, doLogin, redirectHome)
 	.post("doSignup",              "/signup",                       etag, getState, doSignup, redirectHome)
-	.post("doSendMessage",         "/message/send",                 getState, authed, sendMessage)
+	.post("doSendMessage",         "/message/send",                 checkSession, getState, authed, sendMessage)
 	.post("doSearch",              "/message/search",               etag, getState, redirectSearch)
-	.post("doDeleteMessage",       "/message/delete",               getState, authed, deleteMessage)
-	.post("doPublishMessage",      "/message/publish",              getState, authed, publishMessage)
-	.post("doPrivateMessage",      "/message/private",              getState, authed, privateMessage)
-	.post("doUpdateMessage",       "/message/update",               getState, authed, updateMessage)
+	.post("doDeleteMessage",       "/message/delete",               checkSession, getState, authed, deleteMessage)
+	.post("doPublishMessage",      "/message/publish",              checkSession, getState, authed, publishMessage)
+	.post("doPrivateMessage",      "/message/private",              checkSession, getState, authed, privateMessage)
+	.post("doUpdateMessage",       "/message/update",               checkSession, getState, authed, updateMessage)
 	.post("doReorderMessage",      "/message/reorder",              getState, reorderMessage)
-	.post("doDeleteTranslation",   "/translation/delete",           getState, authed, deleteTranslation)
-	.post("doUpdateTranslation",   "/translation/update",           getState, authed, updateTranslation)
+	.post("doDeleteTranslation",   "/translation/delete",           checkSession, getState, authed, deleteTranslation)
+	.post("doUpdateTranslation",   "/translation/update",           checkSession, getState, authed, updateTranslation)
 	.post("doSendComment",         "/comment/send",                 getState, sendComment)
-	.post("doSendTranslation",     "/translation/send",             getState, authed, sendTranslation)
+	.post("doSendTranslation",     "/translation/send",             checkSession, getState, authed, sendTranslation)
 	.get("publicMessage",          "/:messageOrParentName",         etag, noCache, getMe, getState, loadMessage, desktopOnly(loadTree), checkOwnership, messagePath, newChildNoteHref, messageEditHref, deleteRedirectUrl, messageFeatures, treeOrMessage)
 	.get("publicMessageTree",      "/:messageOrParentName/tree",    etag, noCache, getMe, getState, loadMessage, loadTree, checkOwnership, messagePath, newChildNoteHref, messageEditHref, deleteRedirectUrl, messageFeatures, messageTree)
 	.get("publicMessageEdit",      "/:messageOrParentName/edit",    etag, noCache, getMe, getState, authed, loadMessage, desktopOnly(loadTree), checkOwnership, requireMessageOwner, messagePath, newChildNoteHref, editHrefRedirect, messageFeatures, publicMessageEdit)

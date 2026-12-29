@@ -12,6 +12,7 @@ export interface State {
 	fontSize: string
 	token?: string
 	me?: User
+	session?: { expired: boolean }
 	isAuthed: boolean
 	isOwner?: boolean
 	isTreeOwner?: boolean

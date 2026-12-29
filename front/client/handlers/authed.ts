@@ -1,26 +1,11 @@
 import type { Context } from '../types/context'
 
-import * as is from '../third_party/is';
-import auth from '../api/auth'
-
-async function authed(ctx: Context, next) {
-	ctx.log.info("--> authed")
-
-	if (is.empty(ctx.state.token)) {
+export default async function authed(ctx: Context, next) {
+	if (!ctx.state.isAuthed) {
 		ctx.redirect('/login' + ctx.search)
 		ctx.status = 302
-	} else {
-		const resp = await auth(ctx.state.token)
-		if (resp.error.error || resp.expired) {
-			ctx.log.error(resp.error)
-			ctx.redirect('/login' + ctx.search)
-			ctx.status = 302
-		} else {
-			await next()
-		}
+		return
 	}
 
-	ctx.log.info("<-- authed")
+	await next()
 }
-
-export default authed

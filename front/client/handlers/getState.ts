@@ -67,6 +67,10 @@ function getToken(ctx: Context): string {
 }
 
 function getIsAuthed(ctx: Context): boolean {
+	if (ctx.state.session) {
+		return ctx.state.session.expired === false
+	}
+
 	const id = ctx.state.me?.ID
 	return id > 0 && id !== PublicUser.ID
 }
