@@ -1,7 +1,7 @@
 import type { Context } from '../types/context'
 
 import * as is from '../third_party/is'
-import api from '../api'
+import deleteMessageRequest from '../api/deleteMessage'
 
 async function deleteMessage(ctx: Context) {
 	ctx.log.info("--> deleteMessage")
@@ -14,7 +14,7 @@ async function deleteMessage(ctx: Context) {
 
 	const redirectUrl = form.deleteRedirectUrl
 
-	const response = await api.deleteMessageJson(ctx.state.token, parseInt(form.id) || 0)
+	const response = await deleteMessageRequest(ctx.state.token, parseInt(form.id) || 0)
 
 	if (response.error.error) {
 		ctx.log.error(response.error)

@@ -1,35 +1,17 @@
-import api from './api';
-import models from './models';
+import api from './api'
+import message from './models/message'
 
-async function readMessage(id: number) {
-	let result = {
-		error:    models.error(),
-		message:  models.message(),
+export default async function readMessage(token: string, user: number, id: number, name?: string) {
+	const result = await api("/messages/v2/read", {
+		body: { token, req: { user, id, name } },
+	})
+
+	if (result.error.error) {
+		return result
 	}
 
-	console.log("readMessage", "id", id)
-
-	try {
-		const [response, error] = await api('/messages/v1/read', {
-			queryParams: {
-				id: id,
-			},
-			method: "GET",
-			credentials: 'include',
-		});
-
-		if (error.error) {
-			result.error = models.error(error)
-		} else {
-			result.message = models.message(response.messages[0])
-		}
-	} catch (e) {
-		result.error.error   = true
-		result.error.status  = 500
-		result.error.explain = e.toString()
+	return {
+		message: message(result.response.messages[0]),
+		error: result.error,
 	}
-
-	return result;
 }
-
-export default readMessage;

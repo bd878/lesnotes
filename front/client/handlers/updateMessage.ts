@@ -1,7 +1,7 @@
 import type { Context } from '../types/context'
 
 import * as is from '../third_party/is'
-import api from '../api'
+import updateMessageRequest from '../api/updateMessage'
 
 async function updateMessage(ctx: Context, next) {
 	ctx.log.info("--> updateMessage")
@@ -30,7 +30,7 @@ async function updateMessage(ctx: Context, next) {
 
 	const messageID = parseInt(form.id) || 0;
 
-	const response = await api.updateMessageJson(ctx.state.token, messageID, form.text, form.title, form.name, fileIDs)
+	const response = await updateMessageRequest(ctx.state.token, messageID, form.text, form.title, form.name, fileIDs)
 
 	if (response.error.error) {
 		ctx.log.error(response.error)

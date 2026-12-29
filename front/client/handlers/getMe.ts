@@ -1,6 +1,6 @@
 import type { Context } from '../types/context'
 
-import api from '../api';
+import getMeRequest from '../api/getMe'
 import { PublicUser } from '../api/models/user';
 
 function log(f) {
@@ -12,7 +12,7 @@ function log(f) {
 }
 
 async function getMe(ctx: Context, next) {
-	const resp = await api.getMeJson(ctx.cookies.get("token"))
+	const resp = await getMeRequest(ctx.cookies.get("token"))
 
 	const { error, status, code } = resp.error
 	if (!error) {

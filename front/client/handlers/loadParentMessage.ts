@@ -1,6 +1,7 @@
 import type { Context } from '../types/context'
 
-import readMessageJson, { EmptyReadMessage } from '../api/readMessageJson';
+import readMessage from '../api/readMessage'
+import { EmptyMessage } from '../api/models/message'
 import * as is from '../third_party/is';
 
 async function loadParentMessage(ctx: Context, next) {
@@ -11,20 +12,20 @@ async function loadParentMessage(ctx: Context, next) {
 
 	ctx.log.info("--> loadParentMessage")
 
-	let result: typeof EmptyReadMessage
+	let result
 
 	if (is.notEmpty(token)) {
 		if (is.notEmpty(id)) {
-			result = await readMessageJson(token, 0 /* me */, id)
+			result = await readMessage(token, 0 /* me */, id)
 		} else if (is.notEmpty(name)) {
-			result = await readMessageJson(token, 0 /* me */, 0, name /* public name */)
+			result = await readMessage(token, 0 /* me */, 0, name /* public name */)
 		}
 	} else if (is.notEmpty(userID)) {
 		if (is.notEmpty(id)) {
-			result = await readMessageJson("", userID, id)
+			result = await readMessage("", userID, id)
 		}
 	} else if (is.notEmpty(name)) {
-		result = await readMessageJson("", 0 /* public */, 0, name /* public name */)
+		result = await readMessage("", 0 /* public */, 0, name /* public name */)
 	}
 
 	if (is.notEmpty(result)) {
@@ -38,7 +39,7 @@ async function loadParentMessage(ctx: Context, next) {
 		ctx.state.parentMessage = result.message
 		// TODO: see loadMessage : fileWithMime, sortImagesFirst
 	} else {
-		ctx.state.parentMessage = EmptyReadMessage.message
+		ctx.state.parentMessage = EmptyMessage
 	}
 
 	await next()

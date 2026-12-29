@@ -1,6 +1,6 @@
 import type { Context } from '../types/context'
 
-import deleteTranslationJson from '../api/deleteTranslationJson'
+import deleteTranslationRequest from '../api/deleteTranslation'
 import * as is from '../third_party/is'
 
 async function deleteTranslation(ctx: Context) {
@@ -15,7 +15,7 @@ async function deleteTranslation(ctx: Context) {
 	const messageID = parseInt(form.message) || 0;
 	const redirectUrl = form.redirectUrl
 
-	const response = await deleteTranslationJson(ctx.state.token, messageID, form.lang)
+	const response = await deleteTranslationRequest(ctx.state.token, messageID, form.lang)
 
 	if (response.error.error) {
 		ctx.log.error(response.error)

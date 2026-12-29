@@ -1,49 +1,26 @@
-import api from './api';
-import models from './models';
+import api from './api'
+import message from './models/message'
 
-async function sendMessage(text: string, title?: string, fileIDs?: number[], parentID?: number) {
-	let result = {
-		error:   models.error(),
-		message: models.message(),
+export default async function sendMessage(token: string, text: string, title: string, fileIDs: number[], parentID: number, isPrivate: boolean) {
+	const result = await api("/messages/v2/send", {
+		body: {
+			token,
+			req: {
+				text,
+				title,
+				parent: parentID,
+				file_ids: fileIDs,
+				private: isPrivate,
+			},
+		},
+	})
+
+	if (result.error.error) {
+		return result
 	}
 
-	const form = new FormData()
-
-	if (text) {
-		form.append("text", text);
+	return {
+		message: message(result.response.message),
+		error: result.error,
 	}
-
-	if (fileIDs) {
-		form.append("file_ids", JSON.stringify(fileIDs));
-	}
-
-	if (title) {
-		form.append("title", title);
-	}
-
-	if (parentID) {
-		form.append("parent", `${parentID}`)
-	}
-
-	try {
-		const [response, error] = await api("/messages/v1/send", {
-			method:      "POST",
-			credentials: "include",
-			body:        form,
-		});
-
-		if (error)
-			result.error   = models.error(error)
-
-		if (response)
-			result.message = models.message(response.message)
-	} catch (e) {
-		result.error.error    = true
-		result.error.status   = 500
-		result.error.explain  = e.toString()
-	}
-
-	return result
 }
-
-export default sendMessage

@@ -46,6 +46,8 @@ const EmptyMessagesList: MessagesList = Object.freeze({
 	messages: [],
 })
 
+Object.freeze(EmptyMessagesList.messages)
+
 const EmptyIdentity: Identity = Object.freeze({
 	id: 0,
 	name: "",
@@ -69,6 +71,9 @@ const EmptyMessage: Message = Object.freeze({
 	messages: EmptyMessagesList,
 	private: true,
 })
+
+Object.freeze(EmptyMessage.files)
+Object.freeze(EmptyMessage.translations)
 
 function mapMessagesListFromProto(list?: any): MessagesList {
 	if (!list) {

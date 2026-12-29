@@ -6,13 +6,13 @@ export interface User {
 	fontSize:   string;
 }
 
-const empty: User = {
+const empty: User = Object.freeze({
 	ID:    0,
 	login: "",
 	theme: "light",
 	lang:  "",
 	fontSize: "medium",
-}
+})
 
 const PublicUser: User = Object.freeze({
 	ID: Number(PUBLIC_USER_ID),

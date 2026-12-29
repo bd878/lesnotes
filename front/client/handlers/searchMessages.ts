@@ -1,7 +1,6 @@
 import type { Context } from '../types/context'
 
-import searchMessagesJson from '../api/searchMessagesJson'
-import * as is from '../third_party/is';
+import searchMessagesRequest from '../api/searchMessages'
 
 async function searchMessages(ctx: Context, next) {
 	const token = ctx.state.token
@@ -9,8 +8,8 @@ async function searchMessages(ctx: Context, next) {
 
 	ctx.log.info("--> searchMessages")
 
-	const resp = await searchMessagesJson(token, ctx.state.search.query, ctx.state.search.id, ctx.state.search.name, isPublic)
-	if (is.notEmpty(resp) && resp.error.error) {
+	const resp = await searchMessagesRequest(token, ctx.state.search.query, ctx.state.search.id, ctx.state.search.name, isPublic)
+	if (resp.error.error) {
 		ctx.log.error(resp.error)
 		ctx.body = "error"
 		ctx.status = 400

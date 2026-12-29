@@ -1,7 +1,6 @@
 import type { Context } from '../types/context'
 
-import listCommentsJson, { EmptyListComments } from '../api/listCommentsJson'
-import * as is from '../third_party/is';
+import listComments from '../api/listComments'
 
 const commentsLimit = 1_000
 
@@ -12,19 +11,16 @@ async function loadComments(ctx: Context, next) {
 
 	ctx.log.info("--> loadComments", "id", id, "name", name)
 
-	const result = await listCommentsJson(token, id, name, commentsLimit, 0)
-	if (is.notEmpty(result)) {
-		if (result.error.error) {
-			ctx.log.error(result.error)
-			ctx.body = "error"
-			ctx.status = 400
-			return
-		}
+	const result = await listComments(token, id, name, commentsLimit, 0)
 
-		ctx.state.comments = result.comments
-	} else {
-		ctx.state.comments = EmptyListComments.comments
+	if (result.error.error) {
+		ctx.log.error(result.error)
+		ctx.body = "error"
+		ctx.status = 400
+		return
 	}
+
+	ctx.state.comments = result.comments
 
 	ctx.state.comments.reverse()
 

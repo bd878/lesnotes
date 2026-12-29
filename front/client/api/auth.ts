@@ -1,31 +1,16 @@
-import api from './api';
-import models from './models';
+import api from './api'
 
-async function auth() {
-	let result = {
-		error:     models.error(),
-		expired:   true,
+export default async function auth(token: string) {
+	const result = await api("/users/v2/auth", {
+		body: { token },
+	})
+
+	if (result.error.error) {
+		return result
 	}
 
-	try {
-		const [response, error] = await api("/users/v1/auth", {
-			method:      'POST',
-			credentials: 'include',
-		});
-
-		if (error.error) {
-			result.error = models.error(error)
-		} else {
-			result.expired = response.expired
-		}
-	} catch(e) {
-		result.error.error   = true
-		result.error.code    = 912
-		result.error.status  = 500
-		result.error.explain = e.toString()
+	return {
+		expired: result.response.expired,
+		error: result.error,
 	}
-
-	return result
 }
-
-export default auth;

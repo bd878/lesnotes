@@ -2,7 +2,8 @@ import type { File } from '../api/models'
 import type { FileWithMime } from '../types'
 import type { Context } from '../types/context'
 
-import readMessageJson, { EmptyReadMessage } from '../api/readMessageJson';
+import readMessage from '../api/readMessage'
+import { EmptyMessage } from '../api/models/message'
 import * as is from '../third_party/is';
 
 async function loadMessage(ctx: Context, next) {
@@ -13,22 +14,22 @@ async function loadMessage(ctx: Context, next) {
 
 	ctx.log.info("--> loadMessage")
 
-	let result: typeof EmptyReadMessage
+	let result
 
 	if (is.notEmpty(token)) {
 		if (is.notEmpty(id)) {
-			result = await readMessageJson(token, 0 /* me */, id)
+			result = await readMessage(token, 0 /* me */, id)
 		} else if (is.notEmpty(name)) {
-			result = await readMessageJson(token, 0 /* me */, 0, name /* public name */)
+			result = await readMessage(token, 0 /* me */, 0, name /* public name */)
 		}
 	} else if (is.notEmpty(userID)) {
 		if (is.notEmpty(id)) {
-			result = await readMessageJson("", userID, id)
+			result = await readMessage("", userID, id)
 		}
 	} else if (is.notEmpty(name)) {
-		result = await readMessageJson("", 0 /* public */, 0, name /* public name */)
+		result = await readMessage("", 0 /* public */, 0, name /* public name */)
 	} else if (is.notEmpty(id)) {
-		result = await readMessageJson("", 0 /* public */, id)
+		result = await readMessage("", 0 /* public */, id)
 	}
 
 	if (is.notEmpty(result)) {
@@ -44,7 +45,7 @@ async function loadMessage(ctx: Context, next) {
 			files: result.message.files.map(fileWithMime).sort(sortImagesFirst),
 		}
 	} else {
-		ctx.state.message = { ...EmptyReadMessage.message, files: [] }
+		ctx.state.message = { ...EmptyMessage, files: [] }
 	}
 
 	await next()

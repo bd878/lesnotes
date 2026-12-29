@@ -1,29 +1,17 @@
-import api from './api';
-import models from './models';
+import api from './api'
+import user from './models/user'
 
-async function getMe() {
-	let result = {
-		error:  models.error(),
-		user:   models.user(),
+export default async function getMe(token: string) {
+	const result = await api("/users/v2/me", {
+		body: { token },
+	})
+
+	if (result.error.error) {
+		return result
 	}
 
-	try {
-		const [response, error] = await api("/users/v1/me", {
-			credentials: 'include',
-		});
-
-		if (error.error) {
-			result.error = models.error(error)
-		} else {
-			result.user = models.user(response)
-		}
-	} catch(e) {
-		result.error.error   = true
-		result.error.status  = 500
-		result.error.explain = e.toString()
+	return {
+		user: user(result.response),
+		error: result.error,
 	}
-
-	return result
 }
-
-export default getMe;

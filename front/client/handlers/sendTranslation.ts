@@ -1,7 +1,7 @@
 import type { Context } from '../types/context'
 
 import * as is from '../third_party/is'
-import api from '../api'
+import sendTranslationRequest from '../api/sendTranslation'
 
 async function sendTranslation(ctx: Context) {
 	ctx.log.info("--> sendTranslation")
@@ -15,7 +15,7 @@ async function sendTranslation(ctx: Context) {
 	const messageID = parseInt(form.message) || 0
 	const redirectUrl = form.redirectUrl
 
-	const response = await api.sendTranslationJson(ctx.state.token, messageID, form.lang, form.text, form.title)
+	const response = await sendTranslationRequest(ctx.state.token, messageID, form.lang, form.text, form.title)
 	if (response.error.error) {
 		ctx.log.error(response.error)
 		ctx.state.error = response.error.human

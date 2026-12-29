@@ -1,6 +1,6 @@
 import type { Context } from '../types/context'
 
-import updateTranslationJson from '../api/updateTranslationJson'
+import updateTranslationRequest from '../api/updateTranslation'
 import * as is from '../third_party/is'
 
 async function updateTranslation(ctx: Context) {
@@ -15,7 +15,7 @@ async function updateTranslation(ctx: Context) {
 	const messageID = parseInt(form.message) || 0
 	const redirectUrl = form.redirectUrl
 
-	const response = await updateTranslationJson(ctx.state.token, messageID, form.lang, form.title, form.text)
+	const response = await updateTranslationRequest(ctx.state.token, messageID, form.lang, form.title, form.text)
 
 	if (response.error.error) {
 		ctx.log.error(response.error)

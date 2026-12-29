@@ -1,7 +1,7 @@
 import type { Context } from '../types/context'
 
 import * as is from '../third_party/is';
-import api from '../api';
+import auth from '../api/auth'
 
 async function authed(ctx: Context, next) {
 	ctx.log.info("--> authed")
@@ -10,7 +10,7 @@ async function authed(ctx: Context, next) {
 		ctx.redirect('/login' + ctx.search)
 		ctx.status = 302
 	} else {
-		const resp = await api.authJson(ctx.state.token)
+		const resp = await auth(ctx.state.token)
 		if (resp.error.error || resp.expired) {
 			ctx.log.error(resp.error)
 			ctx.redirect('/login' + ctx.search)

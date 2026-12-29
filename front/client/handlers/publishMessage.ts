@@ -1,7 +1,7 @@
 import type { Context } from '../types/context'
 
 import * as is from '../third_party/is'
-import api from '../api'
+import publishMessageRequest from '../api/publishMessage'
 
 async function publishMessage(ctx: Context, next) {
 	ctx.log.info("--> publishMessage")
@@ -15,7 +15,7 @@ async function publishMessage(ctx: Context, next) {
 	const redirectUrl = form.redirectUrl
 	const id = parseInt(form.id) || 0
 
-	const response = await api.publishMessageJson(ctx.state.token, id)
+	const response = await publishMessageRequest(ctx.state.token, id)
 	if (response.error.error) {
 		ctx.log.error(response.error)
 		ctx.state.error = response.error.human

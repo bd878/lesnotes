@@ -1,7 +1,7 @@
 import type { Context } from '../types/context'
 
 import * as is from '../third_party/is'
-import api from '../api'
+import sendMessageRequest from '../api/sendMessage'
 
 async function sendMessage(ctx: Context) {
 	ctx.log.info("--> sendMessage")
@@ -29,7 +29,7 @@ async function sendMessage(ctx: Context) {
 	fileIDs = fileIDs.map(id => parseInt(id) || 0).filter(is.notEmpty)
 	const parentID = parseInt(form.message_id) || 0
 
-	const response = await api.sendMessageJson(ctx.state.token, form.text, form.title, fileIDs, parentID, true)
+	const response = await sendMessageRequest(ctx.state.token, form.text, form.title, fileIDs, parentID, true)
 
 	if (response.error.error) {
 		ctx.log.error(response.error)

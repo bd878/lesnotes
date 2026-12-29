@@ -1,4 +1,4 @@
-import updateMessage from '../../../api/updateMessage'
+import updateMessageForm from '../../../api/updateMessageForm'
 import * as is from '../../../third_party/is'
 
 async function autosaveMessage(elems, _e) {
@@ -10,13 +10,13 @@ async function autosaveMessage(elems, _e) {
 		.map(id => parseInt(id) || 0).filter(is.notEmpty)
 
 	try {
-		await updateMessage(id, text, title, name, fileIDs)
+		await updateMessageForm(id, text, title, name, fileIDs)
 	} catch (e) {
 		console.error(e)
 	}
 }
 
-function getSelectedValues(options: HTMLOptionElement[]): number[] {
+function getSelectedValues(options: HTMLOptionElement[]): string[] {
 	let result = []
 	for (let i = 0; i < options.length; result.push(options[i].value), i++) {}
 	return result

@@ -1,7 +1,7 @@
 import type { Context } from '../types/context'
 
 import * as is from '../third_party/is'
-import api from '../api'
+import sendCommentRequest from '../api/sendComment'
 
 async function sendComment(ctx: Context) {
 	ctx.log.info("--> sendComment")
@@ -15,7 +15,7 @@ async function sendComment(ctx: Context) {
 	const messageID = parseInt(form.message) || 0
 	const redirectUrl = form.redirectUrl
 
-	const response = await api.sendCommentJson(ctx.state.token, messageID, form.text)
+	const response = await sendCommentRequest(ctx.state.token, messageID, form.text)
 
 	if (response.error.error) {
 		ctx.log.error(response.error)

@@ -1,7 +1,7 @@
 import type { Context } from '../types/context'
 
 import * as is from '../third_party/is'
-import api from '../api'
+import privateMessageRequest from '../api/privateMessage'
 
 async function privateMessage(ctx: Context) {
 	ctx.log.info("--> privateMessage")
@@ -15,7 +15,7 @@ async function privateMessage(ctx: Context) {
 	const redirectUrl = form.redirectUrl
 	const id = parseInt(form.id) || 0
 
-	const response = await api.privateMessageJson(ctx.state.token, id)
+	const response = await privateMessageRequest(ctx.state.token, id)
 	if (response.error.error) {
 		ctx.log.error(response.error)
 		ctx.state.error = response.error.human

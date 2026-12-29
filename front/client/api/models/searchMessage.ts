@@ -30,6 +30,8 @@ const EmptySearchMessagesList: SearchMessagesList = Object.freeze({
 	messages: [],
 })
 
+Object.freeze(EmptySearchMessagesList.messages)
+
 function mapSearchMessagesListFromProto(list?: any): SearchMessagesList {
 	if (!list) {
 		return EmptySearchMessagesList
