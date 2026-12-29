@@ -2,7 +2,6 @@ import type { Context } from '../types/context'
 
 import ContentBuilder from '../builders/contentBuilder'
 import LayoutBuilder from '../builders/layoutBuilder';
-import SettingsBuilder from '../builders/settingsBuilder';
 import AuthBuilder from '../builders/authBuilder';
 import HeaderBuilder from '../builders/headerBuilder';
 import MessagesTreeBuilder from '../builders/messagesTreeBuilder';
@@ -20,7 +19,6 @@ async function mobileTree(ctx: Context) {
 
 	const panel = new ControlPanelBuilder()
 	const content = new ContentBuilder()
-	const settings = new SettingsBuilder(ctx.state.href, ctx.state.translate)
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
 	const header = new HeaderBuilder(ctx.state.href, ctx.state.translate)
 	const auth = new AuthBuilder(ctx.state.href, ctx.state.translate)
@@ -43,7 +41,6 @@ async function mobileTree(ctx: Context) {
 
 	layout
 		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
-		.addSettings(settings.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize))
 		.addFooter()
 		.addContent(
 			content

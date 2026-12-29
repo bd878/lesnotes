@@ -2,7 +2,7 @@ import type { Href } from '../builders/builder'
 import type {IDLimitOffset} from '../types'
 import type { Context } from '../types/context'
 
-import { languages, themes, fontSizes } from '../preferences'
+import { languages } from '../preferences'
 import i18n from '../i18n'
 import { PublicUser } from '../api/models/user'
 import * as is from '../third_party/is';
@@ -13,10 +13,10 @@ async function getState(ctx: Context, next) {
 	ctx.log.info("--> getState")
 
 	ctx.state.href = getHref(ctx)
-	ctx.state.fontSize = getFontSize(ctx)
-	ctx.state.lang = getLanguage(ctx)
+	ctx.state.fontSize = "medium"
+	ctx.state.lang = ctx.acceptsLanguages(languages) || "en"
 	ctx.state.translate = i18n(ctx.state.lang)
-	ctx.state.theme = getTheme(ctx)
+	ctx.state.theme = "light"
 	ctx.state.nav = getMessageView(ctx)
 	ctx.state.trans = getTranslation(ctx)
 	ctx.state.cwd = getCwd(ctx)
@@ -81,24 +81,6 @@ function getMessageName(ctx: Context): string {
 
 function getParentName(ctx: Context): string {
 	return ctx.params.parentName || ctx.params.messageOrParentName || ""
-}
-
-function getFontSize(ctx: Context) {
-	const size = ctx.cookies.get("size")
-
-	return fontSizes.includes(size) ? size : "medium"
-}
-
-function getLanguage(ctx: Context) {
-	const lang = ctx.cookies.get("lang")
-
-	return languages.includes(lang) ? lang : ctx.acceptsLanguages(languages) || "en"
-}
-
-function getTheme(ctx: Context) {
-	const theme = ctx.cookies.get("theme")
-
-	return themes.includes(theme) ? theme : "light"
 }
 
 function getTranslation(ctx: Context) {

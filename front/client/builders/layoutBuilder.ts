@@ -9,7 +9,6 @@ export default class LayoutBuilder implements Builder {
 	private lang = "en"
 	private theme = "light"
 	private fontSize = "medium"
-	private settings?: object
 	private footer?: Record<string, string>
 
 	constructor(
@@ -28,12 +27,6 @@ export default class LayoutBuilder implements Builder {
 
 	addTitle(title: string) {
 		this.title = crop(title, 40)
-
-		return this
-	}
-
-	addSettings(settings: Builder) {
-		this.settings = settings.build()
 
 		return this
 	}
@@ -61,7 +54,6 @@ export default class LayoutBuilder implements Builder {
 		return {
 			content: this.content,
 			footer: this.footer,
-			settings: this.settings,
 			title: this.title,
 			lang: this.lang,
 			theme: this.theme,

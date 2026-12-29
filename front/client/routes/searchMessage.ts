@@ -1,7 +1,6 @@
 import type { Context } from '../types/context'
 
 import LayoutBuilder from '../builders/layoutBuilder';
-import SettingsBuilder from '../builders/settingsBuilder';
 import AuthBuilder from '../builders/authBuilder';
 import MessageViewBuilder from '../builders/messageViewBuilder';
 import HeaderBuilder from '../builders/headerBuilder';
@@ -20,7 +19,6 @@ async function searchMessage(ctx: Context) {
 
 	const panel = new ControlPanelBuilder()
 	const view = new MessageViewBuilder(ctx.state.href, DOMAIN)
-	const settings = new SettingsBuilder(ctx.state.href, ctx.state.translate)
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
 	const auth = new AuthBuilder(ctx.state.href, ctx.state.translate)
 	const header = new HeaderBuilder(ctx.state.href, ctx.state.translate)
@@ -45,7 +43,6 @@ async function searchMessage(ctx: Context) {
 	layout
 		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
 		.addTitle(ctx.state.search.query)
-		.addSettings(settings.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize))
 		.addFooter()
 		.addContent(
 			content

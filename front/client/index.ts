@@ -19,7 +19,6 @@ import loadTree from './handlers/loadTree';
 import messageFeatures from './handlers/messageFeatures'
 import loadMessage from './handlers/loadMessage';
 import getState from './handlers/getState';
-import updateSettings from './handlers/updateSettings';
 import expireToken from './handlers/expireToken';
 import redirectHome from './handlers/redirectHome';
 import redirectSearch from './handlers/redirectSearch';
@@ -95,7 +94,6 @@ router
 	.get("status",                 "/status",                       status, noCache, getState)
 	.get("search",                 "/search",                       etag, noCache, getMe, getState, newRootNoteHref, searchMessages, searchResult)
 	.get("searchMessage",          "/search/:idOrName",             etag, noCache, getMe, getState, newRootNoteHref, searchMessages, loadMessage, messageParentName, messagePath, searchMessageEditHref, searchMessageDeleteRedirectUrl, messageFeatures, searchMessage)
-	.post("updateSettings",        "/settings",                     updateSettings)
 	.post("doLogin",               "/login",                        etag, getState, doLogin, redirectHome)
 	.post("doSignup",              "/signup",                       etag, getState, doSignup, redirectHome)
 	.post("doSendMessage",         "/message/send",                 getState, authed, sendMessage)

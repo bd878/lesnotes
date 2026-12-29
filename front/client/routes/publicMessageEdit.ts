@@ -5,7 +5,6 @@ import ControlPanelBuilder from '../builders/controlPanelBuilder';
 import ContentBuilder from '../builders/contentBuilder';
 import MessagesTreeBuilder from '../builders/messagesTreeBuilder';
 import LayoutBuilder from '../builders/layoutBuilder';
-import SettingsBuilder from '../builders/settingsBuilder';
 import AuthBuilder from '../builders/authBuilder';
 import HeaderBuilder from '../builders/headerBuilder';
 import MessagePathBuilder from '../builders/messagePathBuilder';
@@ -20,7 +19,6 @@ async function publicMessageEdit(ctx: Context) {
 	const { isMobile } = ctx.userAgent
 
 	const panel = new ControlPanelBuilder()
-	const settings = new SettingsBuilder(ctx.state.href, ctx.state.translate)
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
 	const messageForm = new MessageEditFormBuilder(ctx.state.href, ctx.state.translate, DOMAIN)
 	const content = new ContentBuilder()
@@ -54,7 +52,6 @@ async function publicMessageEdit(ctx: Context) {
 	layout
 		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
 		.addTitle(ctx.state.message.title || ctx.state.message.text)
-		.addSettings(settings.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize))
 		.addFooter()
 		.addContent(
 			content

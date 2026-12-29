@@ -31,7 +31,6 @@ import newTranslationForm from '../../templates/partials/newTranslationForm.hbs'
 import translationEditForm from '../../templates/partials/translationEditForm.hbs'
 import translationView from '../../templates/partials/translationView.hbs'
 
-import settings from '../../templates/partials/settings.hbs'
 import authForm from '../../templates/partials/authForm.hbs'
 import footer from '../../templates/partials/footer.hbs'
 import sidebar from '../../templates/partials/sidebar.hbs'
@@ -86,7 +85,6 @@ export const desktopPartials = {
 	translationEditForm: Handlebars.compile(translationEditForm),
 	translationView: Handlebars.compile(translationView),
 
-	settings: Handlebars.compile(settings),
 	authForm: Handlebars.compile(authForm),
 	footer: Handlebars.compile(footer),
 	sidebar: Handlebars.compile(sidebar),

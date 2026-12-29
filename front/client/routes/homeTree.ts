@@ -1,7 +1,6 @@
 import type { Context } from '../types/context'
 
 import LayoutBuilder from '../builders/layoutBuilder';
-import SettingsBuilder from '../builders/settingsBuilder';
 import MessagesTreeBuilder from '../builders/messagesTreeBuilder';
 import ControlPanelBuilder from '../builders/controlPanelBuilder';
 import SearchFormBuilder from '../builders/searchFormBuilder';
@@ -19,7 +18,6 @@ async function homeTree(ctx: Context) {
 
 	const panel = new ControlPanelBuilder()
 	const content = new ContentBuilder()
-	const settings = new SettingsBuilder(ctx.state.href, ctx.state.translate)
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
 	const header = new HeaderBuilder(ctx.state.href, ctx.state.translate)
 	const auth = new AuthBuilder(ctx.state.href, ctx.state.translate)
@@ -29,7 +27,6 @@ async function homeTree(ctx: Context) {
 
 	layout
 		.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize)
-		.addSettings(settings.addPreferences(ctx.state.lang, ctx.state.theme, ctx.state.fontSize))
 		.addFooter()
 		.addContent(
 			content
