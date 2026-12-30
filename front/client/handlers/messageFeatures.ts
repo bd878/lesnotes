@@ -3,10 +3,9 @@ import type { Context } from '../types/context'
 import * as is from '../third_party/is';
 import MessageFeaturesBuilder from '../builders/messageFeaturesBuilder';
 import MessageNavigationBuilder from '../builders/messageNavigationBuilder';
+import trace from '../utils/trace'
 
 async function messageFeatures(ctx: Context, next) {
-	ctx.log.info("--> messageFeatures")
-
 	const messageFeatures = new MessageFeaturesBuilder(ctx.state.href, ctx.state.translate)
 	const messageNavigation = new MessageNavigationBuilder(ctx.state.href, ctx.state.translate)
 
@@ -49,8 +48,6 @@ async function messageFeatures(ctx: Context, next) {
 	ctx.state.messageNavigation = messageNavigation
 
 	await next()
-
-	ctx.log.info("<-- messageFeatures")
 }
 
-export default messageFeatures
+export default trace(messageFeatures)

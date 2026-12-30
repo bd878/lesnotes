@@ -1,11 +1,11 @@
 import type { Context } from '../types/context'
 
+import apiError from '../utils/apiError'
 import updateTranslationRequest from '../api/updateTranslation'
 import * as is from '../third_party/is'
+import trace from '../utils/trace'
 
 async function updateTranslation(ctx: Context) {
-	ctx.log.info("--> updateTranslation")
-
 	let form = ctx.request.body
 
 	if (is.empty(form)) {
@@ -18,18 +18,14 @@ async function updateTranslation(ctx: Context) {
 	const response = await updateTranslationRequest(ctx.state.token, messageID, form.lang, form.title, form.text)
 
 	if (response.error.error) {
-		ctx.log.error(response.error)
-		ctx.state.error = response.error.human
-		ctx.body = "error"
-	} else {
-		if (is.notEmpty(redirectUrl)) {
-			ctx.redirect(redirectUrl)
-		} else {
-			ctx.redirect(ctx.router.url('home', {}, {query: ctx.query}))
-		}
+		return apiError(ctx, response.error)
 	}
 
-	ctx.log.info("<-- updateTranslation")
+	if (is.notEmpty(redirectUrl)) {
+		ctx.redirect(redirectUrl)
+	} else {
+		ctx.redirect(ctx.router.url('home', {}, {query: ctx.query}))
+	}
 }
 
-export default updateTranslation
+export default trace(updateTranslation)

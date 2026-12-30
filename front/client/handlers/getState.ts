@@ -6,12 +6,11 @@ import { languages } from '../preferences'
 import i18n from '../i18n'
 import { PublicUser } from '../api/models/user'
 import * as is from '../third_party/is';
+import trace from '../utils/trace'
 
 const defaultLimit = parseInt(LIMIT) || 10
 
 async function getState(ctx: Context, next) {
-	ctx.log.info("--> getState")
-
 	ctx.state.href = getHref(ctx)
 	ctx.state.fontSize = "medium"
 	ctx.state.lang = ctx.acceptsLanguages(languages) || "en"
@@ -29,15 +28,15 @@ async function getState(ctx: Context, next) {
 	ctx.state.search = getSearchParams(ctx)
 
 	await next()
-
-	ctx.log.info("<-- getState")
 }
 
 function getHref(ctx: Context): Href {
 	const { path: currentPath, search } = ctx
 
 	return (path = currentPath, changes) => {
-		if (!changes) return path + search
+		if (!changes) {
+			return path + search
+		}
 
 		const params = new URLSearchParams(search)
 
@@ -169,4 +168,4 @@ function idOrName(str: string): { id?: number; name?: string } {
 	return {id: maybeID}
 }
 
-export default getState;
+export default trace(getState);

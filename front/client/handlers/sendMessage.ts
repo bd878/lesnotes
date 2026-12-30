@@ -1,11 +1,11 @@
 import type { Context } from '../types/context'
 
+import apiError from '../utils/apiError'
 import * as is from '../third_party/is'
 import sendMessageRequest from '../api/sendMessage'
+import trace from '../utils/trace'
 
 async function sendMessage(ctx: Context) {
-	ctx.log.info("--> sendMessage")
-
 	let form = ctx.request.body
 
 	if (is.empty(form)) {
@@ -32,10 +32,7 @@ async function sendMessage(ctx: Context) {
 	const response = await sendMessageRequest(ctx.state.token, form.text, form.title, fileIDs, parentID, true)
 
 	if (response.error.error) {
-		ctx.log.error(response.error)
-		ctx.state.error = response.error.human
-		ctx.body = "error"
-		return
+		return apiError(ctx, response.error)
 	}
 
 	if (is.notEmpty(form.redirectUrl)) {
@@ -48,8 +45,6 @@ async function sendMessage(ctx: Context) {
 			ctx.redirect(ctx.router.url('message', {idOrName: response.message.ID}, {query: params.toString()}))
 		}
 	}
-
-	ctx.log.info("<-- sendMessage")
 }
 
-export default sendMessage;
+export default trace(sendMessage);

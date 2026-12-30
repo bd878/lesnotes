@@ -5,10 +5,9 @@ import LayoutBuilder from '../builders/layoutBuilder';
 import SidebarBuilder from '../builders/sidebarBuilder';
 import { render } from '../rendering/renderer'
 import { assets } from '../rendering/assets'
+import trace from '../utils/trace'
 
 async function main(ctx: Context) {
-	ctx.log.info("--> main")
-
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
 	const content = new MainBuilder(ctx.state.href, ctx.state.translate)
 	const sidebar = new SidebarBuilder(ctx.state.href)
@@ -24,8 +23,6 @@ async function main(ctx: Context) {
 
 	ctx.body = render("main", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200;
-
-	ctx.log.info("<-- main")
 }
 
-export default main;
+export default trace(main);

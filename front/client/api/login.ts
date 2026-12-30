@@ -1,5 +1,27 @@
-import credentials from './credentials'
+import api from './api'
 
-export default function login(login: string, password: string, lang?: string) {
-	return credentials("/users/v1/login", login, password, lang)
+export default async function login(login: string, password: string, lang?: string) {
+	const body = new FormData()
+
+	if (login) {
+		body.append("login", login)
+	}
+	if (password) {
+		body.append("password", password)
+	}
+
+	const result = await api("/users/v1/login", {
+		body,
+		headers: lang ? { "X-Language": lang } : {},
+	})
+
+	if (result.error.error) {
+		return result
+	}
+
+	return {
+		token: result.response.token,
+		expiresAt: result.response.expires_at,
+		error: result.error,
+	}
 }

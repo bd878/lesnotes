@@ -53,7 +53,7 @@ export interface Context {
 	cookies: { get(name: string): string | undefined }
 	acceptsLanguages(languages: string[]): string | false
 	router: { url(name: string, params: object, options: object): string }
-	log: { info(...args: unknown[]): void, error(...args: unknown[]): void }
+	log: { debug(...args: unknown[]): void, info(...args: unknown[]): void, error(...args: unknown[]): void }
 	body: unknown
 	status: number
 	redirect(url: string): void

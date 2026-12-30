@@ -12,10 +12,9 @@ import MessagePathBuilder from '../builders/messagePathBuilder'
 import MessagesListBuilder from '../builders/messagesListBuilder';
 import { render } from '../rendering/renderer'
 import { assets } from '../rendering/assets'
+import trace from '../utils/trace'
 
 async function newMessage(ctx: Context) {
-	ctx.log.info("--> newMessage")
-
 	const panel = new ControlPanelBuilder()
 	const messageForm = new NewMessageBuilder(ctx.state.href, ctx.state.translate)
 	const content = new ContentBuilder()
@@ -66,8 +65,6 @@ async function newMessage(ctx: Context) {
 
 	ctx.body = render("home", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200
-
-	ctx.log.info("<-- newMessage")
 }
 
-export default newMessage
+export default trace(newMessage)

@@ -1,19 +1,23 @@
 import type { Context } from '../types/context'
 
+import apiError from '../utils/apiError'
 import login from '../routes/login'
 import Config from 'config';
 import loginRequest from '../api/login'
+import trace from '../utils/trace'
 
 async function doLogin(ctx: Context, next) {
-	ctx.log.info("--> doLogin")
-
-	const { login: username, password } = ctx.request.body ?? {}
-	const response = await loginRequest(username, password, ctx.state.lang)
+	const response = await loginRequest(ctx.request.body.login, ctx.request.body.password, ctx.state.lang)
 
 	if (response.error.error) {
-		ctx.log.error(response.error)
-		ctx.state.error = response.error.human
+		const status = response.error.status
+		if (status < 400 || status >= 500) {
+			return apiError(ctx, response.error)
+		}
+
+		ctx.state.error = response.error.human || ctx.state.translate("loginFailed")
 		await login(ctx)
+		ctx.status = status
 	} else {
 		const expiresAt = new Date(response.expiresAt)
 		ctx.set({
@@ -22,8 +26,6 @@ async function doLogin(ctx: Context, next) {
 
 		await next()
 	}
-
-	ctx.log.info("<-- doLogin")
 }
 
-export default doLogin;
+export default trace(doLogin);

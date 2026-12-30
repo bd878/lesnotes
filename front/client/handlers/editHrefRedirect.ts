@@ -1,10 +1,9 @@
 import type { Context } from '../types/context'
 
 import * as is from '../third_party/is'
+import trace from '../utils/trace'
 
 async function editHrefRedirect(ctx: Context, next) {
-	ctx.log.info("--> editHrefRedirect")
-
 	if (is.notEmpty(ctx.params.parentName)) {
 		// TODO: it will fail, it messageName link is edited
 		ctx.state.editHrefRedirect = "/" + ctx.params.parentName + "/" + ctx.params.messageName + ctx.search
@@ -15,8 +14,6 @@ async function editHrefRedirect(ctx: Context, next) {
 	}
 
 	await next()
-
-	ctx.log.info("<-- editHrefRedirect")
 }
 
-export default editHrefRedirect
+export default trace(editHrefRedirect)

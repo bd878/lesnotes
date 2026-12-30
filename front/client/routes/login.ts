@@ -6,10 +6,9 @@ import LayoutBuilder from '../builders/layoutBuilder';
 import SidebarBuilder from '../builders/sidebarBuilder';
 import { render } from '../rendering/renderer'
 import { assets } from '../rendering/assets'
+import trace from '../utils/trace'
 
 async function login(ctx: Context) {
-	ctx.log.info("--> login")
-
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
 	const content = new LoginBuilder(ctx.state.href, ctx.state.translate)
 	const sidebar = new SidebarBuilder(ctx.state.href)
@@ -32,8 +31,6 @@ async function login(ctx: Context) {
 
 	ctx.body = render("login", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200;
-
-	ctx.log.info("<-- login")
 }
 
-export default login;
+export default trace(login);

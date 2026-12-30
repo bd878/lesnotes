@@ -18,6 +18,7 @@ const options = {
 	external: ["pino", "koa-pino-logger", "pino-opentelemetry-transport", "thread-stream"],
 	bundle: true,
 	minify: false,
+	keepNames: true,
 	platform: 'node',
 	outdir: "build",
 	outbase: "client",

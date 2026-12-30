@@ -1,0 +1,12 @@
+{{#> layouts/default}}
+	<main class="flex flex-col items-start justify-center grow h-full max-w-lg mx-auto py-8">
+		<a href="/" class="italic text-xl hover:underline">Les Notes</a>
+		<h1 class="text-4xl mt-6 mb-2">{{status}}</h1>
+		<p class="mb-6">{{message}}</p>
+		{{#if login}}
+			<a href="/login" class="underline">{{login}}</a>
+		{{else}}
+			<a href="/" class="underline">{{home}}</a>
+		{{/if}}
+	</main>
+{{/layouts/default}}

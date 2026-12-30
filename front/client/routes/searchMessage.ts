@@ -11,10 +11,9 @@ import SearchFormBuilder from '../builders/searchFormBuilder';
 import ControlPanelBuilder from '../builders/controlPanelBuilder';
 import { render } from '../rendering/renderer'
 import { assets } from '../rendering/assets'
+import trace from '../utils/trace'
 
 async function searchMessage(ctx: Context) {
-	ctx.log.info("--> searchMessage")
-
 	const panel = new ControlPanelBuilder()
 	const view = new MessageViewBuilder(ctx.state.href, DOMAIN, ctx.state.isOwner)
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
@@ -61,8 +60,6 @@ async function searchMessage(ctx: Context) {
 
 	ctx.body = render("search", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200;
-
-	ctx.log.info("<-- searchMessage")
 }
 
-export default searchMessage
+export default trace(searchMessage)

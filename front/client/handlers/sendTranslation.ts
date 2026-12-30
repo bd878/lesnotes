@@ -1,11 +1,11 @@
 import type { Context } from '../types/context'
 
+import apiError from '../utils/apiError'
 import * as is from '../third_party/is'
 import sendTranslationRequest from '../api/sendTranslation'
+import trace from '../utils/trace'
 
 async function sendTranslation(ctx: Context) {
-	ctx.log.info("--> sendTranslation")
-
 	let form = ctx.request.body
 
 	if (is.empty(form)) {
@@ -17,18 +17,14 @@ async function sendTranslation(ctx: Context) {
 
 	const response = await sendTranslationRequest(ctx.state.token, messageID, form.lang, form.text, form.title)
 	if (response.error.error) {
-		ctx.log.error(response.error)
-		ctx.state.error = response.error.human
-		ctx.body = "error"
-	} else {
-		if (is.notEmpty(redirectUrl)) {
-			ctx.redirect(redirectUrl)
-		} else {
-			ctx.redirect(ctx.router.url('home', {}, {query: ctx.query}))
-		}
+		return apiError(ctx, response.error)
 	}
 
-	ctx.log.info("<-- sendTranslation")
+	if (is.notEmpty(redirectUrl)) {
+		ctx.redirect(redirectUrl)
+	} else {
+		ctx.redirect(ctx.router.url('home', {}, {query: ctx.query}))
+	}
 }
 
-export default sendTranslation;
+export default trace(sendTranslation);

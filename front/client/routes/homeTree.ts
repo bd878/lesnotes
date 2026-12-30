@@ -10,10 +10,9 @@ import AuthBuilder from '../builders/authBuilder';
 import MessagesListBuilder from '../builders/messagesListBuilder';
 import { render } from '../rendering/renderer'
 import { assets } from '../rendering/assets'
+import trace from '../utils/trace'
 
 async function homeTree(ctx: Context) {
-	ctx.log.info("--> homeTree")
-
 	const panel = new ControlPanelBuilder()
 	const content = new ContentBuilder()
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
@@ -48,8 +47,6 @@ async function homeTree(ctx: Context) {
 
 	ctx.body = render("messageTree", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200;
-
-	ctx.log.info("<-- homeTree")
 }
 
-export default homeTree
+export default trace(homeTree)

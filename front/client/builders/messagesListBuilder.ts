@@ -62,21 +62,29 @@ export default class MessagesListBuilder implements Builder<ListData> {
 	}
 
 	private openMessageHref({ name, count }: Message) {
-		if (!this.isOwner && !count) return
+		if (!this.isOwner && !count) {
+			return
+		}
 
-		if (this.isMobile) return this.href(`/${name}/tree`)
+		if (this.isMobile) {
+			return this.href(`/${name}/tree`)
+		}
 
 		return this.href(this.isOwner ? `/${name}/new` : `/${name}`)
 	}
 
 	private toggleHref({ ID, count }: Message, expanded: boolean) {
-		if (!count) return
+		if (!count) {
+			return
+		}
 
 		return this.href(undefined, { [ID]: expanded ? null : `${this.limit},0` })
 	}
 
 	private loadMoreHref(list: MessagesList, messageID: number) {
-		if (list.isLastPage) return
+		if (list.isLastPage) {
+			return
+		}
 
 		return this.href(undefined, { [messageID]: `${list.count + this.limit},${list.offset}` })
 	}

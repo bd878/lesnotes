@@ -54,7 +54,6 @@ import main from './routes/main';
 import login from './routes/login';
 import signup from './routes/signup';
 import home from './routes/home';
-import xxx from './routes/xxx';
 import rootMessage from './routes/rootMessage';
 import newRootMessage from './routes/newRootMessage';
 import rootMessageEdit from './routes/rootMessageEdit';
@@ -72,6 +71,7 @@ const router = new Router();
 
 // app.use(helmet);
 app.use(pino({
+	level: process.env.LOG_LEVEL || "info",
 	transport: {target: "pino-opentelemetry-transport"},
 }));
 app.use(errors);
@@ -115,7 +115,6 @@ router
 	.get("newMessage",             "/:messageOrParentName/new",     etag, noCache, getMe, getState, authed, loadMessage, desktopOnly(loadTree), checkOwnership, requireMessageOwner, messagePath, newChildNoteHref, newMessage)
 	.get("publicChildMessage",    "/:parentName/:messageName",         etag, noCache, getMe, getState, loadMessage, desktopOnly(loadTree), checkOwnership, messagePath, newChildNoteHref, messageEditHref, deleteRedirectUrl, messageFeatures, publicMessage)
 	.get("publicChildMessageEdit",  "/:parentName/:messageName/edit",  etag, noCache, getMe, getState, authed, loadMessage, desktopOnly(loadTree), checkOwnership, requireMessageOwner, messagePath, newChildNoteHref, editHrefRedirect, messageFeatures, publicMessageEdit)
-	.get("any",                    "/:any*",                        getState, xxx)
 
 app.use(router.routes());
 

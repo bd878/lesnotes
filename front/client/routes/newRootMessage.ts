@@ -11,10 +11,9 @@ import MessagesListBuilder from '../builders/messagesListBuilder';
 import MessagesTreeBuilder from '../builders/messagesTreeBuilder';
 import { render } from '../rendering/renderer'
 import { assets } from '../rendering/assets'
+import trace from '../utils/trace'
 
 async function newRootMessage(ctx: Context) {
-	ctx.log.info("--> newMessage")
-
 	const panel = new ControlPanelBuilder()
 	const messageForm = new NewMessageBuilder(ctx.state.href, ctx.state.translate)
 	const content = new ContentBuilder()
@@ -53,8 +52,6 @@ async function newRootMessage(ctx: Context) {
 
 	ctx.body = render("home", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200;
-
-	ctx.log.info("<-- newMessage")
 }
 
-export default newRootMessage
+export default trace(newRootMessage)

@@ -1,13 +1,14 @@
-import Config from 'config';
+import type { Context } from '../types/context'
 
-async function expireToken(ctx, next) {
-	ctx.log.info("--> expireToken")
+import Config from 'config'
+import trace from '../utils/trace'
 
-	ctx.set({"Set-Cookie": "token=; Expires=0; Max-Age=0; HttpOnly; Path=/; Secure; Domain=" + `${Config.get("domain")}`})
-	ctx.set({"Clear-Site-Data": "cookies"})
+async function expireToken(ctx: Context, next) {
+	ctx.set({
+		"Set-Cookie": `token=; Max-Age=0; HttpOnly; Path=/; Secure; Domain=${Config.get("domain")}`,
+	})
+
 	await next()
-
-	ctx.log.info("<-- expireToken")
 }
 
-export default expireToken;
+export default trace(expireToken)

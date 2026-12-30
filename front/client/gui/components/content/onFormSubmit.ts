@@ -1,7 +1,4 @@
-import uploadFile from '../../../api/uploadFile';
-import * as is from '../../../third_party/is';
-
-const limit = parseInt(LIMIT)
+import uploadFiles from '../../../api/uploadFiles'
 
 async function onNewMessageFormSubmit(elems, e) {
 	e.preventDefault()
@@ -11,34 +8,19 @@ async function onNewMessageFormSubmit(elems, e) {
 		return
 	}
 
-	let fileID = 0;
+	const savedFiles = new Set<string>()
 
-	const params = new URL(location.toString()).searchParams
-	const parentID = parseInt(elems.newMessageFormElem.message_id.value) || 0
-
-	const fileIDs = []
-
-	const savedFiles = new Set
-	const nodes = elems.filesListElem.children
-	for (let i = 0; i < nodes.length; i++) {
-		savedFiles.add(nodes[i].dataset.name)
+	for (const row of elems.filesListElem.children) {
+		savedFiles.add(row.dataset.name)
 	}
 
-	if (elems.filesInputElem.files && is.notUndef(elems.filesInputElem.files[0])) {
-		for (const file of elems.filesInputElem.files) {
-			if (savedFiles.has(file.name)) {
-				const response = await uploadFile(file)
-				if (response.error.error) {
-					console.error("[onFormSubmit]: cannot upload file:", response)
-					return
-				}
-
-				fileIDs.push(response.ID)
-			}
-		}
+	const result = await uploadFiles(elems.filesInputElem.files, savedFiles)
+	if (result.error) {
+		console.error(result.error)
+		return
 	}
 
-	elems.newMessageFormElem.file_ids.value = JSON.stringify(fileIDs)
+	elems.newMessageFormElem.file_ids.value = JSON.stringify(result.fileIDs)
 	elems.newMessageFormElem.submit()
 }
 

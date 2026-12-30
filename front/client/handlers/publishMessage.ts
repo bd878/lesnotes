@@ -1,11 +1,11 @@
 import type { Context } from '../types/context'
 
+import apiError from '../utils/apiError'
 import * as is from '../third_party/is'
 import publishMessageRequest from '../api/publishMessage'
+import trace from '../utils/trace'
 
 async function publishMessage(ctx: Context, next) {
-	ctx.log.info("--> publishMessage")
-
 	let form = ctx.request.body
 
 	if (is.empty(form)) {
@@ -17,10 +17,7 @@ async function publishMessage(ctx: Context, next) {
 
 	const response = await publishMessageRequest(ctx.state.token, id)
 	if (response.error.error) {
-		ctx.log.error(response.error)
-		ctx.state.error = response.error.human
-		ctx.body = "error"
-		return
+		return apiError(ctx, response.error)
 	}
 
 	if (is.notEmpty(redirectUrl)) {
@@ -28,8 +25,6 @@ async function publishMessage(ctx: Context, next) {
 	} else {
 		ctx.redirect(ctx.router.url('message', {idOrName: form.id}, {query: ctx.query}))
 	}
-
-	ctx.log.info("<-- publishMessage")
 }
 
-export default publishMessage;
+export default trace(publishMessage);

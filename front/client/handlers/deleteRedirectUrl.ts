@@ -1,10 +1,9 @@
 import type { Context } from '../types/context'
 
 import * as is from '../third_party/is'
+import trace from '../utils/trace'
 
 async function deleteRedirectUrl(ctx: Context, next) {
-	ctx.log.info("--> deleteRedirectUrl")
-
 	if (is.notEmpty(ctx.params.parentName)) {
 		if (ctx.userAgent.isMobile) {
 			ctx.state.deleteRedirectUrl = "/" + ctx.params.parentName + ctx.search
@@ -22,8 +21,6 @@ async function deleteRedirectUrl(ctx: Context, next) {
 	}
 
 	await next()
-
-	ctx.log.info("<-- deleteRedirectUrl")
 }
 
-export default deleteRedirectUrl
+export default trace(deleteRedirectUrl)

@@ -7,7 +7,9 @@ function autosaveMessage(elems, originalFileIDs) {
 	elems.messageEditFormElem.addEventListener("submit", debouncedSave.cancel)
 
 	return function autosave(e) {
-		if (e.target !== elems.filesInputElem) debouncedSave(elems, originalFileIDs)
+		if (e.target !== elems.filesInputElem) {
+			debouncedSave(elems, originalFileIDs)
+		}
 	}
 }
 
@@ -19,7 +21,9 @@ async function save(elems, originalFileIDs) {
 
 	try {
 		const result = await updateMessageForm(id, text, title, name, originalFileIDs)
-		if (result.error.error) console.error(result.error)
+		if (result.error.error) {
+			console.error(result.error)
+		}
 	} catch (e) {
 		console.error(e)
 	}

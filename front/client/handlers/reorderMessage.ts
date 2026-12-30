@@ -1,5 +1,6 @@
 import type { Context } from '../types/context'
 
+import apiError from '../utils/apiError'
 import reorderMessageRequest from '../api/reorderMessage'
 
 async function reorderMessage(ctx: Context) {
@@ -17,9 +18,7 @@ async function reorderMessage(ctx: Context) {
 
 	const response = await reorderMessageRequest(token, id, next)
 	if (response.error.error) {
-		ctx.log.error(response.error)
-		ctx.status = response.error.status >= 400 ? response.error.status : 502
-		return
+		return apiError(ctx, response.error)
 	}
 
 	ctx.status = response.id === id ? 204 : 502

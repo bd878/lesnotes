@@ -1,6 +1,8 @@
 import type { Context } from '../types/context'
 
+import apiError from '../utils/apiError'
 import listComments from '../api/listComments'
+import trace from '../utils/trace'
 
 const commentsLimit = 1_000
 
@@ -9,15 +11,10 @@ async function loadComments(ctx: Context, next) {
 	const name = ctx.state.messageName || ""
 	const token = ctx.state.token
 
-	ctx.log.info("--> loadComments", "id", id, "name", name)
-
 	const result = await listComments(token, id, name, commentsLimit, 0)
 
 	if (result.error.error) {
-		ctx.log.error(result.error)
-		ctx.body = "error"
-		ctx.status = 400
-		return
+		return apiError(ctx, result.error)
 	}
 
 	ctx.state.comments = result.comments
@@ -25,8 +22,6 @@ async function loadComments(ctx: Context, next) {
 	ctx.state.comments.reverse()
 
 	await next()
-
-	ctx.log.info("<-- loadComments")
 }
 
-export default loadComments
+export default trace(loadComments)

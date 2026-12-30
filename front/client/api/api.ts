@@ -1,5 +1,13 @@
 import type { Error as ApiError } from './models/error'
 
+import {
+	CodeRequestFailed,
+	CodeResponseReadFailed,
+	CodeInvalidResponse,
+	CodeRequestTimeout,
+	CodeHTTPError,
+} from './models/codes'
+
 const protocol = HTTPS || ENV?.includes("prod") || ENV?.includes("stage") ? "https" : "http"
 const baseURL = `${protocol}://${BACKEND_URL}`
 
@@ -24,38 +32,40 @@ export default async function api(path: string, options: any): Promise<any> {
 		})
 	} catch (e) {
 		if (e.name === "TimeoutError") {
-			return failure(500, 995, "request timed out")
+			return failure(504, CodeRequestTimeout, "request timed out")
 		}
 
-		return failure(500, 991, "request failed")
+		return failure(503, CodeRequestFailed, "request failed")
 	}
 
 	let value
 	try {
 		value = await res.json()
 	} catch (e) {
+		if (e.name === "TimeoutError") {
+			return failure(504, CodeRequestTimeout, "request timed out")
+		}
+
 		if (!(e instanceof SyntaxError)) {
-			return failure(res.ok ? 500 : res.status, 992, "failed to read response")
+			return failure(res.ok ? 502 : res.status, CodeResponseReadFailed, "failed to read response")
 		}
 
 		if (res.ok) {
-			return failure(res.status, 993, "invalid JSON response")
+			return failure(502, CodeInvalidResponse, "invalid JSON response")
 		}
 	}
 
-	// Older servers can return an error body with HTTP 200.
-	if (typeof value?.error?.code === "number") {
-		const { code, explain, human } = value.error
-
-		return failure(res.status, code, explain, human)
-	}
-
 	if (!res.ok) {
-		return failure(res.status, 996, "HTTP error: " + res.statusText)
+		const detail = value?.error
+		if (typeof detail?.code !== "number") {
+			return failure(res.status, CodeHTTPError, "HTTP error: " + res.statusText)
+		}
+
+		return failure(res.status, detail.code, detail.explain, detail.human)
 	}
 
 	if (value?.response === undefined) {
-		return failure(res.status, 993, "missing response")
+		return failure(502, CodeInvalidResponse, "missing response")
 	}
 
 	const error: ApiError = { error: false, status: res.status, code: 0, explain: "", human: "" }

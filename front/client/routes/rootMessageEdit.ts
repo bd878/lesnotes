@@ -12,10 +12,9 @@ import SearchFormBuilder from '../builders/searchFormBuilder';
 import MessagesListBuilder from '../builders/messagesListBuilder';
 import { render } from '../rendering/renderer'
 import { assets } from '../rendering/assets'
+import trace from '../utils/trace'
 
 async function rootMessageEdit(ctx: Context) {
-	ctx.log.info("--> rootMessageEdit")
-
 	const panel = new ControlPanelBuilder()
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
 	const messageForm = new MessageEditFormBuilder(ctx.state.href, ctx.state.translate, DOMAIN)
@@ -60,8 +59,6 @@ async function rootMessageEdit(ctx: Context) {
 
 	ctx.body = render("messageEdit", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200
-
-	ctx.log.info("<-- rootMessageEdit")
 }
 
-export default rootMessageEdit;
+export default trace(rootMessageEdit);

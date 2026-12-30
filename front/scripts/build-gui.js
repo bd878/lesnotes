@@ -9,12 +9,14 @@ import postcss from 'esbuild-postcss';
 const files = await readdir('public', {withFileTypes: true});
 for (const file of files) {
 	const st = await stat('public/' + file.name)
-	if (st.isDirectory())
+	if (st.isDirectory()) {
 		await rm('public/' + file.name, { recursive: true, force: true })
+	}
 
 	const ext = path.extname(file.name)
-	if (ext == ".js" || ext == ".css" || ext == ".map")
+	if (ext == ".js" || ext == ".css" || ext == ".map") {
 		await unlink('public/' + file.name)
+	}
 }
 
 let ctx = await esbuild.context({

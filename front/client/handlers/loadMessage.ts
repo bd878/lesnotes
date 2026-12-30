@@ -2,17 +2,17 @@ import type { File } from '../api/models'
 import type { FileWithMime } from '../types'
 import type { Context } from '../types/context'
 
+import apiError from '../utils/apiError'
 import readMessage from '../api/readMessage'
 import { EmptyMessage } from '../api/models/message'
 import * as is from '../third_party/is';
+import trace from '../utils/trace'
 
 async function loadMessage(ctx: Context, next) {
 	const id = ctx.state.messageID
 	const name = ctx.state.messageName || ""
 	const userID = parseInt(ctx.params.user) || 0
 	const token = ctx.state.token
-
-	ctx.log.info("--> loadMessage")
 
 	let result
 
@@ -34,10 +34,7 @@ async function loadMessage(ctx: Context, next) {
 
 	if (is.notEmpty(result)) {
 		if (result.error.error) {
-			ctx.log.error(result.error)
-			ctx.body = "error"
-			ctx.status = 400;
-			return;
+			return apiError(ctx, result.error)
 		}
 
 		ctx.state.message = {
@@ -49,11 +46,9 @@ async function loadMessage(ctx: Context, next) {
 	}
 
 	await next()
-
-	ctx.log.info("<-- loadMessage")
 }
 
-export default loadMessage
+export default trace(loadMessage)
 
 function fileWithMime(file: File, index: number, arr: File[]): FileWithMime {
 	const result = {

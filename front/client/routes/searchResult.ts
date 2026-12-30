@@ -9,10 +9,9 @@ import SearchFormBuilder from '../builders/searchFormBuilder';
 import ControlPanelBuilder from '../builders/controlPanelBuilder';
 import { render } from '../rendering/renderer'
 import { assets } from '../rendering/assets'
+import trace from '../utils/trace'
 
 async function searchResult(ctx: Context) {
-	ctx.log.info("--> searchResult")
-
 	const panel = new ControlPanelBuilder()
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
 	const auth = new AuthBuilder(ctx.state.href, ctx.state.translate)
@@ -43,8 +42,6 @@ async function searchResult(ctx: Context) {
 
 	ctx.body = render("search", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200;
-
-	ctx.log.info("<-- searchResult")
 }
 
-export default searchResult
+export default trace(searchResult)

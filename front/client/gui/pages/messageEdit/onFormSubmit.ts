@@ -1,25 +1,23 @@
-import uploadFile from '../../../api/uploadFile';
+import uploadFiles from '../../../api/uploadFiles'
 
 async function onEditMessageFormSubmit(elems, e) {
 	e.preventDefault()
 
 	const fileIDs = new Set(elems.fileIDs)
-	const savedFiles = new Set()
+	const savedFiles = new Set<string>()
 
 	for (const row of elems.filesListElem.children) {
 		savedFiles.add(row.dataset.name)
 	}
 
-	for (const file of elems.filesInputElem.files) {
-		if (!savedFiles.has(file.name)) continue
+	const result = await uploadFiles(elems.filesInputElem.files, savedFiles)
+	if (result.error) {
+		console.error(result.error)
+		return
+	}
 
-		const response = await uploadFile(file)
-		if (response.error.error) {
-			console.error("[onEditMessageFormSubmit]: cannot upload file:", response)
-			return
-		}
-
-		fileIDs.add(response.ID)
+	for (const id of result.fileIDs) {
+		fileIDs.add(id)
 	}
 
 	elems.messageEditFormElem.file_ids.value = JSON.stringify(Array.from(fileIDs))

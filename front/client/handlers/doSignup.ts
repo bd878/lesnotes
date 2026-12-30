@@ -1,19 +1,24 @@
 import type { Context } from '../types/context'
 
+import apiError from '../utils/apiError'
 import signup from '../routes/signup'
 import Config from 'config';
 import signupRequest from '../api/signup'
+import trace from '../utils/trace'
 
 async function doSignup(ctx: Context, next) {
-	ctx.log.info("--> doSignup")
-
 	const { login: username, password } = ctx.request.body ?? {}
 	const response = await signupRequest(username, password, ctx.state.lang)
 
 	if (response.error.error) {
-		ctx.log.error(response.error)
-		ctx.state.error = response.error.human
+		const status = response.error.status
+		if (status < 400 || status >= 500) {
+			return apiError(ctx, response.error)
+		}
+
+		ctx.state.error = response.error.human || ctx.state.translate("signupFailed")
 		await signup(ctx)
+		ctx.status = status
 	} else {
 		const expiresAt = new Date(response.expiresAt)
 		ctx.set({
@@ -22,8 +27,6 @@ async function doSignup(ctx: Context, next) {
 
 		await next()
 	}
-
-	ctx.log.info("<-- doSignup")
 }
 
-export default doSignup
+export default trace(doSignup)

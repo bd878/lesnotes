@@ -1,11 +1,9 @@
-async function noCache(ctx, next) {
-	ctx.log.info("--> noCache")
+import trace from '../utils/trace'
 
+async function noCache(ctx, next) {
 	ctx.set({ 'Cache-Control': 'no-cache,max-age=0' })
 
 	await next()
-
-	ctx.log.info("<-- noCache")
 }
 
-export default noCache
+export default trace(noCache)

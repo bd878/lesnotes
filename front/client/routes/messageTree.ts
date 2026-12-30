@@ -4,10 +4,9 @@ import * as is from '../third_party/is';
 import mobileTree from './mobileTree';
 import publicMessage from './publicMessage'
 import newMessage from './newMessage';
+import trace from '../utils/trace'
 
 async function messageTree(ctx: Context) {
-	ctx.log.info("--> messageTree")
-
 	if (is.notEmpty(ctx.state.tree) && ctx.state.tree.count > 0 && ctx.userAgent.isMobile) {
 		await mobileTree(ctx)
 	} else {
@@ -17,8 +16,6 @@ async function messageTree(ctx: Context) {
 			await publicMessage(ctx)
 		}
 	}
-
-	ctx.log.info("<-- messageTree")
 }
 
-export default messageTree
+export default trace(messageTree)

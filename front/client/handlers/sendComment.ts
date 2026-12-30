@@ -1,11 +1,11 @@
 import type { Context } from '../types/context'
 
+import apiError from '../utils/apiError'
 import * as is from '../third_party/is'
 import sendCommentRequest from '../api/sendComment'
+import trace from '../utils/trace'
 
 async function sendComment(ctx: Context) {
-	ctx.log.info("--> sendComment")
-
 	let form = ctx.request.body
 
 	if (is.empty(form)) {
@@ -18,19 +18,14 @@ async function sendComment(ctx: Context) {
 	const response = await sendCommentRequest(ctx.state.token, messageID, form.text)
 
 	if (response.error.error) {
-		ctx.log.error(response.error)
-		ctx.state.error = response.error.human
-		ctx.body = "error"
-		return
-	} else {
-		if (is.notEmpty(redirectUrl)) {
-			ctx.redirect(redirectUrl)
-		} else {
-			ctx.redirect(ctx.router.url('home', {}, {query: ctx.query}))
-		}
+		return apiError(ctx, response.error)
 	}
 
-	ctx.log.info("<-- sendComment")
+	if (is.notEmpty(redirectUrl)) {
+		ctx.redirect(redirectUrl)
+	} else {
+		ctx.redirect(ctx.router.url('home', {}, {query: ctx.query}))
+	}
 }
 
-export default sendComment
+export default trace(sendComment)

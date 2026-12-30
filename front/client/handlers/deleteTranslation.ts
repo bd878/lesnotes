@@ -1,11 +1,11 @@
 import type { Context } from '../types/context'
 
+import apiError from '../utils/apiError'
 import deleteTranslationRequest from '../api/deleteTranslation'
 import * as is from '../third_party/is'
+import trace from '../utils/trace'
 
 async function deleteTranslation(ctx: Context) {
-	ctx.log.info("--> deleteTranslation")
-
 	let form = ctx.request.body
 
 	if (is.empty(form)) {
@@ -18,18 +18,14 @@ async function deleteTranslation(ctx: Context) {
 	const response = await deleteTranslationRequest(ctx.state.token, messageID, form.lang)
 
 	if (response.error.error) {
-		ctx.log.error(response.error)
-		ctx.state.error = response.error.human
-		ctx.body = "error"
-	} else {
-		if (is.notEmpty(redirectUrl)) {
-			ctx.redirect(redirectUrl)
-		} else {
-			ctx.redirect(ctx.router.url('home', {}, {query: ctx.query}))
-		}
+		return apiError(ctx, response.error)
 	}
 
-	ctx.log.info("<-- deleteTranslation")
+	if (is.notEmpty(redirectUrl)) {
+		ctx.redirect(redirectUrl)
+	} else {
+		ctx.redirect(ctx.router.url('home', {}, {query: ctx.query}))
+	}
 }
 
-export default deleteTranslation;
+export default trace(deleteTranslation);

@@ -1,15 +1,10 @@
 import type { Context } from '../types/context'
 
+import { CodeNoUser } from '../api/models/codes'
+import apiError from '../utils/apiError'
 import getMeRequest from '../api/getMe'
 import { PublicUser } from '../api/models/user';
-
-function log(f) {
-	return async function getMeLog(ctx: Context, next) {
-		ctx.log.info("--> getMe")
-		await f(ctx, next)
-		ctx.log.info("<-- getMe")
-	}
-}
+import trace from '../utils/trace'
 
 async function getMe(ctx: Context, next) {
 	const token = ctx.cookies.get("token")
@@ -23,16 +18,13 @@ async function getMe(ctx: Context, next) {
 	const { error, status, code } = resp.error
 	if (!error) {
 		ctx.state.me = resp.user
-	} else if (code === 12 && (status === 401 || status === 200)) {
+	} else if (code === CodeNoUser && (status === 401 || status === 200)) {
 		ctx.state.me = PublicUser
 	} else {
-		ctx.log.error(resp.error)
-		ctx.body = "error"
-		ctx.status = status >= 400 ? status : 500
-		return
+		return apiError(ctx, resp.error)
 	}
 
 	await next()
 }
 
-export default log(getMe)
+export default trace(getMe)

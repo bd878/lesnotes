@@ -1,13 +1,10 @@
 import type { Context } from '../types/context'
+import trace from '../utils/trace'
 
 async function searchMessageDeleteRedirectUrl(ctx: Context, next) {
-	ctx.log.info("--> deleteRedirectUrl")
-
 	ctx.state.deleteRedirectUrl = "/search" + ctx.search
 
 	await next()
-
-	ctx.log.info("<-- deleteRedirectUrl")
 }
 
-export default searchMessageDeleteRedirectUrl
+export default trace(searchMessageDeleteRedirectUrl)

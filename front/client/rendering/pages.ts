@@ -2,6 +2,7 @@ import type { TemplateDelegate } from 'handlebars'
 
 import Handlebars from 'handlebars'
 
+import errorPage from '../../templates/pages/error.hbs'
 import login from '../../templates/pages/login.hbs'
 import main from '../../templates/pages/main.hbs'
 import message from '../../templates/pages/message.hbs'
@@ -13,6 +14,7 @@ import translation from '../../templates/pages/translation.hbs'
 const messagePage = Handlebars.compile(message, { preventIndent: true })
 
 export const pages = new Map<string, TemplateDelegate>([
+	['error', Handlebars.compile(errorPage)],
 	['login', Handlebars.compile(login)],
 	['main', Handlebars.compile(main)],
 	['home', messagePage],

@@ -1,10 +1,8 @@
-async function status(ctx) {
-	ctx.log.info("--> status")
+import trace from '../utils/trace'
 
+async function status(ctx) {
 	ctx.body = 'ok\n';
 	ctx.status = 200;
-
-	ctx.log.info("<-- status")
 }
 
-export default status;
+export default trace(status);

@@ -12,10 +12,9 @@ import MessagePathBuilder from '../builders/messagePathBuilder';
 import MessagesListBuilder from '../builders/messagesListBuilder';
 import { render } from '../rendering/renderer'
 import { assets } from '../rendering/assets'
+import trace from '../utils/trace'
 
 async function rootMessage(ctx: Context) {
-	ctx.log.info("--> rootMessage")
-
 	const panel = new ControlPanelBuilder()
 	const content = new ContentBuilder()
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
@@ -62,8 +61,6 @@ async function rootMessage(ctx: Context) {
 
 	ctx.body = render("message", layout.build(), ctx.userAgent.isMobile)
 	ctx.status = 200
-
-	ctx.log.info("<-- rootMessage")
 }
 
-export default rootMessage;
+export default trace(rootMessage);

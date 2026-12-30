@@ -3,7 +3,9 @@ import api from './api'
 export default async function uploadFile(file: any) {
 	const body = new FormData()
 
-	if (file) body.append("file", file, file.name)
+	if (file) {
+		body.append("file", file, file.name)
+	}
 
 	const result = await api("/files/v1/upload", {
 		body,

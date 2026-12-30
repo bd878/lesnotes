@@ -1,11 +1,11 @@
 import type { Context } from '../types/context'
 
+import apiError from '../utils/apiError'
 import * as is from '../third_party/is'
 import updateMessageRequest from '../api/updateMessage'
+import trace from '../utils/trace'
 
 async function updateMessage(ctx: Context, next) {
-	ctx.log.info("--> updateMessage")
-
 	let form = ctx.request.body
 
 	if (is.empty(form)) {
@@ -33,10 +33,7 @@ async function updateMessage(ctx: Context, next) {
 	const response = await updateMessageRequest(ctx.state.token, messageID, form.text, form.title, form.name, fileIDs)
 
 	if (response.error.error) {
-		ctx.log.error(response.error)
-		ctx.state.error = response.error.human
-		ctx.body = "error"
-		return
+		return apiError(ctx, response.error)
 	}
 
 	const redirectUrl = form.redirectUrl
@@ -46,8 +43,6 @@ async function updateMessage(ctx: Context, next) {
 	} else {
 		ctx.redirect(ctx.router.url("message", {idOrName: form.id}, {query: ctx.query}))
 	}
-
-	ctx.log.info("<-- updateMessage")
 }
 
-export default updateMessage
+export default trace(updateMessage)
