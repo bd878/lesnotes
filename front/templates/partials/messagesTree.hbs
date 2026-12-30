@@ -5,4 +5,62 @@
 	</div>
 </div>
 
-<script type="module" src="{{@root.baseURL}}/components/messagesTree/messagesTreeScript.js"></script>
+<script>
+	// Restore before first paint, without waiting for the deferred modules.
+	(function () {
+		const list = document.getElementById("messages-list")
+		const parentID = list.dataset.parentId || "0"
+		const key = "messages-list-scroll"
+		let timer
+
+		function readPositions() {
+			try {
+				const positions = JSON.parse(sessionStorage.getItem(key))
+				if (positions && typeof positions === "object" && !Array.isArray(positions)) {
+					return positions
+				}
+			} catch {
+				// Storage may be disabled or contain invalid JSON.
+			}
+
+			return {}
+		}
+
+		function savePosition() {
+			clearTimeout(timer)
+
+			const positions = readPositions()
+			positions[parentID] = list.scrollTop
+
+			try {
+				sessionStorage.setItem(key, JSON.stringify(positions))
+			} catch {
+				// Storage may be unavailable or full.
+			}
+		}
+
+		const saved = readPositions()[parentID]
+		if (Number.isFinite(saved)) {
+			list.scrollTop = saved
+		}
+
+		const current = list.querySelector('[aria-current="true"]')
+		if (current) {
+			const bounds = list.getBoundingClientRect()
+			const row = current.getBoundingClientRect()
+
+			if (row.top < bounds.top) {
+				list.scrollTop += row.top - bounds.top
+			} else if (row.bottom > bounds.bottom) {
+				list.scrollTop += row.bottom - bounds.bottom
+			}
+		}
+
+		list.addEventListener("scroll", () => {
+			clearTimeout(timer)
+			timer = setTimeout(savePosition, 1000)
+		})
+
+		window.addEventListener("pagehide", savePosition)
+	})()
+</script>

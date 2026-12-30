@@ -23,7 +23,6 @@ let ctx = await esbuild.context({
 	entryPoints: [
 		'client/gui/components/content/contentScript.ts',
 		'client/gui/pages/messageEdit/messageEditScript.ts',
-		'client/gui/components/messagesTree/messagesTreeScript.ts',
 		'client/gui/styles/styles.css'
 	],
 	entryNames: '[dir]/[name]',
