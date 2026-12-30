@@ -1,7 +1,6 @@
 import autosaveMessage from './autosaveMessage';
 import onFormSubmit from './onFormSubmit';
 import onFilesListClick from './onFilesListClick';
-import debounce from '../../scripts/debounce'
 import getByID from '../../scripts/getByID'
 
 const elems = {
@@ -16,15 +15,9 @@ const elems = {
 }
 
 function init() {
-	const autosave = debounce(autosaveMessage(elems, elems.fileIDs), 5000)
-
-	elems.messageEditFormElem.addEventListener("change", autosave)
-	elems.messageEditFormElem.addEventListener("submit", e => {
-		autosave.cancel()
-		return onFormSubmit(elems, e)
-	})
-
-	elems.filesListElem.addEventListener("click", e => onFilesListClick(elems, e))
+	elems.messageEditFormElem.addEventListener("input",  autosaveMessage(elems, elems.fileIDs))
+	elems.messageEditFormElem.addEventListener("submit", e => onFormSubmit(elems, e))
+	elems.filesListElem.addEventListener("click",        e => onFilesListClick(elems, e))
 }
 
 init()
