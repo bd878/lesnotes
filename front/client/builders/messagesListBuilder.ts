@@ -9,7 +9,7 @@ interface ListData {
 
 export default class MessagesListBuilder implements Builder<ListData> {
 	private tree: MessagesList
-	private parentName = ""
+	private currentMessageID?: number
 
 	constructor(
 		private readonly href: Href,
@@ -25,8 +25,8 @@ export default class MessagesListBuilder implements Builder<ListData> {
 		return this
 	}
 
-	addParentName(parentName = "") {
-		this.parentName = parentName
+	addCurrentMessageID(id: number) {
+		this.currentMessageID = id
 
 		return this
 	}
@@ -49,6 +49,7 @@ export default class MessagesListBuilder implements Builder<ListData> {
 
 		return {
 			ID, title, text, count, highlight,
+			current: ID === this.currentMessageID,
 			draggable: this.isOwner,
 			messageHref: this.messageHref(message),
 			openMessageHref: this.openMessageHref(message),
@@ -58,7 +59,7 @@ export default class MessagesListBuilder implements Builder<ListData> {
 	}
 
 	private messageHref({ ID, name }: Message) {
-		return this.href(this.parentName ? `/${this.parentName}/${name}` : `/messages/${ID}`)
+		return this.href(this.tree.name ? `/${this.tree.name}/${name}` : `/messages/${ID}`)
 	}
 
 	private openMessageHref({ name, count }: Message) {

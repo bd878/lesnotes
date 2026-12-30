@@ -49,11 +49,7 @@ async function mobileTree(ctx: Context) {
 					tree
 						.addMessageID(ctx.state.tree.parentID)
 						.addMessagePath(messagePath.addPath(ctx.state.messagePath))
-						.addList(
-							messagesList
-								.addParentName(ctx.state.parentName)
-								.addTree(ctx.state.tree)
-						)
+						.addList(messagesList.addTree(ctx.state.tree))
 				)
 				.addControlPanel(panel.addAuth(auth))
 				.addHeader(header)

@@ -26,8 +26,6 @@ async function newMessage(ctx: Context) {
 	const messagePath = new MessagePathBuilder(ctx.state.href, ctx.userAgent.isMobile)
 	const tree = new MessagesTreeBuilder()
 
-	messagesList.addParentName(ctx.state.parentName)
-
 	if (!ctx.userAgent.isMobile) {
 		content
 			.addMessagesTree(

@@ -24,8 +24,6 @@ async function newRootMessage(ctx: Context) {
 	const searchForm = new SearchFormBuilder(ctx.state.href, ctx.state.translate)
 	const tree = new MessagesTreeBuilder()
 
-	messagesList.addParentName(ctx.state.parentName)
-
 	if (!ctx.userAgent.isMobile) {
 		content.addMessagesTree(
 			tree.addList(messagesList.addTree(ctx.state.tree))

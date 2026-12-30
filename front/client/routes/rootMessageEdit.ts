@@ -26,7 +26,7 @@ async function rootMessageEdit(ctx: Context) {
 	const messagesList = new MessagesListBuilder(ctx.state.href, ctx.state.translate, ctx.userAgent.isMobile, ctx.state.isTreeOwner, parseInt(LIMIT))
 	const tree = new MessagesTreeBuilder()
 
-	messagesList.addParentName(ctx.state.parentName)
+	messagesList.addCurrentMessageID(ctx.state.message.ID)
 
 	if (ctx.state.messageFeatures.hasFeatures()) {
 		content.addMessageFeatures(ctx.state.messageFeatures.addNavigation(ctx.state.messageNavigation))

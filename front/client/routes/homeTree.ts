@@ -29,11 +29,7 @@ async function homeTree(ctx: Context) {
 			content
 				.addMessagesTree(
 					tree
-						.addList(
-							messagesList
-								.addParentName(ctx.state.parentName)
-								.addTree(ctx.state.tree)
-						)
+						.addList(messagesList.addTree(ctx.state.tree))
 				)
 				.addControlPanel(
 					panel.addAuth(auth.addLogout())
