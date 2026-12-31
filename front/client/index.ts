@@ -1,5 +1,6 @@
 import './node_fetch.ts'
 
+import { randomUUID } from 'node:crypto'
 import Koa from 'koa';
 import pino from 'koa-pino-logger'
 import Router from '@koa/router';
@@ -71,6 +72,7 @@ const router = new Router();
 
 // app.use(helmet);
 app.use(pino({
+	genReqId: () => randomUUID(),
 	level: process.env.LOG_LEVEL || "info",
 	transport: {target: "pino-opentelemetry-transport"},
 }));
