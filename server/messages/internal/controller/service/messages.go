@@ -19,7 +19,6 @@ import (
 	"github.com/bd878/gallery/server/internal/di"
 	"github.com/bd878/gallery/server/messages/internal/domain"
 	"github.com/bd878/gallery/server/messages/pkg/model"
-	users "github.com/bd878/gallery/server/users/pkg/model"
 )
 
 type FilesGateway interface {
@@ -369,69 +368,30 @@ func (s MessagesController) ReadBatchMessages(ctx context.Context, userID int64,
 	return
 }
 
-// ReadMessages lists messages regardless of parent.
-func (s MessagesController) ReadMessages(ctx context.Context, userID int64, limit, offset int32, ascending bool) (list *model.MessagesList, err error) {
-	slog.Debug("read messages", slog.Int64("user_id", userID), slog.Int("limit", int(limit)), slog.Int("offset", int(offset)), slog.Bool("ascending", ascending))
-
-	res, err := s.client.ReadMessages(ctx, &messages.ReadMessagesRequest{
-		UserId: userID,
-		Limit:  limit,
-		Offset: offset,
-		Asc:    ascending,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	for _, message := range res.Messages {
-		message.Files, err = s.filesGateway.ReadMessageFiles(ctx, message.Id, []int64{userID, message.UserId})
-		if err != nil {
-			return
-		}
-	}
-
-	list = &model.MessagesList{
-		Messages:    model.MapMessagesFromProto(model.MessageFromProto, res.Messages),
-		IsLastPage:  res.IsLastPage,
-		IsFirstPage: offset == 0,
-		Offset:      offset,
-		Count:       int32(len(res.Messages)),
-	}
-
-	return
-}
-
-func (s MessagesController) ReadMessage(ctx context.Context, id int64, name string, userID int64, publicOnly bool) (message *model.Message, err error) {
+func (s MessagesController) ReadMessage(ctx context.Context, id int64, name string, userID int64) (message *model.Message, err error) {
 	slog.Debug("read message",
 		slog.Int64("id", id),
 		slog.String("name", name),
 		slog.Int64("user_id", userID),
-		slog.Bool("public_only", publicOnly),
 	)
 
-	userIDs := []int64{userID, users.PublicUserID}
 	res, err := s.client.ReadMessage(ctx, &messages.ReadMessageRequest{
 		Id:      id,
-		UserIds: userIDs,
+		UserIds: []int64{userID},
 		Name:    name,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	res.Message.Files, err = s.filesGateway.ReadMessageFiles(ctx, res.Message.Id, append(userIDs, res.Message.UserId))
+	res.Message.Files, err = s.filesGateway.ReadMessageFiles(ctx, res.Message.Id, []int64{userID, res.Message.UserId})
 	if err != nil {
 		return
 	}
 
 	message = model.MessageFromProto(res.Message)
 
-	viewerID := userID
-	if publicOnly {
-		viewerID = users.PublicUserID
-	}
-
-	message.Count, err = s.countChildren(ctx, viewerID, message)
+	message.Count, err = s.countChildren(ctx, userID, message)
 	if err != nil {
 		return nil, err
 	}
@@ -443,7 +403,7 @@ func (s MessagesController) ReadMessage(ctx context.Context, id int64, name stri
 
 	parent, err := s.client.ReadMessage(ctx, &messages.ReadMessageRequest{
 		Id:      message.ParentID,
-		UserIds: []int64{viewerID},
+		UserIds: []int64{userID},
 	})
 	if status.Code(err) == codes.NotFound {
 		return message, nil
@@ -453,7 +413,7 @@ func (s MessagesController) ReadMessage(ctx context.Context, id int64, name stri
 	}
 
 	p := parent.Message
-	if p.UserId != message.UserID || (!ownsMessage(viewerID, message) && (p.Private || p.ChildrenPrivate)) {
+	if p.UserId != message.UserID || (!ownsMessage(userID, message) && (p.Private || p.ChildrenPrivate)) {
 		return message, nil
 	}
 

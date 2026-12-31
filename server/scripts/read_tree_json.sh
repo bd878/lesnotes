@@ -1,6 +1,10 @@
 #!/usr/bin/bash
 set -eu
 
+# List the first 24 children of note 42, or a window around its child 650.
+# ./read_tree_json.sh "$token" 42
+# ./read_tree_json.sh "$token" 42 650 10 10
+
 stage=${STAGE:-"stage."}
 if (( $# != 2 && $# != 5 )); then
 	echo "Usage: $0 token parent_id [anchor before after]" >&2

@@ -389,16 +389,12 @@ paths:
 
   /messages/v1/read:
     get:
-      summary: Read a message, batch or page
+      summary: Read one message
       description: |
-        Use id or name with no limit to read one note. Use parent and a limit to
-        page through siblings, or a limit alone to page through all messages.
-        A nonempty ids array selects a batch in the requested order unless user
-        selects a public account view. A name cannot be combined with a nonzero
-        id, a parent ID or positive pagination values. A single ID with no limit
-        cannot be combined with a parent ID. Public users must select an account to list
-        root messages.
-      operationId: readMessages
+        Provide either a nonzero id or a nonempty name. Supplying both or neither
+        returns HTTP 400. Use /messages/v2/read_tree to list children.
+        Supplying parent here returns HTTP 400.
+      operationId: readMessage
       security:
         - cookieAuth: []
         - {}
@@ -408,56 +404,9 @@ paths:
           in: query
           schema:
             type: string
-        - name: ids
-          in: query
-          description: One JSON array of message IDs in the query string.
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: integer
-                  format: int64
-              example:
-                - 42
-                - 43
-        - name: user
-          in: query
-          description: Select the public view for this user.
-          schema:
-            type: integer
-            format: int64
-        - name: parent
-          in: query
-          description: Use 0 for the root and omit for an unscoped read.
-          schema:
-            type: integer
-            format: int64
-        - name: limit
-          in: query
-          schema:
-            type: integer
-            format: int32
-            minimum: 0
-            default: 0
-        - name: offset
-          in: query
-          description: Only read when limit is supplied.
-          schema:
-            type: integer
-            format: int32
-            minimum: 0
-            default: 0
-        - name: asc
-          in: query
-          schema:
-            type: integer
-            format: int32
-            default: 0
-            description: Ignored. Messages are newest first. Sibling pages use descending position order.
       responses:
         '200':
-          description: Message results.
+          description: One message.
           content:
             application/json:
               schema:
@@ -473,16 +422,12 @@ paths:
 
   /messages/v2/read:
     post:
-      summary: Read a message, batch or page using JSON
+      summary: Read one message using JSON
       description: |
-        Use id or name with no limit to read one note. Use parent and a limit to
-        page through siblings, or a limit alone to page through all messages.
-        A nonempty ids array selects a batch in the requested order unless user
-        selects a public account view. A name cannot be combined with a nonzero
-        id, a parent ID or positive pagination values. A single ID with no limit
-        cannot be combined with a parent ID. Public users must select an account to list
-        root messages.
-      operationId: readMessagesJson
+        Provide either a nonzero id or a nonempty name. Supplying both or neither
+        returns HTTP 400. Use /messages/v2/read_tree to list children.
+        Supplying parent here returns HTTP 400.
+      operationId: readMessageJson
       requestBody:
         required: true
         content:
@@ -492,9 +437,7 @@ paths:
             example:
               token: session-token
               req:
-                parent: 0
-                limit: 20
-                offset: 0
+                id: 42
       responses:
         '200':
           description: Success.
@@ -1140,39 +1083,11 @@ components:
         req:
           type: object
           properties:
-            user:
-              type: integer
-              format: int64
-              description: A nonzero ID selects the public view for that user.
             id:
               type: integer
               format: int64
             name:
               type: string
-            ids:
-              type: array
-              items:
-                type: integer
-                format: int64
-            parent:
-              type: integer
-              format: int64
-              description: Use 0 for the root. Omit for an unscoped read.
-            limit:
-              type: integer
-              format: int32
-              minimum: 0
-              default: 0
-            offset:
-              type: integer
-              format: int32
-              minimum: 0
-              default: 0
-            asc:
-              type: integer
-              format: int32
-              default: 0
-              description: Ignored. Messages are newest first. Sibling pages use descending position order.
 
     readOk:
       type: object
@@ -1183,31 +1098,14 @@ components:
           enum: [ok]
         response:
           type: object
-          required: [messages, is_last_page, description]
+          required: [messages]
           properties:
-            parent:
-              type: integer
-              format: int64
             messages:
               type: array
+              minItems: 1
+              maxItems: 1
               items:
                 $ref: '#/components/schemas/message'
-            is_last_page:
-              type: [boolean, 'null']
-              description: Null for single-message and batch reads.
-            is_first_page:
-              type: boolean
-            count:
-              type: integer
-              format: int32
-            total:
-              type: integer
-              format: int32
-            offset:
-              type: integer
-              format: int32
-            description:
-              type: string
 
     readPathJson:
       type: object
@@ -1363,7 +1261,7 @@ components:
         count:
           type: integer
           format: int32
-          description: Child count on a child page or tree. Zero when no count was loaded.
+          description: Visible child count on a single note or tree. Zero when no count was loaded.
         title:
           type: string
         text:

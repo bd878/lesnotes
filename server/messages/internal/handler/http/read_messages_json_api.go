@@ -11,9 +11,7 @@ import (
 	users "github.com/bd878/gallery/server/users/pkg/model"
 )
 
-func (h *Handler) ReadMessagesJsonAPI(w http.ResponseWriter, req *http.Request) (err error) {
-	var parentID int64
-
+func (h *Handler) ReadMessageJsonAPI(w http.ResponseWriter, req *http.Request) (err error) {
 	user, ok := req.Context().Value(middleware.UserContextKey{}).(*users.User)
 	if !ok {
 		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
@@ -34,7 +32,10 @@ func (h *Handler) ReadMessagesJsonAPI(w http.ResponseWriter, req *http.Request) 
 		return
 	}
 
-	var request messages.ReadRequest
+	var request struct {
+		messages.ReadRequest
+		Parent json.RawMessage `json:"parent"`
+	}
 	if err := json.Unmarshal(data, &request); err != nil {
 		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
 			Code:    messages.CodeNoMessage,
@@ -44,20 +45,14 @@ func (h *Handler) ReadMessagesJsonAPI(w http.ResponseWriter, req *http.Request) 
 		return err
 	}
 
-	if request.ParentID != nil {
-		parentID = *request.ParentID
-	} else {
-		parentID = -1
+	if request.Parent != nil {
+		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
+			Code:    server.CodeWrongQuery,
+			Explain: "use /messages/v2/read_tree to list children",
+		})
+
+		return nil
 	}
 
-	// TODO: refactor
-	if request.UserID != 0 {
-		return h.readMessageOrMessages(req.Context(), w, request.UserID, request.Limit, request.Offset, request.MessageID, parentID, request.Name, request.Asc, true)
-	} else if len(request.IDs) > 0 {
-		return h.readBatchMessages(req.Context(), w, user.ID, request.IDs)
-	} else if user.ID == users.PublicUserID {
-		return h.readMessageOrMessages(req.Context(), w, user.ID, request.Limit, request.Offset, request.MessageID, parentID, request.Name, request.Asc, true)
-	} else {
-		return h.readMessageOrMessages(req.Context(), w, user.ID, request.Limit, request.Offset, request.MessageID, parentID, request.Name, request.Asc, false)
-	}
+	return h.readMessage(req.Context(), w, user.ID, request.MessageID, request.Name)
 }

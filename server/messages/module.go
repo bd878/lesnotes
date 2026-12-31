@@ -165,7 +165,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 
 	svc.ServeMux().Handle("/messages/v1/send", middleware.Build(handler.SendMessage))
 	svc.ServeMux().Handle("/messages/v1/read_path", middleware.Build(handler.ReadPath))
-	svc.ServeMux().Handle("/messages/v1/read", middleware.Build(handler.ReadMessages))
+	svc.ServeMux().Handle("/messages/v1/read", middleware.Build(handler.ReadMessage))
 	svc.ServeMux().Handle("/messages/v1/update", middleware.Build(handler.UpdateMessage))
 	svc.ServeMux().Handle("/messages/v1/publish", middleware.Build(handler.PublishMessages))
 	svc.ServeMux().Handle("/messages/v1/private", middleware.Build(handler.PrivateMessages))
@@ -177,7 +177,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 
 	middleware.WithAuth(httpmiddleware.TokenAuthBuilder(usersGateway, sessionsGateway, usermodel.PublicUserID))
 	svc.ServeMux().Handle("/messages/v2/send", middleware.Build(handler.SendMessageJsonAPI))
-	svc.ServeMux().Handle("/messages/v2/read", middleware.Build(handler.ReadMessagesJsonAPI))
+	svc.ServeMux().Handle("/messages/v2/read", middleware.Build(handler.ReadMessageJsonAPI))
 	svc.ServeMux().Handle("/messages/v2/read_path", middleware.Build(handler.ReadPathJsonAPI))
 	svc.ServeMux().Handle("/messages/v2/read_tree", middleware.Build(handler.ReadTreeJsonAPI))
 	svc.ServeMux().Handle("/messages/v2/publish", middleware.Build(handler.PublishMessagesJsonAPI))

@@ -6,6 +6,8 @@ const pageStep = 10
 interface ListData {
 	loadPreviousHref?: string
 	loadNextHref?: string
+	previousCount: number
+	nextCount: number
 	previousText: string
 	nextText: string
 	noMessagesText: string
@@ -64,6 +66,8 @@ export default class MessagesListBuilder implements Builder<ListData> {
 		return {
 			loadPreviousHref: list.isFirstPage ? undefined : this.pageHref(list, true),
 			loadNextHref: list.isLastPage ? undefined : this.pageHref(list, false),
+			previousCount: list.offset,
+			nextCount: list.total - list.offset - list.count,
 			previousText: this.translate("loadPrevious"),
 			nextText: this.translate("loadNext"),
 			noMessagesText: this.translate("noMessagesText"),

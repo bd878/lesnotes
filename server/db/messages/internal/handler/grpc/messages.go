@@ -19,10 +19,9 @@ type MessagesController interface {
 	Apply(ctx context.Context, reqType machine.RequestType, cmd []byte, duration time.Duration) (err error)
 	ReadMessage(ctx context.Context, id int64, name string, userIDs []int64) (message *messages.Message, err error)
 	ReadMessageIDByName(ctx context.Context, userIDs []int64, name string) (int64, error)
-	ReadMessages(ctx context.Context, userID int64, limit, offset int32, ascending bool) (messages []*messages.Message, isLastPage bool, err error)
 	ReadBatchMessages(ctx context.Context, userID int64, ids []int64) (messages []*messages.Message, err error)
 	ReadTreeMessages(ctx context.Context, userID int64, ids []int64) ([]*messages.TreeMessage, error)
-	ListChildren(ctx context.Context, viewerID, ownerID, parentID, anchor int64, before, after, limit, offset int32) (*messages.ListChildrenResponse, error)
+	ListChildren(ctx context.Context, viewerID, ownerID, parentID, anchor int64, before, after int32) (*messages.ListChildrenResponse, error)
 	CountChildren(ctx context.Context, viewerID, ownerID, parentID int64) (int32, error)
 	ResolvePath(ctx context.Context, viewerID, id int64) ([]int64, error)
 	GetServers(ctx context.Context) (servers []*api.Server, err error)
@@ -81,20 +80,6 @@ func (h *MessagesHandler) ReadTreeMessages(ctx context.Context, req *messages.Re
 	return &messages.ReadTreeMessagesResponse{Messages: list}, nil
 }
 
-func (h *MessagesHandler) ReadMessages(ctx context.Context, req *messages.ReadMessagesRequest) (resp *messages.ReadMessagesResponse, err error) {
-	list, isLastPage, err := h.controller.ReadMessages(ctx, req.UserId, req.Limit, req.Offset, req.Asc)
-	if err != nil {
-		return nil, err
-	}
-
-	resp = &messages.ReadMessagesResponse{
-		Messages:   list,
-		IsLastPage: isLastPage,
-	}
-
-	return
-}
-
 func (h *MessagesHandler) GetServers(ctx context.Context, _ *api.GetServersRequest) (resp *api.GetServersResponse, err error) {
 	servers, err := h.controller.GetServers(ctx)
 	if err != nil {
@@ -135,8 +120,7 @@ func (h *MessagesHandler) ReadMessageIDByName(ctx context.Context, req *messages
 }
 
 func (h *MessagesHandler) ListChildren(ctx context.Context, req *messages.ListChildrenRequest) (*messages.ListChildrenResponse, error) {
-	return h.controller.ListChildren(ctx, req.ViewerId, req.OwnerId, req.ParentId, req.Anchor,
-		req.Before, req.After, req.Limit, req.Offset)
+	return h.controller.ListChildren(ctx, req.ViewerId, req.OwnerId, req.ParentId, req.Anchor, req.Before, req.After)
 }
 
 func (h *MessagesHandler) CountChildren(ctx context.Context, req *messages.CountChildrenRequest) (*messages.CountChildrenResponse, error) {

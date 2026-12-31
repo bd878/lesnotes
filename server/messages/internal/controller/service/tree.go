@@ -18,18 +18,16 @@ const (
 )
 
 type treeRequest struct {
-	open        map[int64]*model.TreePage
-	highlighted map[int64]bool
-	target      map[int64]int64
+	open map[int64]*model.TreePage
+	path map[int64]int64
 }
 
 func (s MessagesController) ReadTree(ctx context.Context, userID, highlightID int64, highlightName string,
 	rootID int64, rootName string, pairs []*model.TreePage) (*model.MessagesList, error) {
 
 	tree := &treeRequest{
-		open:        make(map[int64]*model.TreePage, len(pairs)),
-		highlighted: make(map[int64]bool),
-		target:      make(map[int64]int64),
+		open: make(map[int64]*model.TreePage, len(pairs)),
+		path: make(map[int64]int64),
 	}
 
 	for _, pair := range pairs {
@@ -58,52 +56,40 @@ func (s MessagesController) ReadTree(ctx context.Context, userID, highlightID in
 		}
 
 		for i, id := range path {
-			tree.highlighted[id] = true
-
 			// ResolvePath walks from the selected note towards the root.
 			var parentID int64
 			if i+1 < len(path) {
 				parentID = path[i+1]
 			}
-			tree.target[parentID] = id
+			tree.path[parentID] = id
 		}
 	}
 
-	return s.readChildren(ctx, userID, userID, rootID, rootName, defaultTreePageSize, 0, tree)
-}
-
-func (s MessagesController) ReadChildren(ctx context.Context, viewerID, ownerID, parentID int64, limit, offset int32) (*model.MessagesList, error) {
-	return s.readChildren(ctx, viewerID, ownerID, parentID, "", limit, offset, nil)
-}
-
-func (s MessagesController) readChildren(ctx context.Context, viewerID, ownerID, parentID int64, name string,
-	limit, offset int32, tree *treeRequest) (*model.MessagesList, error) {
-
-	parent := &model.Message{UserID: ownerID}
-	if name != "" || parentID != 0 {
+	parent := &model.Message{UserID: userID}
+	if rootName != "" || rootID != 0 {
 		res, err := s.client.ReadMessage(ctx, &messages.ReadMessageRequest{
-			Id:      parentID,
-			Name:    name,
-			UserIds: []int64{viewerID},
+			Id:      rootID,
+			Name:    rootName,
+			UserIds: []int64{userID},
 		})
 		if err != nil {
 			return nil, err
 		}
 
 		parent = model.MessageFromProto(res.Message)
-		if !ownsMessage(viewerID, parent) && (parent.Private || parent.ChildrenPrivate) {
+		if !ownsMessage(userID, parent) && (parent.Private || parent.ChildrenPrivate) {
 			return nil, controller.ErrPrivateParent
 		}
 	}
 
-	count, err := s.countChildren(ctx, viewerID, parent)
+	count, err := s.countChildren(ctx, userID, parent)
 	if err != nil {
 		return nil, err
 	}
 
 	parent.Count = count
 
-	return s.readChildrenPage(ctx, viewerID, parent, limit, offset, tree, 0)
+	return s.readChildrenPage(ctx, userID, parent, tree, 0)
 }
 
 func ownsMessage(viewerID int64, message *model.Message) bool {
@@ -123,74 +109,71 @@ func (s MessagesController) countChildren(ctx context.Context, viewerID int64, p
 	return res.Count, nil
 }
 
-func (s MessagesController) listChildren(ctx context.Context, viewerID, ownerID, parentID int64,
-	limit, offset int32, tree *treeRequest) (*messages.ListChildrenResponse, int64, error) {
+func (s MessagesController) listChildren(ctx context.Context, viewerID, ownerID, parentID, target int64,
+	branch *model.TreePage) (*messages.ListChildrenResponse, int64, error) {
 
 	req := &messages.ListChildrenRequest{
 		ViewerId: viewerID,
 		OwnerId:  ownerID,
 		ParentId: parentID,
-		Limit:    limit,
-		Offset:   offset,
 	}
 
-	if tree == nil {
-		page, err := s.client.ListChildren(ctx, req)
-		return page, 0, err
-	}
-
-	target := tree.target[parentID]
-	if branch := tree.open[parentID]; branch != nil {
+	// Keep the saved window while it still contains the selected note.
+	if branch != nil {
 		req.Anchor, req.Before, req.After = branch.Anchor, branch.Before, branch.After
-		if branch.Anchor == 0 {
-			req.Limit = branch.After
-		}
-	} else if target != 0 {
-		req.Anchor, req.Before, req.After = target, defaultTreeRadius, defaultTreeRadius
-	}
-
-	delete(tree.open, parentID)
-	delete(tree.target, parentID)
-
-	page, err := s.client.ListChildren(ctx, req)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	// A saved window can become stale after a move, deletion or new note.
-	if target != 0 && req.Anchor != target && !slices.ContainsFunc(page.Messages, func(m *messages.TreeMessage) bool {
-		return m.Id == target
-	}) {
-		req.Anchor, req.Before, req.After = target, defaultTreeRadius, defaultTreeRadius
-		page, err = s.client.ListChildren(ctx, req)
+		page, err := s.client.ListChildren(ctx, req)
 		if err != nil {
 			return nil, 0, err
 		}
+
+		if target == 0 && (branch.Anchor == 0 || len(page.Messages) > 0) {
+			return page, branch.Anchor, nil
+		}
+
+		if target != 0 && slices.ContainsFunc(page.Messages, func(m *messages.TreeMessage) bool {
+			return m.Id == target
+		}) {
+			return page, branch.Anchor, nil
+		}
 	}
 
-	if req.Anchor != 0 && len(page.Messages) == 0 {
-		req.Anchor, req.Limit = 0, defaultTreePageSize
-		page, err = s.client.ListChildren(ctx, req)
-		return page, 0, err
+	// An empty anchored page means the anchor is no longer a visible child.
+	if target != 0 && target != req.Anchor {
+		req.Anchor, req.Before, req.After = target, defaultTreeRadius, defaultTreeRadius
+		page, err := s.client.ListChildren(ctx, req)
+		if err != nil {
+			return nil, 0, err
+		}
+
+		if len(page.Messages) > 0 {
+			return page, target, nil
+		}
 	}
 
-	return page, req.Anchor, nil
+	req.Anchor, req.Before, req.After = 0, 0, defaultTreePageSize
+	page, err := s.client.ListChildren(ctx, req)
+	return page, 0, err
 }
 
 func (s MessagesController) readChildrenPage(ctx context.Context, viewerID int64, parent *model.Message,
-	limit, offset int32, tree *treeRequest, depth int) (*model.MessagesList, error) {
+	tree *treeRequest, depth int) (*model.MessagesList, error) {
 
 	if depth > maxTreeDepth {
 		return nil, controller.ErrTreeTooDeep
 	}
 
-	page, anchor, err := s.listChildren(ctx, viewerID, parent.UserID, parent.ID, limit, offset, tree)
+	target := tree.path[parent.ID]
+	branch := tree.open[parent.ID]
+	delete(tree.open, parent.ID)
+	delete(tree.path, parent.ID)
+
+	page, anchor, err := s.listChildren(ctx, viewerID, parent.UserID, parent.ID, target, branch)
 	if err != nil {
 		return nil, err
 	}
 
 	list := &model.MessagesList{
-		Messages:    make([]*model.Message, 0, len(page.Messages)),
+		Messages:    model.MapMessagesFromProto(model.TreeMessageFromProto, page.Messages),
 		Name:        parent.Name,
 		ID:          parent.ID,
 		IsLastPage:  page.IsLastPage,
@@ -198,58 +181,25 @@ func (s MessagesController) readChildrenPage(ctx context.Context, viewerID int64
 		Anchor:      anchor,
 		Total:       parent.Count,
 		Offset:      page.Offset,
-	}
-
-	if len(page.Messages) == 0 {
-		return list, nil
-	}
-
-	if tree == nil {
-		// Full pages also need files, translations and the complete message text.
-		ids := make([]int64, 0, len(page.Messages))
-		counts := make(map[int64]int32, len(page.Messages))
-		for _, child := range page.Messages {
-			ids = append(ids, child.Id)
-			counts[child.Id] = child.Count
-		}
-
-		notes, err := s.ReadBatchMessages(ctx, viewerID, ids)
-		if err != nil {
-			return nil, err
-		}
-
-		for _, note := range notes {
-			if note.ParentID != parent.ID || note.UserID != parent.UserID || (!ownsMessage(viewerID, note) && note.Private) {
-				continue
-			}
-
-			note.Count = counts[note.ID]
-			list.Messages = append(list.Messages, note)
-		}
-	} else {
-		list.Messages = model.MapMessagesFromProto(model.TreeMessageFromProto, page.Messages)
-	}
-
-	list.Count = int32(len(list.Messages))
-	if tree == nil {
-		return list, nil
+		Count:       int32(len(page.Messages)),
 	}
 
 	for _, note := range list.Messages {
-		note.Highlight = tree.highlighted[note.ID]
+		note.Highlight = note.ID == target
+
 		if note.ChildrenPrivate && !ownsMessage(viewerID, note) {
 			continue
 		}
 
 		branch := tree.open[note.ID]
-		if branch == nil && tree.target[note.ID] == 0 {
+		if branch == nil && tree.path[note.ID] == 0 {
 			continue
 		}
 		if branch != nil && branch.Anchor == 0 && branch.After == 0 {
 			continue
 		}
 
-		note.Messages, err = s.readChildrenPage(ctx, viewerID, note, limit, 0, tree, depth+1)
+		note.Messages, err = s.readChildrenPage(ctx, viewerID, note, tree, depth+1)
 		if err != nil {
 			return nil, fmt.Errorf("read children of note %d: %w", note.ID, err)
 		}

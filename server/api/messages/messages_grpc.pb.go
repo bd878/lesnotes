@@ -22,7 +22,6 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	Messages_Apply_FullMethodName               = "/messages.v1.Messages/Apply"
 	Messages_ReadMessage_FullMethodName         = "/messages.v1.Messages/ReadMessage"
-	Messages_ReadMessages_FullMethodName        = "/messages.v1.Messages/ReadMessages"
 	Messages_ReadBatchMessages_FullMethodName   = "/messages.v1.Messages/ReadBatchMessages"
 	Messages_ReadMessageIDByName_FullMethodName = "/messages.v1.Messages/ReadMessageIDByName"
 	Messages_ReadTreeMessages_FullMethodName    = "/messages.v1.Messages/ReadTreeMessages"
@@ -37,7 +36,6 @@ const (
 type MessagesClient interface {
 	Apply(ctx context.Context, in *api.Command, opts ...grpc.CallOption) (*api.CommandResponse, error)
 	ReadMessage(ctx context.Context, in *ReadMessageRequest, opts ...grpc.CallOption) (*ReadMessageResponse, error)
-	ReadMessages(ctx context.Context, in *ReadMessagesRequest, opts ...grpc.CallOption) (*ReadMessagesResponse, error)
 	ReadBatchMessages(ctx context.Context, in *ReadBatchMessagesRequest, opts ...grpc.CallOption) (*ReadBatchMessagesResponse, error)
 	ReadMessageIDByName(ctx context.Context, in *ReadMessageIDByNameRequest, opts ...grpc.CallOption) (*ReadMessageIDByNameResponse, error)
 	ReadTreeMessages(ctx context.Context, in *ReadTreeMessagesRequest, opts ...grpc.CallOption) (*ReadTreeMessagesResponse, error)
@@ -68,16 +66,6 @@ func (c *messagesClient) ReadMessage(ctx context.Context, in *ReadMessageRequest
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ReadMessageResponse)
 	err := c.cc.Invoke(ctx, Messages_ReadMessage_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *messagesClient) ReadMessages(ctx context.Context, in *ReadMessagesRequest, opts ...grpc.CallOption) (*ReadMessagesResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ReadMessagesResponse)
-	err := c.cc.Invoke(ctx, Messages_ReadMessages_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +138,6 @@ func (c *messagesClient) ResolvePath(ctx context.Context, in *ResolvePathRequest
 type MessagesServer interface {
 	Apply(context.Context, *api.Command) (*api.CommandResponse, error)
 	ReadMessage(context.Context, *ReadMessageRequest) (*ReadMessageResponse, error)
-	ReadMessages(context.Context, *ReadMessagesRequest) (*ReadMessagesResponse, error)
 	ReadBatchMessages(context.Context, *ReadBatchMessagesRequest) (*ReadBatchMessagesResponse, error)
 	ReadMessageIDByName(context.Context, *ReadMessageIDByNameRequest) (*ReadMessageIDByNameResponse, error)
 	ReadTreeMessages(context.Context, *ReadTreeMessagesRequest) (*ReadTreeMessagesResponse, error)
@@ -172,9 +159,6 @@ func (UnimplementedMessagesServer) Apply(context.Context, *api.Command) (*api.Co
 }
 func (UnimplementedMessagesServer) ReadMessage(context.Context, *ReadMessageRequest) (*ReadMessageResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReadMessage not implemented")
-}
-func (UnimplementedMessagesServer) ReadMessages(context.Context, *ReadMessagesRequest) (*ReadMessagesResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ReadMessages not implemented")
 }
 func (UnimplementedMessagesServer) ReadBatchMessages(context.Context, *ReadBatchMessagesRequest) (*ReadBatchMessagesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReadBatchMessages not implemented")
@@ -247,24 +231,6 @@ func _Messages_ReadMessage_Handler(srv interface{}, ctx context.Context, dec fun
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MessagesServer).ReadMessage(ctx, req.(*ReadMessageRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _Messages_ReadMessages_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ReadMessagesRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(MessagesServer).ReadMessages(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Messages_ReadMessages_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MessagesServer).ReadMessages(ctx, req.(*ReadMessagesRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -391,10 +357,6 @@ var Messages_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReadMessage",
 			Handler:    _Messages_ReadMessage_Handler,
-		},
-		{
-			MethodName: "ReadMessages",
-			Handler:    _Messages_ReadMessages_Handler,
 		},
 		{
 			MethodName: "ReadBatchMessages",

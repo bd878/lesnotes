@@ -404,74 +404,6 @@ func (x *Message) GetChildrenPrivate() bool {
 	return false
 }
 
-type ReadMessagesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Offset        int32                  `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
-	Limit         int32                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
-	Asc           bool                   `protobuf:"varint,4,opt,name=asc,proto3" json:"asc,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ReadMessagesRequest) Reset() {
-	*x = ReadMessagesRequest{}
-	mi := &file_protos_messages_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ReadMessagesRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ReadMessagesRequest) ProtoMessage() {}
-
-func (x *ReadMessagesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ReadMessagesRequest.ProtoReflect.Descriptor instead.
-func (*ReadMessagesRequest) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *ReadMessagesRequest) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-func (x *ReadMessagesRequest) GetOffset() int32 {
-	if x != nil {
-		return x.Offset
-	}
-	return 0
-}
-
-func (x *ReadMessagesRequest) GetLimit() int32 {
-	if x != nil {
-		return x.Limit
-	}
-	return 0
-}
-
-func (x *ReadMessagesRequest) GetAsc() bool {
-	if x != nil {
-		return x.Asc
-	}
-	return false
-}
-
 type ReadBatchMessagesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -482,7 +414,7 @@ type ReadBatchMessagesRequest struct {
 
 func (x *ReadBatchMessagesRequest) Reset() {
 	*x = ReadBatchMessagesRequest{}
-	mi := &file_protos_messages_proto_msgTypes[4]
+	mi := &file_protos_messages_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -494,7 +426,7 @@ func (x *ReadBatchMessagesRequest) String() string {
 func (*ReadBatchMessagesRequest) ProtoMessage() {}
 
 func (x *ReadBatchMessagesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[4]
+	mi := &file_protos_messages_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -507,7 +439,7 @@ func (x *ReadBatchMessagesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadBatchMessagesRequest.ProtoReflect.Descriptor instead.
 func (*ReadBatchMessagesRequest) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{4}
+	return file_protos_messages_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ReadBatchMessagesRequest) GetUserId() int64 {
@@ -533,7 +465,7 @@ type ReadBatchMessagesResponse struct {
 
 func (x *ReadBatchMessagesResponse) Reset() {
 	*x = ReadBatchMessagesResponse{}
-	mi := &file_protos_messages_proto_msgTypes[5]
+	mi := &file_protos_messages_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -545,7 +477,7 @@ func (x *ReadBatchMessagesResponse) String() string {
 func (*ReadBatchMessagesResponse) ProtoMessage() {}
 
 func (x *ReadBatchMessagesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[5]
+	mi := &file_protos_messages_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -558,7 +490,7 @@ func (x *ReadBatchMessagesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadBatchMessagesResponse.ProtoReflect.Descriptor instead.
 func (*ReadBatchMessagesResponse) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{5}
+	return file_protos_messages_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ReadBatchMessagesResponse) GetMessages() []*Message {
@@ -566,58 +498,6 @@ func (x *ReadBatchMessagesResponse) GetMessages() []*Message {
 		return x.Messages
 	}
 	return nil
-}
-
-type ReadMessagesResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Messages      []*Message             `protobuf:"bytes,1,rep,name=messages,proto3" json:"messages,omitempty"`
-	IsLastPage    bool                   `protobuf:"varint,2,opt,name=is_last_page,json=isLastPage,proto3" json:"is_last_page,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ReadMessagesResponse) Reset() {
-	*x = ReadMessagesResponse{}
-	mi := &file_protos_messages_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ReadMessagesResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ReadMessagesResponse) ProtoMessage() {}
-
-func (x *ReadMessagesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ReadMessagesResponse.ProtoReflect.Descriptor instead.
-func (*ReadMessagesResponse) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *ReadMessagesResponse) GetMessages() []*Message {
-	if x != nil {
-		return x.Messages
-	}
-	return nil
-}
-
-func (x *ReadMessagesResponse) GetIsLastPage() bool {
-	if x != nil {
-		return x.IsLastPage
-	}
-	return false
 }
 
 type ReadMessageRequest struct {
@@ -631,7 +511,7 @@ type ReadMessageRequest struct {
 
 func (x *ReadMessageRequest) Reset() {
 	*x = ReadMessageRequest{}
-	mi := &file_protos_messages_proto_msgTypes[7]
+	mi := &file_protos_messages_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -643,7 +523,7 @@ func (x *ReadMessageRequest) String() string {
 func (*ReadMessageRequest) ProtoMessage() {}
 
 func (x *ReadMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[7]
+	mi := &file_protos_messages_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -656,7 +536,7 @@ func (x *ReadMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadMessageRequest.ProtoReflect.Descriptor instead.
 func (*ReadMessageRequest) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{7}
+	return file_protos_messages_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ReadMessageRequest) GetId() int64 {
@@ -690,7 +570,7 @@ type ReadMessageResponse struct {
 
 func (x *ReadMessageResponse) Reset() {
 	*x = ReadMessageResponse{}
-	mi := &file_protos_messages_proto_msgTypes[8]
+	mi := &file_protos_messages_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -702,7 +582,7 @@ func (x *ReadMessageResponse) String() string {
 func (*ReadMessageResponse) ProtoMessage() {}
 
 func (x *ReadMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[8]
+	mi := &file_protos_messages_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -715,7 +595,7 @@ func (x *ReadMessageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadMessageResponse.ProtoReflect.Descriptor instead.
 func (*ReadMessageResponse) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{8}
+	return file_protos_messages_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ReadMessageResponse) GetMessage() *Message {
@@ -742,7 +622,7 @@ type ReadMessageIDByNameRequest struct {
 
 func (x *ReadMessageIDByNameRequest) Reset() {
 	*x = ReadMessageIDByNameRequest{}
-	mi := &file_protos_messages_proto_msgTypes[9]
+	mi := &file_protos_messages_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -754,7 +634,7 @@ func (x *ReadMessageIDByNameRequest) String() string {
 func (*ReadMessageIDByNameRequest) ProtoMessage() {}
 
 func (x *ReadMessageIDByNameRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[9]
+	mi := &file_protos_messages_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -767,7 +647,7 @@ func (x *ReadMessageIDByNameRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadMessageIDByNameRequest.ProtoReflect.Descriptor instead.
 func (*ReadMessageIDByNameRequest) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{9}
+	return file_protos_messages_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ReadMessageIDByNameRequest) GetName() string {
@@ -793,7 +673,7 @@ type ReadMessageIDByNameResponse struct {
 
 func (x *ReadMessageIDByNameResponse) Reset() {
 	*x = ReadMessageIDByNameResponse{}
-	mi := &file_protos_messages_proto_msgTypes[10]
+	mi := &file_protos_messages_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -805,7 +685,7 @@ func (x *ReadMessageIDByNameResponse) String() string {
 func (*ReadMessageIDByNameResponse) ProtoMessage() {}
 
 func (x *ReadMessageIDByNameResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[10]
+	mi := &file_protos_messages_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -818,7 +698,7 @@ func (x *ReadMessageIDByNameResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadMessageIDByNameResponse.ProtoReflect.Descriptor instead.
 func (*ReadMessageIDByNameResponse) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{10}
+	return file_protos_messages_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ReadMessageIDByNameResponse) GetId() int64 {
@@ -838,7 +718,7 @@ type ReadTreeMessagesRequest struct {
 
 func (x *ReadTreeMessagesRequest) Reset() {
 	*x = ReadTreeMessagesRequest{}
-	mi := &file_protos_messages_proto_msgTypes[11]
+	mi := &file_protos_messages_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -850,7 +730,7 @@ func (x *ReadTreeMessagesRequest) String() string {
 func (*ReadTreeMessagesRequest) ProtoMessage() {}
 
 func (x *ReadTreeMessagesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[11]
+	mi := &file_protos_messages_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -863,7 +743,7 @@ func (x *ReadTreeMessagesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadTreeMessagesRequest.ProtoReflect.Descriptor instead.
 func (*ReadTreeMessagesRequest) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{11}
+	return file_protos_messages_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ReadTreeMessagesRequest) GetUserId() int64 {
@@ -898,7 +778,7 @@ type TreeMessage struct {
 
 func (x *TreeMessage) Reset() {
 	*x = TreeMessage{}
-	mi := &file_protos_messages_proto_msgTypes[12]
+	mi := &file_protos_messages_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -910,7 +790,7 @@ func (x *TreeMessage) String() string {
 func (*TreeMessage) ProtoMessage() {}
 
 func (x *TreeMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[12]
+	mi := &file_protos_messages_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -923,7 +803,7 @@ func (x *TreeMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TreeMessage.ProtoReflect.Descriptor instead.
 func (*TreeMessage) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{12}
+	return file_protos_messages_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *TreeMessage) GetId() int64 {
@@ -1005,7 +885,7 @@ type ReadTreeMessagesResponse struct {
 
 func (x *ReadTreeMessagesResponse) Reset() {
 	*x = ReadTreeMessagesResponse{}
-	mi := &file_protos_messages_proto_msgTypes[13]
+	mi := &file_protos_messages_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1017,7 +897,7 @@ func (x *ReadTreeMessagesResponse) String() string {
 func (*ReadTreeMessagesResponse) ProtoMessage() {}
 
 func (x *ReadTreeMessagesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[13]
+	mi := &file_protos_messages_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1030,7 +910,7 @@ func (x *ReadTreeMessagesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadTreeMessagesResponse.ProtoReflect.Descriptor instead.
 func (*ReadTreeMessagesResponse) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{13}
+	return file_protos_messages_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ReadTreeMessagesResponse) GetMessages() []*TreeMessage {
@@ -1045,8 +925,6 @@ type ListChildrenRequest struct {
 	ViewerId      int64                  `protobuf:"varint,1,opt,name=viewer_id,json=viewerId,proto3" json:"viewer_id,omitempty"`
 	OwnerId       int64                  `protobuf:"varint,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
 	ParentId      int64                  `protobuf:"varint,3,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
-	Limit         int32                  `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"`
-	Offset        int32                  `protobuf:"varint,5,opt,name=offset,proto3" json:"offset,omitempty"`
 	Anchor        int64                  `protobuf:"varint,7,opt,name=anchor,proto3" json:"anchor,omitempty"`
 	Before        int32                  `protobuf:"varint,8,opt,name=before,proto3" json:"before,omitempty"`
 	After         int32                  `protobuf:"varint,9,opt,name=after,proto3" json:"after,omitempty"`
@@ -1056,7 +934,7 @@ type ListChildrenRequest struct {
 
 func (x *ListChildrenRequest) Reset() {
 	*x = ListChildrenRequest{}
-	mi := &file_protos_messages_proto_msgTypes[14]
+	mi := &file_protos_messages_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1068,7 +946,7 @@ func (x *ListChildrenRequest) String() string {
 func (*ListChildrenRequest) ProtoMessage() {}
 
 func (x *ListChildrenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[14]
+	mi := &file_protos_messages_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1081,7 +959,7 @@ func (x *ListChildrenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListChildrenRequest.ProtoReflect.Descriptor instead.
 func (*ListChildrenRequest) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{14}
+	return file_protos_messages_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListChildrenRequest) GetViewerId() int64 {
@@ -1101,20 +979,6 @@ func (x *ListChildrenRequest) GetOwnerId() int64 {
 func (x *ListChildrenRequest) GetParentId() int64 {
 	if x != nil {
 		return x.ParentId
-	}
-	return 0
-}
-
-func (x *ListChildrenRequest) GetLimit() int32 {
-	if x != nil {
-		return x.Limit
-	}
-	return 0
-}
-
-func (x *ListChildrenRequest) GetOffset() int32 {
-	if x != nil {
-		return x.Offset
 	}
 	return 0
 }
@@ -1151,7 +1015,7 @@ type ListChildrenResponse struct {
 
 func (x *ListChildrenResponse) Reset() {
 	*x = ListChildrenResponse{}
-	mi := &file_protos_messages_proto_msgTypes[15]
+	mi := &file_protos_messages_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1163,7 +1027,7 @@ func (x *ListChildrenResponse) String() string {
 func (*ListChildrenResponse) ProtoMessage() {}
 
 func (x *ListChildrenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[15]
+	mi := &file_protos_messages_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1176,7 +1040,7 @@ func (x *ListChildrenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListChildrenResponse.ProtoReflect.Descriptor instead.
 func (*ListChildrenResponse) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{15}
+	return file_protos_messages_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ListChildrenResponse) GetMessages() []*TreeMessage {
@@ -1211,7 +1075,7 @@ type CountChildrenRequest struct {
 
 func (x *CountChildrenRequest) Reset() {
 	*x = CountChildrenRequest{}
-	mi := &file_protos_messages_proto_msgTypes[16]
+	mi := &file_protos_messages_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1223,7 +1087,7 @@ func (x *CountChildrenRequest) String() string {
 func (*CountChildrenRequest) ProtoMessage() {}
 
 func (x *CountChildrenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[16]
+	mi := &file_protos_messages_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1236,7 +1100,7 @@ func (x *CountChildrenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountChildrenRequest.ProtoReflect.Descriptor instead.
 func (*CountChildrenRequest) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{16}
+	return file_protos_messages_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CountChildrenRequest) GetViewerId() int64 {
@@ -1269,7 +1133,7 @@ type CountChildrenResponse struct {
 
 func (x *CountChildrenResponse) Reset() {
 	*x = CountChildrenResponse{}
-	mi := &file_protos_messages_proto_msgTypes[17]
+	mi := &file_protos_messages_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1281,7 +1145,7 @@ func (x *CountChildrenResponse) String() string {
 func (*CountChildrenResponse) ProtoMessage() {}
 
 func (x *CountChildrenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[17]
+	mi := &file_protos_messages_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1294,7 +1158,7 @@ func (x *CountChildrenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountChildrenResponse.ProtoReflect.Descriptor instead.
 func (*CountChildrenResponse) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{17}
+	return file_protos_messages_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CountChildrenResponse) GetCount() int32 {
@@ -1314,7 +1178,7 @@ type ResolvePathRequest struct {
 
 func (x *ResolvePathRequest) Reset() {
 	*x = ResolvePathRequest{}
-	mi := &file_protos_messages_proto_msgTypes[18]
+	mi := &file_protos_messages_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1326,7 +1190,7 @@ func (x *ResolvePathRequest) String() string {
 func (*ResolvePathRequest) ProtoMessage() {}
 
 func (x *ResolvePathRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[18]
+	mi := &file_protos_messages_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1339,7 +1203,7 @@ func (x *ResolvePathRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolvePathRequest.ProtoReflect.Descriptor instead.
 func (*ResolvePathRequest) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{18}
+	return file_protos_messages_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ResolvePathRequest) GetViewerId() int64 {
@@ -1365,7 +1229,7 @@ type ResolvePathResponse struct {
 
 func (x *ResolvePathResponse) Reset() {
 	*x = ResolvePathResponse{}
-	mi := &file_protos_messages_proto_msgTypes[19]
+	mi := &file_protos_messages_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1377,7 +1241,7 @@ func (x *ResolvePathResponse) String() string {
 func (*ResolvePathResponse) ProtoMessage() {}
 
 func (x *ResolvePathResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_messages_proto_msgTypes[19]
+	mi := &file_protos_messages_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1390,7 +1254,7 @@ func (x *ResolvePathResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolvePathResponse.ProtoReflect.Descriptor instead.
 func (*ResolvePathResponse) Descriptor() ([]byte, []int) {
-	return file_protos_messages_proto_rawDescGZIP(), []int{19}
+	return file_protos_messages_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ResolvePathResponse) GetIds() []int64 {
@@ -1443,21 +1307,12 @@ const file_protos_messages_proto_rawDesc = "" +
 	"\x05files\x18\v \x03(\v2\x0e.files.v1.FileR\x05files\x12\x1b\n" +
 	"\tparent_id\x18\f \x01(\x03R\bparentId\x12\x1a\n" +
 	"\bposition\x18\r \x01(\x03R\bposition\x12)\n" +
-	"\x10children_private\x18\x0e \x01(\bR\x0fchildrenPrivate\"n\n" +
-	"\x13ReadMessagesRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x16\n" +
-	"\x06offset\x18\x02 \x01(\x05R\x06offset\x12\x14\n" +
-	"\x05limit\x18\x03 \x01(\x05R\x05limit\x12\x10\n" +
-	"\x03asc\x18\x04 \x01(\bR\x03asc\"K\n" +
+	"\x10children_private\x18\x0e \x01(\bR\x0fchildrenPrivate\"K\n" +
 	"\x18ReadBatchMessagesRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x10\n" +
 	"\x03ids\x18\x02 \x03(\x03R\x03idsJ\x04\b\x03\x10\x04\"M\n" +
 	"\x19ReadBatchMessagesResponse\x120\n" +
-	"\bmessages\x18\x01 \x03(\v2\x14.messages.v1.MessageR\bmessages\"j\n" +
-	"\x14ReadMessagesResponse\x120\n" +
-	"\bmessages\x18\x01 \x03(\v2\x14.messages.v1.MessageR\bmessages\x12 \n" +
-	"\fis_last_page\x18\x02 \x01(\bR\n" +
-	"isLastPage\"Y\n" +
+	"\bmessages\x18\x01 \x03(\v2\x14.messages.v1.MessageR\bmessages\"Y\n" +
 	"\x12ReadMessageRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x19\n" +
 	"\buser_ids\x18\x02 \x03(\x03R\auserIds\x12\x12\n" +
@@ -1488,16 +1343,14 @@ const file_protos_messages_proto_rawDesc = "" +
 	"\x05count\x18\n" +
 	" \x01(\x05R\x05count\"P\n" +
 	"\x18ReadTreeMessagesResponse\x124\n" +
-	"\bmessages\x18\x01 \x03(\v2\x18.messages.v1.TreeMessageR\bmessages\"\xe4\x01\n" +
+	"\bmessages\x18\x01 \x03(\v2\x18.messages.v1.TreeMessageR\bmessages\"\xd1\x01\n" +
 	"\x13ListChildrenRequest\x12\x1b\n" +
 	"\tviewer_id\x18\x01 \x01(\x03R\bviewerId\x12\x19\n" +
 	"\bowner_id\x18\x02 \x01(\x03R\aownerId\x12\x1b\n" +
-	"\tparent_id\x18\x03 \x01(\x03R\bparentId\x12\x14\n" +
-	"\x05limit\x18\x04 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x05 \x01(\x05R\x06offset\x12\x16\n" +
+	"\tparent_id\x18\x03 \x01(\x03R\bparentId\x12\x16\n" +
 	"\x06anchor\x18\a \x01(\x03R\x06anchor\x12\x16\n" +
 	"\x06before\x18\b \x01(\x05R\x06before\x12\x14\n" +
-	"\x05after\x18\t \x01(\x05R\x05afterJ\x04\b\x06\x10\a\"\x86\x01\n" +
+	"\x05after\x18\t \x01(\x05R\x05afterJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x05limitR\x06offset\"\x86\x01\n" +
 	"\x14ListChildrenResponse\x124\n" +
 	"\bmessages\x18\x01 \x03(\v2\x18.messages.v1.TreeMessageR\bmessages\x12 \n" +
 	"\fis_last_page\x18\x02 \x01(\bR\n" +
@@ -1513,11 +1366,10 @@ const file_protos_messages_proto_rawDesc = "" +
 	"\tviewer_id\x18\x01 \x01(\x03R\bviewerId\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\x03R\x02id\"'\n" +
 	"\x13ResolvePathResponse\x12\x10\n" +
-	"\x03ids\x18\x01 \x03(\x03R\x03ids2\xb2\x06\n" +
+	"\x03ids\x18\x01 \x03(\x03R\x03ids2\xdb\x05\n" +
 	"\bMessages\x12A\n" +
 	"\x05Apply\x12\x17.distributed.v1.Command\x1a\x1f.distributed.v1.CommandResponse\x12R\n" +
-	"\vReadMessage\x12\x1f.messages.v1.ReadMessageRequest\x1a .messages.v1.ReadMessageResponse\"\x00\x12U\n" +
-	"\fReadMessages\x12 .messages.v1.ReadMessagesRequest\x1a!.messages.v1.ReadMessagesResponse\"\x00\x12d\n" +
+	"\vReadMessage\x12\x1f.messages.v1.ReadMessageRequest\x1a .messages.v1.ReadMessageResponse\"\x00\x12d\n" +
 	"\x11ReadBatchMessages\x12%.messages.v1.ReadBatchMessagesRequest\x1a&.messages.v1.ReadBatchMessagesResponse\"\x00\x12j\n" +
 	"\x13ReadMessageIDByName\x12'.messages.v1.ReadMessageIDByNameRequest\x1a(.messages.v1.ReadMessageIDByNameResponse\"\x00\x12a\n" +
 	"\x10ReadTreeMessages\x12$.messages.v1.ReadTreeMessagesRequest\x1a%.messages.v1.ReadTreeMessagesResponse\"\x00\x12U\n" +
@@ -1537,69 +1389,64 @@ func file_protos_messages_proto_rawDescGZIP() []byte {
 	return file_protos_messages_proto_rawDescData
 }
 
-var file_protos_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_protos_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_protos_messages_proto_goTypes = []any{
 	(*MessagesSnapshot)(nil),                     // 0: messages.v1.MessagesSnapshot
 	(*MessageSnapshotItem)(nil),                  // 1: messages.v1.MessageSnapshotItem
 	(*Message)(nil),                              // 2: messages.v1.Message
-	(*ReadMessagesRequest)(nil),                  // 3: messages.v1.ReadMessagesRequest
-	(*ReadBatchMessagesRequest)(nil),             // 4: messages.v1.ReadBatchMessagesRequest
-	(*ReadBatchMessagesResponse)(nil),            // 5: messages.v1.ReadBatchMessagesResponse
-	(*ReadMessagesResponse)(nil),                 // 6: messages.v1.ReadMessagesResponse
-	(*ReadMessageRequest)(nil),                   // 7: messages.v1.ReadMessageRequest
-	(*ReadMessageResponse)(nil),                  // 8: messages.v1.ReadMessageResponse
-	(*ReadMessageIDByNameRequest)(nil),           // 9: messages.v1.ReadMessageIDByNameRequest
-	(*ReadMessageIDByNameResponse)(nil),          // 10: messages.v1.ReadMessageIDByNameResponse
-	(*ReadTreeMessagesRequest)(nil),              // 11: messages.v1.ReadTreeMessagesRequest
-	(*TreeMessage)(nil),                          // 12: messages.v1.TreeMessage
-	(*ReadTreeMessagesResponse)(nil),             // 13: messages.v1.ReadTreeMessagesResponse
-	(*ListChildrenRequest)(nil),                  // 14: messages.v1.ListChildrenRequest
-	(*ListChildrenResponse)(nil),                 // 15: messages.v1.ListChildrenResponse
-	(*CountChildrenRequest)(nil),                 // 16: messages.v1.CountChildrenRequest
-	(*CountChildrenResponse)(nil),                // 17: messages.v1.CountChildrenResponse
-	(*ResolvePathRequest)(nil),                   // 18: messages.v1.ResolvePathRequest
-	(*ResolvePathResponse)(nil),                  // 19: messages.v1.ResolvePathResponse
-	(*translations.TranslationSnapshotItem)(nil), // 20: translations.v1.TranslationSnapshotItem
-	(*comments.CommentSnapshotItem)(nil),         // 21: comments.v1.CommentSnapshotItem
-	(*translations.TranslationPreview)(nil),      // 22: translations.v1.TranslationPreview
-	(*files.File)(nil),                           // 23: files.v1.File
-	(*api.Command)(nil),                          // 24: distributed.v1.Command
-	(*api.CommandResponse)(nil),                  // 25: distributed.v1.CommandResponse
+	(*ReadBatchMessagesRequest)(nil),             // 3: messages.v1.ReadBatchMessagesRequest
+	(*ReadBatchMessagesResponse)(nil),            // 4: messages.v1.ReadBatchMessagesResponse
+	(*ReadMessageRequest)(nil),                   // 5: messages.v1.ReadMessageRequest
+	(*ReadMessageResponse)(nil),                  // 6: messages.v1.ReadMessageResponse
+	(*ReadMessageIDByNameRequest)(nil),           // 7: messages.v1.ReadMessageIDByNameRequest
+	(*ReadMessageIDByNameResponse)(nil),          // 8: messages.v1.ReadMessageIDByNameResponse
+	(*ReadTreeMessagesRequest)(nil),              // 9: messages.v1.ReadTreeMessagesRequest
+	(*TreeMessage)(nil),                          // 10: messages.v1.TreeMessage
+	(*ReadTreeMessagesResponse)(nil),             // 11: messages.v1.ReadTreeMessagesResponse
+	(*ListChildrenRequest)(nil),                  // 12: messages.v1.ListChildrenRequest
+	(*ListChildrenResponse)(nil),                 // 13: messages.v1.ListChildrenResponse
+	(*CountChildrenRequest)(nil),                 // 14: messages.v1.CountChildrenRequest
+	(*CountChildrenResponse)(nil),                // 15: messages.v1.CountChildrenResponse
+	(*ResolvePathRequest)(nil),                   // 16: messages.v1.ResolvePathRequest
+	(*ResolvePathResponse)(nil),                  // 17: messages.v1.ResolvePathResponse
+	(*translations.TranslationSnapshotItem)(nil), // 18: translations.v1.TranslationSnapshotItem
+	(*comments.CommentSnapshotItem)(nil),         // 19: comments.v1.CommentSnapshotItem
+	(*translations.TranslationPreview)(nil),      // 20: translations.v1.TranslationPreview
+	(*files.File)(nil),                           // 21: files.v1.File
+	(*api.Command)(nil),                          // 22: distributed.v1.Command
+	(*api.CommandResponse)(nil),                  // 23: distributed.v1.CommandResponse
 }
 var file_protos_messages_proto_depIdxs = []int32{
 	1,  // 0: messages.v1.MessagesSnapshot.message:type_name -> messages.v1.MessageSnapshotItem
-	20, // 1: messages.v1.MessagesSnapshot.translation:type_name -> translations.v1.TranslationSnapshotItem
-	21, // 2: messages.v1.MessagesSnapshot.comment:type_name -> comments.v1.CommentSnapshotItem
-	22, // 3: messages.v1.Message.translations:type_name -> translations.v1.TranslationPreview
-	23, // 4: messages.v1.Message.files:type_name -> files.v1.File
+	18, // 1: messages.v1.MessagesSnapshot.translation:type_name -> translations.v1.TranslationSnapshotItem
+	19, // 2: messages.v1.MessagesSnapshot.comment:type_name -> comments.v1.CommentSnapshotItem
+	20, // 3: messages.v1.Message.translations:type_name -> translations.v1.TranslationPreview
+	21, // 4: messages.v1.Message.files:type_name -> files.v1.File
 	2,  // 5: messages.v1.ReadBatchMessagesResponse.messages:type_name -> messages.v1.Message
-	2,  // 6: messages.v1.ReadMessagesResponse.messages:type_name -> messages.v1.Message
-	2,  // 7: messages.v1.ReadMessageResponse.message:type_name -> messages.v1.Message
-	12, // 8: messages.v1.ReadTreeMessagesResponse.messages:type_name -> messages.v1.TreeMessage
-	12, // 9: messages.v1.ListChildrenResponse.messages:type_name -> messages.v1.TreeMessage
-	24, // 10: messages.v1.Messages.Apply:input_type -> distributed.v1.Command
-	7,  // 11: messages.v1.Messages.ReadMessage:input_type -> messages.v1.ReadMessageRequest
-	3,  // 12: messages.v1.Messages.ReadMessages:input_type -> messages.v1.ReadMessagesRequest
-	4,  // 13: messages.v1.Messages.ReadBatchMessages:input_type -> messages.v1.ReadBatchMessagesRequest
-	9,  // 14: messages.v1.Messages.ReadMessageIDByName:input_type -> messages.v1.ReadMessageIDByNameRequest
-	11, // 15: messages.v1.Messages.ReadTreeMessages:input_type -> messages.v1.ReadTreeMessagesRequest
-	14, // 16: messages.v1.Messages.ListChildren:input_type -> messages.v1.ListChildrenRequest
-	16, // 17: messages.v1.Messages.CountChildren:input_type -> messages.v1.CountChildrenRequest
-	18, // 18: messages.v1.Messages.ResolvePath:input_type -> messages.v1.ResolvePathRequest
-	25, // 19: messages.v1.Messages.Apply:output_type -> distributed.v1.CommandResponse
-	8,  // 20: messages.v1.Messages.ReadMessage:output_type -> messages.v1.ReadMessageResponse
-	6,  // 21: messages.v1.Messages.ReadMessages:output_type -> messages.v1.ReadMessagesResponse
-	5,  // 22: messages.v1.Messages.ReadBatchMessages:output_type -> messages.v1.ReadBatchMessagesResponse
-	10, // 23: messages.v1.Messages.ReadMessageIDByName:output_type -> messages.v1.ReadMessageIDByNameResponse
-	13, // 24: messages.v1.Messages.ReadTreeMessages:output_type -> messages.v1.ReadTreeMessagesResponse
-	15, // 25: messages.v1.Messages.ListChildren:output_type -> messages.v1.ListChildrenResponse
-	17, // 26: messages.v1.Messages.CountChildren:output_type -> messages.v1.CountChildrenResponse
-	19, // 27: messages.v1.Messages.ResolvePath:output_type -> messages.v1.ResolvePathResponse
-	19, // [19:28] is the sub-list for method output_type
-	10, // [10:19] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	2,  // 6: messages.v1.ReadMessageResponse.message:type_name -> messages.v1.Message
+	10, // 7: messages.v1.ReadTreeMessagesResponse.messages:type_name -> messages.v1.TreeMessage
+	10, // 8: messages.v1.ListChildrenResponse.messages:type_name -> messages.v1.TreeMessage
+	22, // 9: messages.v1.Messages.Apply:input_type -> distributed.v1.Command
+	5,  // 10: messages.v1.Messages.ReadMessage:input_type -> messages.v1.ReadMessageRequest
+	3,  // 11: messages.v1.Messages.ReadBatchMessages:input_type -> messages.v1.ReadBatchMessagesRequest
+	7,  // 12: messages.v1.Messages.ReadMessageIDByName:input_type -> messages.v1.ReadMessageIDByNameRequest
+	9,  // 13: messages.v1.Messages.ReadTreeMessages:input_type -> messages.v1.ReadTreeMessagesRequest
+	12, // 14: messages.v1.Messages.ListChildren:input_type -> messages.v1.ListChildrenRequest
+	14, // 15: messages.v1.Messages.CountChildren:input_type -> messages.v1.CountChildrenRequest
+	16, // 16: messages.v1.Messages.ResolvePath:input_type -> messages.v1.ResolvePathRequest
+	23, // 17: messages.v1.Messages.Apply:output_type -> distributed.v1.CommandResponse
+	6,  // 18: messages.v1.Messages.ReadMessage:output_type -> messages.v1.ReadMessageResponse
+	4,  // 19: messages.v1.Messages.ReadBatchMessages:output_type -> messages.v1.ReadBatchMessagesResponse
+	8,  // 20: messages.v1.Messages.ReadMessageIDByName:output_type -> messages.v1.ReadMessageIDByNameResponse
+	11, // 21: messages.v1.Messages.ReadTreeMessages:output_type -> messages.v1.ReadTreeMessagesResponse
+	13, // 22: messages.v1.Messages.ListChildren:output_type -> messages.v1.ListChildrenResponse
+	15, // 23: messages.v1.Messages.CountChildren:output_type -> messages.v1.CountChildrenResponse
+	17, // 24: messages.v1.Messages.ResolvePath:output_type -> messages.v1.ResolvePathResponse
+	17, // [17:25] is the sub-list for method output_type
+	9,  // [9:17] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_protos_messages_proto_init() }
@@ -1612,14 +1459,14 @@ func file_protos_messages_proto_init() {
 		(*MessagesSnapshot_Translation)(nil),
 		(*MessagesSnapshot_Comment)(nil),
 	}
-	file_protos_messages_proto_msgTypes[8].OneofWrappers = []any{}
+	file_protos_messages_proto_msgTypes[6].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protos_messages_proto_rawDesc), len(file_protos_messages_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   20,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -88,25 +88,12 @@ type (
 	}
 
 	ReadResponse struct {
-		ParentID    *int64     `json:"parent,omitempty"`
-		Messages    []*Message `json:"messages"`
-		IsLastPage  *bool      `json:"is_last_page"`
-		IsFirstPage *bool      `json:"is_first_page,omitempty"`
-		Count       *int32     `json:"count,omitempty"`
-		Total       *int32     `json:"total,omitempty"`
-		Offset      *int32     `json:"offset,omitempty"`
-		Description string     `json:"description"`
+		Messages []*Message `json:"messages"`
 	}
 
 	ReadRequest struct {
-		UserID    int64   `json:"user"`
-		MessageID int64   `json:"id"`
-		ParentID  *int64  `json:"parent"`
-		Limit     int     `json:"limit"`
-		Offset    int     `json:"offset"`
-		Asc       int     `json:"asc"`
-		IDs       []int64 `json:"ids"`
-		Name      string  `json:"name"`
+		MessageID int64  `json:"id"`
+		Name      string `json:"name"`
 	}
 
 	TreePage struct {

@@ -343,14 +343,14 @@ ORDER BY m.position DESC, m.id DESC
 `
 
 func (r *MessagesRepository) ListChildren(ctx context.Context, viewerID, ownerID, parentID, anchor int64,
-	before, after, limit, offset int32) (*messages.ListChildrenResponse, error) {
-	if limit < 0 || offset < 0 || before < 0 || after < 0 {
+	before, after int32) (*messages.ListChildrenResponse, error) {
+	if anchor < 0 || before < 0 || after < 0 || (anchor == 0 && before != 0) {
 		return nil, fmt.Errorf("invalid children page")
 	}
 
-	const fromHead = "SELECT " + childColumns + ", $5::int " + visibleChildren + `
+	const fromHead = "SELECT " + childColumns + ", 0 " + visibleChildren + `
 ORDER BY m.position DESC, m.id DESC
-LIMIT $4 OFFSET $5
+LIMIT $4
 `
 
 	isOwner := viewerID == ownerID && viewerID != users.PublicUserID
@@ -360,14 +360,14 @@ LIMIT $4 OFFSET $5
 	if anchor != 0 {
 		rows, err = r.pool.Query(ctx, r.table(childrenAround), ownerID, parentID, isOwner, anchor, before, after)
 	} else {
-		rows, err = r.pool.Query(ctx, r.table(fromHead), ownerID, parentID, isOwner, int64(limit)+1, offset)
+		rows, err = r.pool.Query(ctx, r.table(fromHead), ownerID, parentID, isOwner, int64(after)+1)
 	}
 	if err != nil {
 		return nil, err
 	}
 
-	page := &messages.ListChildrenResponse{Offset: offset, IsLastPage: true}
-	pageSize := int(limit)
+	page := &messages.ListChildrenResponse{IsLastPage: true}
+	pageSize := int(after)
 	index := 0
 
 	page.Messages, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (*messages.TreeMessage, error) {

@@ -5,34 +5,15 @@ import type { Context } from '../types/context'
 import apiError from '../utils/apiError'
 import readMessage from '../api/readMessage'
 import { EmptyMessage } from '../api/models/message'
-import * as is from '../third_party/is';
 import trace from '../utils/trace'
 
 async function loadMessage(ctx: Context, next) {
 	const id = ctx.state.messageID
 	const name = ctx.state.messageName || ""
-	const userID = parseInt(ctx.params.user) || 0
-	const token = ctx.state.token
 
-	let result
+	if (id || name) {
+		const result = await readMessage(ctx.state.token || "", id, name)
 
-	if (is.notEmpty(token)) {
-		if (is.notEmpty(id)) {
-			result = await readMessage(token, 0 /* me */, id)
-		} else if (is.notEmpty(name)) {
-			result = await readMessage(token, 0 /* me */, 0, name /* public name */)
-		}
-	} else if (is.notEmpty(userID)) {
-		if (is.notEmpty(id)) {
-			result = await readMessage("", userID, id)
-		}
-	} else if (is.notEmpty(name)) {
-		result = await readMessage("", 0 /* public */, 0, name /* public name */)
-	} else if (is.notEmpty(id)) {
-		result = await readMessage("", 0 /* public */, id)
-	}
-
-	if (is.notEmpty(result)) {
 		if (result.error.error) {
 			return apiError(ctx, result.error)
 		}
