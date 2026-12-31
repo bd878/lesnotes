@@ -3,7 +3,6 @@ import onMessagesListDragStart from './onMessagesListDragStart';
 import onMessagesListDrop from './onMessagesListDrop';
 import onFileInputChange from './onFileInputChange';
 import onSelectFilesClick from './onSelectFilesClick';
-import debounce from '../../scripts/debounce'
 import getByID from '../../scripts/getByID'
 
 const elems = {

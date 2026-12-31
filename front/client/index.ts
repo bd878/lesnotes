@@ -5,7 +5,6 @@ import Koa from 'koa';
 import pino from 'koa-pino-logger'
 import Router from '@koa/router';
 import Config from 'config';
-import helmet from './handlers/helmet';
 import errors from './handlers/errors';
 import bodyParser from './handlers/bodyParser';
 import useragent from './handlers/useragent';
@@ -70,7 +69,6 @@ import status from './routes/status';
 const app = new Koa();
 const router = new Router();
 
-// app.use(helmet);
 app.use(pino({
 	genReqId: () => randomUUID(),
 	level: process.env.LOG_LEVEL || "info",

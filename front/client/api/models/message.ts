@@ -7,8 +7,6 @@ import file from './file';
 import translationPreview from './translationPreview';
 import * as is from '../../third_party/is'
 
-const ns_in_ms = 10**6
-
 export interface MessagesList extends Paging {
 	anchor?: number
 	messages: Message[]
