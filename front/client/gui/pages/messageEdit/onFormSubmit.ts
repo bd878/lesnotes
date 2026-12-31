@@ -1,14 +1,9 @@
+import { selectedFiles } from '../../components/content/onFileInputChange'
 import uploadFiles from '../../../api/uploadFiles'
 
 async function onEditMessageFormSubmit(elems) {
 	const fileIDs = new Set(elems.fileIDs)
-	const savedFiles = new Set<string>()
-
-	for (const row of elems.filesListElem.children) {
-		savedFiles.add(row.dataset.name)
-	}
-
-	const result = await uploadFiles(elems.filesInputElem.files, savedFiles)
+	const result = await uploadFiles(selectedFiles(elems.filesListElem))
 	if (result.error) {
 		console.error(result.error)
 		return false

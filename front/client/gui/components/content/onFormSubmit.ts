@@ -1,31 +1,25 @@
+import { selectedFiles } from './onFileInputChange'
 import uploadFiles from '../../../api/uploadFiles'
 
 async function onNewMessageFormSubmit(elems, e) {
 	e.preventDefault()
 
-	if (either(elems.newMessageFormElem.text, elems.filesInputElem.files.length > 0)) {
-		console.error("[onFormSubmit]: either text of file must be present")
+	const form = elems.newMessageFormElem
+	const files = selectedFiles(elems.filesListElem)
+
+	if (!form.elements.namedItem("title").value && !form.elements.namedItem("text").value && files.length === 0) {
+		console.error("[onFormSubmit]: title, text or file required")
 		return
 	}
 
-	const savedFiles = new Set<string>()
-
-	for (const row of elems.filesListElem.children) {
-		savedFiles.add(row.dataset.name)
-	}
-
-	const result = await uploadFiles(elems.filesInputElem.files, savedFiles)
+	const result = await uploadFiles(files)
 	if (result.error) {
 		console.error(result.error)
 		return
 	}
 
-	elems.newMessageFormElem.file_ids.value = JSON.stringify(result.fileIDs)
-	elems.newMessageFormElem.submit()
-}
-
-function either(st1: boolean, st2: boolean): boolean {
-	return (!st1 && !st2)
+	form.file_ids.value = JSON.stringify(result.fileIDs)
+	form.submit()
 }
 
 export default onNewMessageFormSubmit
