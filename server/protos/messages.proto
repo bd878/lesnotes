@@ -134,11 +134,15 @@ message ListChildrenRequest {
 	int32 limit = 4;
 	int32 offset = 5;
 	reserved 6;
+	int64 anchor = 7;
+	int32 before = 8;
+	int32 after = 9;
 }
 
 message ListChildrenResponse {
 	repeated TreeMessage messages = 1;
 	bool is_last_page = 2;
+	int32 offset = 3;
 }
 
 message CountChildrenRequest {

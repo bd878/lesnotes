@@ -1047,6 +1047,9 @@ type ListChildrenRequest struct {
 	ParentId      int64                  `protobuf:"varint,3,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
 	Limit         int32                  `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"`
 	Offset        int32                  `protobuf:"varint,5,opt,name=offset,proto3" json:"offset,omitempty"`
+	Anchor        int64                  `protobuf:"varint,7,opt,name=anchor,proto3" json:"anchor,omitempty"`
+	Before        int32                  `protobuf:"varint,8,opt,name=before,proto3" json:"before,omitempty"`
+	After         int32                  `protobuf:"varint,9,opt,name=after,proto3" json:"after,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1116,10 +1119,32 @@ func (x *ListChildrenRequest) GetOffset() int32 {
 	return 0
 }
 
+func (x *ListChildrenRequest) GetAnchor() int64 {
+	if x != nil {
+		return x.Anchor
+	}
+	return 0
+}
+
+func (x *ListChildrenRequest) GetBefore() int32 {
+	if x != nil {
+		return x.Before
+	}
+	return 0
+}
+
+func (x *ListChildrenRequest) GetAfter() int32 {
+	if x != nil {
+		return x.After
+	}
+	return 0
+}
+
 type ListChildrenResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Messages      []*TreeMessage         `protobuf:"bytes,1,rep,name=messages,proto3" json:"messages,omitempty"`
 	IsLastPage    bool                   `protobuf:"varint,2,opt,name=is_last_page,json=isLastPage,proto3" json:"is_last_page,omitempty"`
+	Offset        int32                  `protobuf:"varint,3,opt,name=offset,proto3" json:"offset,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1166,6 +1191,13 @@ func (x *ListChildrenResponse) GetIsLastPage() bool {
 		return x.IsLastPage
 	}
 	return false
+}
+
+func (x *ListChildrenResponse) GetOffset() int32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
 }
 
 type CountChildrenRequest struct {
@@ -1456,17 +1488,21 @@ const file_protos_messages_proto_rawDesc = "" +
 	"\x05count\x18\n" +
 	" \x01(\x05R\x05count\"P\n" +
 	"\x18ReadTreeMessagesResponse\x124\n" +
-	"\bmessages\x18\x01 \x03(\v2\x18.messages.v1.TreeMessageR\bmessages\"\x9e\x01\n" +
+	"\bmessages\x18\x01 \x03(\v2\x18.messages.v1.TreeMessageR\bmessages\"\xe4\x01\n" +
 	"\x13ListChildrenRequest\x12\x1b\n" +
 	"\tviewer_id\x18\x01 \x01(\x03R\bviewerId\x12\x19\n" +
 	"\bowner_id\x18\x02 \x01(\x03R\aownerId\x12\x1b\n" +
 	"\tparent_id\x18\x03 \x01(\x03R\bparentId\x12\x14\n" +
 	"\x05limit\x18\x04 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x05 \x01(\x05R\x06offsetJ\x04\b\x06\x10\a\"n\n" +
+	"\x06offset\x18\x05 \x01(\x05R\x06offset\x12\x16\n" +
+	"\x06anchor\x18\a \x01(\x03R\x06anchor\x12\x16\n" +
+	"\x06before\x18\b \x01(\x05R\x06before\x12\x14\n" +
+	"\x05after\x18\t \x01(\x05R\x05afterJ\x04\b\x06\x10\a\"\x86\x01\n" +
 	"\x14ListChildrenResponse\x124\n" +
 	"\bmessages\x18\x01 \x03(\v2\x18.messages.v1.TreeMessageR\bmessages\x12 \n" +
 	"\fis_last_page\x18\x02 \x01(\bR\n" +
-	"isLastPage\"q\n" +
+	"isLastPage\x12\x16\n" +
+	"\x06offset\x18\x03 \x01(\x05R\x06offset\"q\n" +
 	"\x14CountChildrenRequest\x12\x1b\n" +
 	"\tviewer_id\x18\x01 \x01(\x03R\bviewerId\x12\x19\n" +
 	"\bowner_id\x18\x02 \x01(\x03R\aownerId\x12\x1b\n" +

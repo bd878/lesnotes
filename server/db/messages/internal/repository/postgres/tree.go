@@ -310,50 +310,87 @@ func (r *MessagesRepository) CountChildren(ctx context.Context, viewerID, ownerI
 	return count, err
 }
 
-// ListChildren returns a page in display order, with visible child counts and
-// an indication of whether this is the last page.
-func (r *MessagesRepository) ListChildren(ctx context.Context, viewerID, ownerID, parentID int64,
-	limit, offset int32) ([]*messages.TreeMessage, bool, error) {
+const childColumns = `
+m.id, m.user_id, m.name, m.private, m.title,
+CASE WHEN m.title = '' THEN m.text ELSE '' END, m.position, m.children_private,
+CASE WHEN $3 OR m.children_private = false THEN (
+	SELECT COUNT(*) FROM %[1]s c
+	WHERE c.user_id = m.user_id AND c.parent_id = m.id AND c.deleted = false
+		AND ($3 OR c.private = false)
+) ELSE 0 END`
 
-	if limit < 0 || offset < 0 {
-		return nil, false, fmt.Errorf("invalid children page: limit %d, offset %d", limit, offset)
+// Read the closest preceding siblings in reverse order, then put the whole
+// window back in display order. Only visible siblings can serve as anchors.
+const childrenAround = `
+WITH siblings AS NOT MATERIALIZED (
+	SELECT m.* ` + visibleChildren + `
+), anchor AS (
+	SELECT position, id FROM siblings WHERE id = $4
+), page AS (
+	(SELECT * FROM siblings
+	WHERE (position, id) >= (SELECT position, id FROM anchor)
+	ORDER BY position, id LIMIT $5::bigint + 1)
+	UNION ALL
+	(SELECT * FROM siblings
+	WHERE (position, id) < (SELECT position, id FROM anchor)
+	ORDER BY position DESC, id DESC LIMIT $6::bigint + 1)
+)
+SELECT ` + childColumns + `,
+	(SELECT GREATEST(COUNT(*) - $5, 0) FROM siblings
+	WHERE (position, id) > (SELECT position, id FROM anchor))
+FROM page m
+ORDER BY m.position DESC, m.id DESC
+`
+
+func (r *MessagesRepository) ListChildren(ctx context.Context, viewerID, ownerID, parentID, anchor int64,
+	before, after, limit, offset int32) (*messages.ListChildrenResponse, error) {
+	if limit < 0 || offset < 0 || before < 0 || after < 0 {
+		return nil, fmt.Errorf("invalid children page")
 	}
 
-	const query = `
-SELECT m.id, m.user_id, m.name, m.private, m.title,
-	CASE WHEN m.title = '' THEN m.text ELSE '' END, m.position, m.children_private,
-	CASE WHEN $3 OR m.children_private = false THEN (
-		SELECT COUNT(*) FROM %[1]s c
-		WHERE c.user_id = m.user_id AND c.parent_id = m.id AND c.deleted = false
-			AND ($3 OR c.private = false)
-	) ELSE 0 END
-` + visibleChildren + `
+	const fromHead = "SELECT " + childColumns + ", $5::int " + visibleChildren + `
 ORDER BY m.position DESC, m.id DESC
 LIMIT $4 OFFSET $5
 `
 
 	isOwner := viewerID == ownerID && viewerID != users.PublicUserID
-	rows, err := r.pool.Query(ctx, r.table(query), ownerID, parentID, isOwner, int64(limit)+1, offset)
+	var rows pgx.Rows
+	var err error
+
+	if anchor != 0 {
+		rows, err = r.pool.Query(ctx, r.table(childrenAround), ownerID, parentID, isOwner, anchor, before, after)
+	} else {
+		rows, err = r.pool.Query(ctx, r.table(fromHead), ownerID, parentID, isOwner, int64(limit)+1, offset)
+	}
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 
-	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (*messages.TreeMessage, error) {
+	page := &messages.ListChildrenResponse{Offset: offset, IsLastPage: true}
+	pageSize := int(limit)
+	index := 0
+
+	page.Messages, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (*messages.TreeMessage, error) {
 		child := &messages.TreeMessage{ParentId: parentID}
 		err := row.Scan(&child.Id, &child.UserId, &child.Name, &child.Private, &child.Title,
-			&child.Text, &child.Position, &child.ChildrenPrivate, &child.Count)
+			&child.Text, &child.Position, &child.ChildrenPrivate, &child.Count, &page.Offset)
 
+		if anchor != 0 && child.Id == anchor {
+			pageSize = index + 1 + int(after)
+		}
+		index++
 		return child, err
 	})
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 
-	if len(list) > int(limit) {
-		return list[:limit], false, nil
+	if len(page.Messages) > pageSize {
+		page.Messages = page.Messages[:pageSize]
+		page.IsLastPage = false
 	}
 
-	return list, true, nil
+	return page, nil
 }
 
 // ResolvePath returns IDs from the selected message towards the root. A

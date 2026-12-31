@@ -1,8 +1,14 @@
 <div class="flex flex-col w-full max-w-lg">
+	{{#if loadPreviousHref}}
+		<div class="flex flex-row my-2">
+			<a href="{{loadPreviousHref}}" aria-label="{{previousText}}" target="_self" class="odd:mr-[4px] text-sm/6 text-center grow cursor-pointer dark:bg-slate-600 dark:hover:text-white bg-gray-300 last:mr-0">+</a>
+		</div>
+	{{/if}}
+
 	<div class="grow overflow-y-auto">
 		<ul class="flex flex-col">
 			{{#each messages}}
-				<li id="list-{{ID}}" data-message-id="{{ID}}" draggable="{{draggable}}" class="grow-1 max-w-full flex flex-col">
+				<li id="list-{{ID}}" data-message-id="{{ID}}" draggable="{{draggable}}" class="grow-1 max-w-full flex flex-col scroll-mt-[min(30dvh,12rem)]">
 					<div class="flex flex-row max-w-full whitespace-nowrap justify-between">
 						{{#if toggleHref}}
 							<a href="{{toggleHref}}" target="_self" data-message-count-id="{{ID}}" class="mr-4 flex flex-row dark:hover:text-white hover:text-blue-600 select-text cursor-pointer text-end">
@@ -43,9 +49,9 @@
 		</ul>
 	</div>
 
-	{{#if loadMoreHref}}
+	{{#if loadNextHref}}
 		<div class="flex flex-row my-2">
-			<a href="{{loadMoreHref}}" target="_self" class="odd:mr-[4px] text-sm/6 text-center grow cursor-pointer dark:bg-slate-600 dark:hover:text-white bg-gray-300 last:mr-0">+</a>
+			<a href="{{loadNextHref}}" aria-label="{{nextText}}" target="_self" class="odd:mr-[4px] text-sm/6 text-center grow cursor-pointer dark:bg-slate-600 dark:hover:text-white bg-gray-300 last:mr-0">+</a>
 		</div>
 	{{/if}}
 </div>

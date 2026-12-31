@@ -26,7 +26,7 @@ type (
 		ReadMessages(ctx context.Context, userID int64, limit, offset int32) (messages []*messages.Message, isLastPage bool, err error)
 		ReadBatchMessages(ctx context.Context, userID int64, ids []int64) (messages []*messages.Message, err error)
 		ReadTreeMessages(ctx context.Context, userID int64, ids []int64) ([]*messages.TreeMessage, error)
-		ListChildren(ctx context.Context, viewerID, ownerID, parentID int64, limit, offset int32) ([]*messages.TreeMessage, bool, error)
+		ListChildren(ctx context.Context, viewerID, ownerID, parentID, anchor int64, before, after, limit, offset int32) (*messages.ListChildrenResponse, error)
 		CountChildren(ctx context.Context, viewerID, ownerID, parentID int64) (int32, error)
 		ResolvePath(ctx context.Context, viewerID, id int64) ([]int64, error)
 	}
@@ -53,7 +53,7 @@ type (
 		ReadMessages(ctx context.Context, userID int64, limit, offset int32, ascending bool) (messages []*messages.Message, isLastPage bool, err error)
 		ReadBatchMessages(ctx context.Context, userID int64, ids []int64) (messages []*messages.Message, err error)
 		ReadTreeMessages(ctx context.Context, userID int64, ids []int64) ([]*messages.TreeMessage, error)
-		ListChildren(ctx context.Context, viewerID, ownerID, parentID int64, limit, offset int32) ([]*messages.TreeMessage, bool, error)
+		ListChildren(ctx context.Context, viewerID, ownerID, parentID, anchor int64, before, after, limit, offset int32) (*messages.ListChildrenResponse, error)
 		CountChildren(ctx context.Context, viewerID, ownerID, parentID int64) (int32, error)
 		ResolvePath(ctx context.Context, viewerID, id int64) ([]int64, error)
 		ReadTranslation(ctx context.Context, userID, messageID int64, lang string, name string) (translation *translations.Translation, err error)
@@ -163,8 +163,8 @@ func (m *Distributed) ReadBatchMessages(ctx context.Context, userID int64, ids [
 	return
 }
 
-func (m *Distributed) ListChildren(ctx context.Context, viewerID, ownerID, parentID int64, limit, offset int32) ([]*messages.TreeMessage, bool, error) {
-	return m.messagesRepo.ListChildren(ctx, viewerID, ownerID, parentID, limit, offset)
+func (m *Distributed) ListChildren(ctx context.Context, viewerID, ownerID, parentID, anchor int64, before, after, limit, offset int32) (*messages.ListChildrenResponse, error) {
+	return m.messagesRepo.ListChildren(ctx, viewerID, ownerID, parentID, anchor, before, after, limit, offset)
 }
 
 func (m *Distributed) CountChildren(ctx context.Context, viewerID, ownerID, parentID int64) (int32, error) {

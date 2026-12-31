@@ -21,9 +21,9 @@ async function rootMessageEdit(ctx: Context) {
 	const content = new ContentBuilder()
 	const header = new HeaderBuilder(ctx.state.href, ctx.state.translate)
 	const auth = new AuthBuilder(ctx.state.href, ctx.state.translate)
-	const messagePath = new MessagePathBuilder(ctx.state.href, ctx.userAgent.isMobile)
+	const messagePath = new MessagePathBuilder(ctx.userAgent.isMobile)
 	const searchForm = new SearchFormBuilder(ctx.state.href, ctx.state.translate)
-	const messagesList = new MessagesListBuilder(ctx.state.href, ctx.state.translate, ctx.userAgent.isMobile, ctx.state.isTreeOwner, parseInt(LIMIT))
+	const messagesList = new MessagesListBuilder(ctx.state.href, ctx.state.translate, ctx.userAgent.isMobile, ctx.state.isTreeOwner)
 	const tree = new MessagesTreeBuilder()
 
 	messagesList.addCurrentMessageID(ctx.state.message.ID)

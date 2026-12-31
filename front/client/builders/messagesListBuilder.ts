@@ -1,8 +1,13 @@
 import type { Message, MessagesList } from '../api/models'
 import type { Builder, Href, Translate } from './builder'
 
+const pageStep = 10
+
 interface ListData {
-	loadMoreHref?: string
+	loadPreviousHref?: string
+	loadNextHref?: string
+	previousText: string
+	nextText: string
 	noMessagesText: string
 	messages: object[]
 }
@@ -10,13 +15,13 @@ interface ListData {
 export default class MessagesListBuilder implements Builder<ListData> {
 	private tree: MessagesList
 	private currentMessageID?: number
+	private pages: Record<string, string> = {}
 
 	constructor(
 		private readonly href: Href,
 		private readonly translate: Translate,
 		private readonly isMobile: boolean,
 		private readonly isOwner: boolean,
-		private readonly limit: number,
 	) {}
 
 	addTree(tree: MessagesList) {
@@ -32,12 +37,35 @@ export default class MessagesListBuilder implements Builder<ListData> {
 	}
 
 	build() {
-		return this.buildList(this.tree, this.tree.parentID ?? 0)
+		this.pages = {}
+		this.collectPages(this.tree)
+
+		return this.buildList(this.tree)
 	}
 
-	private buildList(list: MessagesList, messageID: number): ListData {
+	// this.pages = {
+	//     0:   "100,10,10",
+	//     100: "300,10,10",
+	//     300: "650,10,10",
+	// }
+	// this.href("/messages/651", this.pages)
+	// => /messages/651?0=100,10,10&100=300,10,10&300=650,10,10
+	private collectPages(list: MessagesList) {
+		this.pages[list.parentID] = this.window(list)
+
+		for (const message of list.messages) {
+			if (message.messages.messages.length) {
+				this.collectPages(message.messages)
+			}
+		}
+	}
+
+	private buildList(list: MessagesList): ListData {
 		return {
-			loadMoreHref: this.loadMoreHref(list, messageID),
+			loadPreviousHref: list.isFirstPage ? undefined : this.pageHref(list, true),
+			loadNextHref: list.isLastPage ? undefined : this.pageHref(list, false),
+			previousText: this.translate("loadPrevious"),
+			nextText: this.translate("loadNext"),
 			noMessagesText: this.translate("noMessagesText"),
 			messages: list.messages.map(message => this.buildMessage(message)),
 		}
@@ -45,7 +73,7 @@ export default class MessagesListBuilder implements Builder<ListData> {
 
 	private buildMessage(message: Message) {
 		const { ID, title, text, count, highlight, messages: childList } = message
-		const children = childList.messages.length ? this.buildList(childList, ID) : undefined
+		const children = childList.messages.length ? this.buildList(childList) : undefined
 
 		return {
 			ID, title, text, count, highlight,
@@ -59,7 +87,9 @@ export default class MessagesListBuilder implements Builder<ListData> {
 	}
 
 	private messageHref({ ID, name }: Message) {
-		return this.href(this.tree.name ? `/${this.tree.name}/${name}` : `/messages/${ID}`)
+		const href = this.href(this.tree.name ? `/${this.tree.name}/${name}` : `/messages/${ID}`, this.pages)
+
+		return this.isMobile ? href : href + "#list-" + ID
 	}
 
 	private openMessageHref({ name, count }: Message) {
@@ -68,25 +98,35 @@ export default class MessagesListBuilder implements Builder<ListData> {
 		}
 
 		if (this.isMobile) {
-			return this.href(`/${name}/tree`)
+			return `/${name}/tree`
 		}
 
-		return this.href(this.isOwner ? `/${name}/new` : `/${name}`)
+		return this.isOwner ? `/${name}/new` : `/${name}`
 	}
 
-	private toggleHref({ ID, count }: Message, expanded: boolean) {
+	private toggleHref({ ID, count, highlight }: Message, expanded: boolean) {
 		if (!count) {
 			return
 		}
 
-		return this.href(undefined, { [ID]: expanded ? null : `${this.limit},0` })
+		const closed = highlight && ID !== this.currentMessageID ? "0,0,0" : null
+		return this.href(undefined, { ...this.pages, [ID]: expanded ? closed : `0,0,${pageStep}` }) + "#list-" + ID
 	}
 
-	private loadMoreHref(list: MessagesList, messageID: number) {
-		if (list.isLastPage) {
-			return
-		}
+	private window(list: MessagesList, moreBefore = 0, moreAfter = 0) {
+		const anchor = list.anchor || 0
+		const before = anchor ? list.messages.findIndex(message => message.ID === anchor) : 0
+		const after = anchor ? list.count - before - 1 : list.count
 
-		return this.href(undefined, { [messageID]: `${list.count + this.limit},${list.offset}` })
+		return `${anchor},${before + moreBefore},${after + moreAfter}`
+	}
+
+	private pageHref(list: MessagesList, previous: boolean) {
+		const id = list.parentID
+		const page = previous ? this.window(list, pageStep) : this.window(list, 0, pageStep)
+		const href = this.href(undefined, { ...this.pages, [id]: page })
+		const edge = previous ? list.messages[0] : list.messages.at(-1)
+
+		return edge ? href + "#list-" + edge.ID : href
 	}
 }

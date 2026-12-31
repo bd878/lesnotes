@@ -1,15 +1,8 @@
 import type { Builder } from './builder'
 
 export default class MessagesTreeBuilder implements Builder {
-	private messageID = 0
 	private list?: object
 	private messagePath?: object
-
-	addMessageID(id: number) {
-		this.messageID = id
-
-		return this
-	}
 
 	addList(list: Builder) {
 		this.list = list.build()
@@ -25,8 +18,6 @@ export default class MessagesTreeBuilder implements Builder {
 
 	build() {
 		return {
-			messageID: this.messageID,
-
 			list: this.list,
 			messagePath: this.messagePath,
 		}

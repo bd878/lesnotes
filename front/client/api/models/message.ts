@@ -10,6 +10,7 @@ import * as is from '../../third_party/is'
 const ns_in_ms = 10**6
 
 export interface MessagesList extends Paging {
+	anchor?: number
 	messages: Message[]
 	name: string
 	parentID: number
@@ -82,6 +83,7 @@ function mapMessagesListFromProto(list?: any): MessagesList {
 
 	const res = {
 		...paging(list),
+		anchor: list.anchor,
 		name: list.name,
 		parentID: list.id,
 		messages: list.messages.map(mapMessageFromProto),

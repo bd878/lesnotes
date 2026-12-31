@@ -34,6 +34,7 @@ type (
 	}
 
 	MessagesList struct {
+		Anchor      int64      `json:"anchor,omitempty"`
 		Messages    []*Message `json:"messages"`
 		Name        string     `json:"name"` // parent name
 		ID          int64      `json:"id"`   // parent id
@@ -108,20 +109,19 @@ type (
 		Name      string  `json:"name"`
 	}
 
-	IDLimitOffset struct {
+	TreePage struct {
 		ID     int64 `json:"id"`
-		Limit  int32 `json:"limit"`
-		Offset int32 `json:"offset"`
+		Anchor int64 `json:"anchor"`
+		Before int32 `json:"before"`
+		After  int32 `json:"after"`
 	}
 
 	ReadTreeRequest struct {
-		HighlightID   int64            `json:"highlight"`
-		HighlightName string           `json:"highlight_name"`
-		MessageID     int64            `json:"root"`
-		Name          string           `json:"name"`
-		Limit         int32            `json:"limit"`
-		Offset        int32            `json:"offset"`
-		Leaves        []*IDLimitOffset `json:"leaves"`
+		HighlightID   int64       `json:"highlight"`
+		HighlightName string      `json:"highlight_name"`
+		MessageID     int64       `json:"root"`
+		Name          string      `json:"name"`
+		Leaves        []*TreePage `json:"leaves"`
 	}
 
 	ReadTreeResponse struct {

@@ -1,45 +1,15 @@
 #!/usr/bin/bash
-
-# Reads a messages tree
+set -eu
 
 stage=${STAGE:-"stage."}
-cookie=${COOKIE:-"cookie.txt"}
-token=${1:?"Usage: ./read_tree_json.sh token message_id limit offset"}
-id=${2:?"Usage: ./read_tree_json.sh token message_id limit offset"}
-limit=${3:?"Usage: ./read_tree_json.sh token message_id limit offset"}
-offset=${4:?"Usage: ./read_tree_json.sh token message_id limit offset"}
+if (( $# != 2 && $# != 5 )); then
+	echo "Usage: $0 token parent_id [anchor before after]" >&2
+	exit 1
+fi
 
-json=$(echo -n '
-{
-  "token": "%TOKEN%",
-  "req": {
-    "root": %ID%,
-    "limit": %LIMIT%,
-    "offset": %OFFSET%,
-    "leaves": [
-        {
-            "id": 1615442471,
-            "limit": 10,
-            "offset": 0
-        },
-        {
-            "id": 1701544282,
-            "limit": 10,
-            "offset": 0
-        },
-        {
-            "id": 68963000,
-            "limit": 10,
-            "offset": 0
-        }
-    ]
-  }
-}' | tr -d ' ' | tr -d '\n' | sed -e 's/"/\\\"/g' -e "s/%TOKEN%/$token/g" -e "s/%ID%/$id/g" \
-        -e "s/%LIMIT%/$limit/g" -e "s/%OFFSET%/$offset/g" )
+json=$(jq -cn --arg token "$1" --argjson id "$2" --argjson anchor "${3:-0}" \
+	--argjson before "${4:-0}" --argjson after "${5:-24}" \
+	'{token: $token, req: {root: $id, leaves: [{id: $id, anchor: $anchor, before: $before, after: $after}]}}')
 
-cmd=`cat <<HERE
-sed -e "s/%STAGE%/$stage/g" -e "s/%JSON%/$(echo -n $json)/g" ./curl/read_tree_json.curl | curl -K -
-HERE`
-# echo $cmd
-result=`eval "$cmd"`
-echo $result
+sed "s/%STAGE%/$stage/g" ./curl/read_tree_json.curl |
+curl -K - --data-binary "$json"

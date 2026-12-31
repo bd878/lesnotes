@@ -19,7 +19,7 @@ async function searchMessage(ctx: Context) {
 	const layout = new LayoutBuilder(ctx.state.href, ctx.state.translate, assets)
 	const auth = new AuthBuilder(ctx.state.href, ctx.state.translate)
 	const header = new HeaderBuilder(ctx.state.href, ctx.state.translate)
-	const messagePath = new MessagePathBuilder(ctx.state.href, ctx.userAgent.isMobile)
+	const messagePath = new MessagePathBuilder(ctx.userAgent.isMobile)
 	const content = new ContentBuilder()
 	const messagesList = new SearchMessagesListBuilder(ctx.state.href, ctx.state.translate, ctx.userAgent.isMobile)
 	const searchForm = new SearchFormBuilder(ctx.state.href, ctx.state.translate)

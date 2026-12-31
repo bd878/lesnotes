@@ -1,14 +1,11 @@
 import type { Href } from '../builders/builder'
-import type {IDLimitOffset} from '../types'
+import type { TreePage } from '../types'
 import type { Context } from '../types/context'
 
 import { languages } from '../preferences'
 import i18n from '../i18n'
 import { PublicUser } from '../api/models/user'
-import * as is from '../third_party/is';
 import trace from '../utils/trace'
-
-const defaultLimit = parseInt(LIMIT) || 10
 
 async function getState(ctx: Context, next) {
 	ctx.state.href = getHref(ctx)
@@ -18,7 +15,6 @@ async function getState(ctx: Context, next) {
 	ctx.state.theme = "light"
 	ctx.state.nav = getMessageView(ctx)
 	ctx.state.trans = getTranslation(ctx)
-	ctx.state.cwd = getCwd(ctx)
 	ctx.state.messageID = getMessageID(ctx)
 	ctx.state.messageName = getMessageName(ctx)
 	ctx.state.parentName = getParentName(ctx)
@@ -123,49 +119,25 @@ function getMessageView(ctx: Context) {
 	}
 }
 
-function getCwd(ctx: Context) {
-	const params = new URLSearchParams(ctx.request.search)
-
-	return idLimitOffset([idOrName(params.get("cwd")), ...(params.get(params.get("cwd") || "0") || "").split(",").map(parseFloat).filter(v => !isNaN(v))])
-}
-
-function idLimitOffset(numbers: [IDOrName, ...number[]]): IDLimitOffset {
-	const [{name: name, id: id}, limit = defaultLimit, offset = 0] = numbers
-	return {id, name, limit, offset}
-}
-
-function getLeaves(ctx: Context): IDLimitOffset[] {
-	const result = []
+function getLeaves(ctx: Context): TreePage[] {
+	const pages: TreePage[] = []
 
 	for (const [key, value] of new URLSearchParams(ctx.request.search)) {
-		const messageID = parseInt(key)
-		if (!isNaN(messageID)) {
-			result.push(idLimitOffset([{id: messageID}, ...(value || "").split(",").map(parseFloat).filter(v => !isNaN(v))]))
+		if (!/^\d+$/.test(key) || !/^\d+,\d+,\d+$/.test(value)) {
+			continue
 		}
+
+		const id = Number(key)
+		const parts = value.split(",").map(Number)
+		if (!Number.isSafeInteger(id) || !parts.every(Number.isSafeInteger)) {
+			continue
+		}
+
+		const [anchor, before, after] = parts
+		pages.push({ id, anchor, before, after })
 	}
 
-	return result
-}
-
-interface IDOrName {
-	id?: number;
-	name?: string;
-}
-
-const EmptyIdOrName = {id: 0, name: ""}
-
-function idOrName(str: string): { id?: number; name?: string } {
-	if (is.empty(str)) {
-		return EmptyIdOrName
-	}
-
-	const maybeID = parseInt(str)
-
-	if (isNaN(maybeID)) {
-		return {name: str}
-	}
-
-	return {id: maybeID}
+	return pages
 }
 
 export default trace(getState);

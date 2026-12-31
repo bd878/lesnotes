@@ -2,7 +2,7 @@ import type { Comment, Message, MessagesList, SearchMessagesList, Translation, U
 import type { Href, Translate } from '../builders/builder'
 import type MessageFeaturesBuilder from '../builders/messageFeaturesBuilder'
 import type MessageNavigationBuilder from '../builders/messageNavigationBuilder'
-import type { IDLimitOffset, MessageWithFilesMime } from './index'
+import type { TreePage, MessageWithFilesMime } from './index'
 
 export interface State {
 	href: Href
@@ -20,8 +20,7 @@ export interface State {
 
 	nav: "" | "files" | "comments" | "trans"
 	trans: { lang: string, mode: string }
-	cwd: IDLimitOffset
-	leaves: IDLimitOffset[]
+	leaves: TreePage[]
 	tree?: MessagesList
 	search: { query: string, id: number, name: string }
 	list?: SearchMessagesList

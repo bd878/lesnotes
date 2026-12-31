@@ -13,7 +13,6 @@ const options = {
 		PUBLIC_USER_ID: Config.get("public_user_id"),
 		BACKEND_URL: '"' + Config.get("backend_url") + '"',
 		HTTPS: '"' + Config.get("https") + '"',
-		LIMIT: "24"
 	},
 	external: ["pino", "koa-pino-logger", "pino-opentelemetry-transport", "thread-stream"],
 	bundle: true,

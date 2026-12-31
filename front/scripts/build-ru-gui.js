@@ -31,7 +31,6 @@ let ctx = await esbuild.context({
 		PUBLIC_USER_ID: Config.get("public_user_id"),
 		ENV: '"' + Config.get("env") + '"',
 		HTTPS: '"' + Config.get("https") + '"',
-		LIMIT: "24"
 	},
 	sourcemap: true,
 	bundle: true,

@@ -13,15 +13,15 @@ interface SelectedFile extends File {
 	isSelected: boolean;
 }
 
-interface IDLimitOffset {
-	id?:    number;
-	name?:  string;
-	limit:  number;
-	offset: number;
+interface TreePage {
+	id: number
+	anchor: number
+	before: number
+	after: number
 }
 
 interface MessageWithFilesMime extends Message {
 	files: FileWithMime[];
 }
 
-export type { FileWithMime, MessageWithFilesMime, SelectedFile, IDLimitOffset }
+export type { FileWithMime, MessageWithFilesMime, SelectedFile, TreePage }

@@ -1,3 +1,2 @@
 url = https://%STAGE%lesnotes.space/messages/v2/read_tree
 -H "Content-Type: application/json"
---data-binary %JSON%

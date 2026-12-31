@@ -22,7 +22,7 @@ type MessagesController interface {
 	ReadMessages(ctx context.Context, userID int64, limit, offset int32, ascending bool) (messages []*messages.Message, isLastPage bool, err error)
 	ReadBatchMessages(ctx context.Context, userID int64, ids []int64) (messages []*messages.Message, err error)
 	ReadTreeMessages(ctx context.Context, userID int64, ids []int64) ([]*messages.TreeMessage, error)
-	ListChildren(ctx context.Context, viewerID, ownerID, parentID int64, limit, offset int32) ([]*messages.TreeMessage, bool, error)
+	ListChildren(ctx context.Context, viewerID, ownerID, parentID, anchor int64, before, after, limit, offset int32) (*messages.ListChildrenResponse, error)
 	CountChildren(ctx context.Context, viewerID, ownerID, parentID int64) (int32, error)
 	ResolvePath(ctx context.Context, viewerID, id int64) ([]int64, error)
 	GetServers(ctx context.Context) (servers []*api.Server, err error)
@@ -135,12 +135,8 @@ func (h *MessagesHandler) ReadMessageIDByName(ctx context.Context, req *messages
 }
 
 func (h *MessagesHandler) ListChildren(ctx context.Context, req *messages.ListChildrenRequest) (*messages.ListChildrenResponse, error) {
-	list, last, err := h.controller.ListChildren(ctx, req.ViewerId, req.OwnerId, req.ParentId, req.Limit, req.Offset)
-	if err != nil {
-		return nil, err
-	}
-
-	return &messages.ListChildrenResponse{Messages: list, IsLastPage: last}, nil
+	return h.controller.ListChildren(ctx, req.ViewerId, req.OwnerId, req.ParentId, req.Anchor,
+		req.Before, req.After, req.Limit, req.Offset)
 }
 
 func (h *MessagesHandler) CountChildren(ctx context.Context, req *messages.CountChildrenRequest) (*messages.CountChildrenResponse, error) {

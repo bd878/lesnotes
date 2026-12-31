@@ -47,8 +47,7 @@ func (h *Handler) ReadTreeJsonAPI(w http.ResponseWriter, req *http.Request) (err
 		return
 	}
 
-	tree, err := h.controller.ReadTree(req.Context(), user.ID, request.HighlightID, request.HighlightName, request.MessageID, request.Name,
-		request.Limit, request.Offset, request.Leaves)
+	tree, err := h.controller.ReadTree(req.Context(), user.ID, request.HighlightID, request.HighlightName, request.MessageID, request.Name, request.Leaves)
 	if err != nil {
 		httpCode, code, explain := http.StatusInternalServerError, model.CodeReadFailed, "failed to read tree"
 

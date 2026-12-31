@@ -1,23 +1,17 @@
 import type { Message } from '../api/models'
-import type { Builder, Href } from './builder'
+import type { Builder } from './builder'
 
 import crop from '../utils/crop'
 
 export default class MessagePathBuilder implements Builder {
-	private path: Message[] = []
+	private path: object[] = []
+	private lastMessage?: object
 
-	constructor(private readonly href: Href, private readonly isMobile: boolean) {}
+	constructor(private readonly isMobile: boolean) {}
 
 	addPath(path: Message[]) {
-		this.path = path
-		return this
-	}
-
-	build() {
-		const path = this.path.map(message => {
-			const href = this.href(this.isMobile
-				? message.name ? `/${message.name}/tree` : "/"
-				: `/${message.name}`)
+		this.path = path.map(message => {
+			const href = this.isMobile && message.name ? `/${message.name}/tree` : `/${message.name}`
 
 			return {
 				messageTitle: "/" + crop(message.title || message.text, 30),
@@ -25,9 +19,15 @@ export default class MessagePathBuilder implements Builder {
 			}
 		})
 
+		this.lastMessage = this.path.pop()
+
+		return this
+	}
+
+	build() {
 		return {
-			path: path.slice(0, -1),
-			lastMessage: path.at(-1),
+			path: this.path,
+			lastMessage: this.lastMessage,
 			lastMessageTarget: "_self",
 			lastMessageExternal: false,
 		}
