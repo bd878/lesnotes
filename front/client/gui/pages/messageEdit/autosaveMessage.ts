@@ -1,32 +1,86 @@
 import updateMessageForm from '../../../api/updateMessageForm'
 import debounce from '../../scripts/debounce'
+import submitMessage from './onFormSubmit'
 
-function autosaveMessage(elems, originalFileIDs) {
-	const debouncedSave = debounce(save, 5000)
+export default class AutosaveMessage {
+	private pending = false
+	private isSaving = false
+	private readonly debouncedSave = debounce(() => this.save(), 5000)
 
-	elems.messageEditFormElem.addEventListener("submit", debouncedSave.cancel)
+	constructor(
+		private readonly elems,
+		private readonly originalFileIDs: number[],
+	) {}
 
-	return function autosave(e) {
-		if (e.target !== elems.filesInputElem) {
-			debouncedSave(elems, originalFileIDs)
+	onInput = (e: Event) => {
+		if (e.target !== this.elems.filesInputElem) {
+			this.pending = false
+			this.debouncedSave()
 		}
 	}
-}
 
-async function save(elems, originalFileIDs) {
-	const id = (elems.messageEditFormElem.elements.namedItem("id") || elems.input).value
-	const name = (elems.messageEditFormElem.elements.namedItem("name") || elems.input).value
-	const title = (elems.messageEditFormElem.elements.namedItem("title") || elems.input).value
-	const text = (elems.messageEditFormElem.elements.namedItem("text") || elems.textarea).value
+	onSubmit = async (e: Event) => {
+		e.preventDefault()
 
-	try {
-		const result = await updateMessageForm(id, text, title, name, originalFileIDs)
-		if (result.error.error) {
-			console.error(result.error)
+		if (this.isSaving) {
+			return
 		}
-	} catch (e) {
-		console.error(e)
+
+		this.debouncedSave.cancel()
+		this.setSaving(true)
+
+		try {
+			if (await submitMessage(this.elems)) {
+				this.debouncedSave.cancel()
+				window.addEventListener("pageshow", () => this.setSaving(false), { once: true })
+				return
+			}
+		} catch (error) {
+			console.error(error)
+		}
+
+		this.finishSaving()
+	}
+
+	private async save() {
+		if (this.isSaving) {
+			this.pending = true
+			return
+		}
+
+		this.pending = false
+		this.setSaving(true)
+
+		try {
+			const fields = this.elems.messageEditFormElem.elements
+			const id = (fields.namedItem("id") || this.elems.input).value
+			const name = (fields.namedItem("name") || this.elems.input).value
+			const title = (fields.namedItem("title") || this.elems.input).value
+			const text = (fields.namedItem("text") || this.elems.textarea).value
+
+			const result = await updateMessageForm(id, text, title, name, this.originalFileIDs)
+			if (result.error.error) {
+				console.error(result.error)
+			}
+		} catch (error) {
+			console.error(error)
+		} finally {
+			this.finishSaving()
+		}
+	}
+
+	private finishSaving() {
+		this.setSaving(false)
+
+		// The debounce expired while the previous request was in flight.
+		if (this.pending) {
+			this.save()
+		}
+	}
+
+	private setSaving(saving: boolean) {
+		this.isSaving = saving
+		this.elems.saveButtonElem.disabled = saving
+		this.elems.savingElem.hidden = !saving
 	}
 }
-
-export default autosaveMessage

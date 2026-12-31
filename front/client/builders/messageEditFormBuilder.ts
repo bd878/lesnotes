@@ -46,6 +46,7 @@ export default class MessageEditFormBuilder implements Builder {
 			titlePlaceholder: this.translate("titlePlaceholder"),
 			textPlaceholder: this.translate("textPlaceholder"),
 			updateButton: this.translate("updateButton"),
+		saving: this.translate("saving"),
 			cancelButton: this.translate("cancelButton"),
 			updateAction: this.href("/message/update"),
 			domain: this.domain,
