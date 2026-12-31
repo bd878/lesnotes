@@ -36,7 +36,7 @@ async function newMessage(ctx: Context) {
 	} else {
 		content.addMessagePath(messagePath.addPath(ctx.state.messagePath))
 
-		messageForm.addRedirectUrl((ctx.state.parentName ? `/${ctx.state.parentName}/tree` : "/") + ctx.search)
+		messageForm.addRedirectUrl(ctx.state.parentName ? `/${ctx.state.parentName}/tree` : "/")
 	}
 
 	layout
@@ -49,6 +49,7 @@ async function newMessage(ctx: Context) {
 						.addFilesList([])
 						.addMessageName(ctx.state.parentName)
 						.addMessageID(ctx.state.message.ID)
+						.addTreePage(ctx.state.tree, ctx.state.leaves)
 				)
 				.addControlPanel(
 					panel.addAuth(auth.addLogout())

@@ -40,7 +40,9 @@ async function newRootMessage(ctx: Context) {
 		.addContent(
 			content
 				.addNewMessageForm(
-					messageForm.addFilesList([])
+					messageForm
+						.addFilesList([])
+						.addTreePage(ctx.state.tree, ctx.state.leaves)
 				)
 				.addControlPanel(
 					panel.addAuth(auth.addLogout())

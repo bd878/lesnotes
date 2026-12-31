@@ -1,11 +1,13 @@
 import type { Builder, Href, Translate } from './builder'
-import type { FileWithMime } from '../types'
+import type { MessagesList } from '../api/models'
+import type { FileWithMime, TreePage } from '../types'
 
 export default class NewMessageBuilder implements Builder {
 	private filesList?: { files: FileWithMime[] }
 	private messageID = 0
 	private messageName = ""
 	private redirectUrl = ""
+	private page?: Record<string, string>
 
 	constructor(private readonly href: Href, private readonly translate: Translate) {}
 
@@ -26,6 +28,22 @@ export default class NewMessageBuilder implements Builder {
 		return this
 	}
 
+	addTreePage(tree: MessagesList | undefined, leaves: TreePage[]) {
+		if (tree) {
+			// Include the new first note through the last note currently visible.
+			this.page = { [tree.parentID]: `0,0,${tree.offset + tree.count + 1}` }
+		} else {
+			// Mobile creation forms do not load the child list.
+			const page = leaves.find(page => page.id === this.messageID)
+			if (page) {
+				const count = page.before + page.after + (page.anchor ? 1 : 0)
+				this.page = { [page.id]: `0,0,${count + 1}` }
+			}
+		}
+
+		return this
+	}
+
 	addRedirectUrl(redirectUrl: string) {
 		this.redirectUrl = redirectUrl
 		return this
@@ -37,10 +55,10 @@ export default class NewMessageBuilder implements Builder {
 			titlePlaceholder: this.translate("titlePlaceholder"),
 			textPlaceholder: this.translate("textPlaceholder"),
 			sendButton: this.translate("sendButton"),
-			sendAction: this.href("/message/send"),
+			sendAction: this.href("/message/send", this.page),
 			messageID: this.messageID,
 			messageName: this.messageName,
-			redirectUrl: this.redirectUrl,
+			redirectUrl: this.redirectUrl ? this.href(this.redirectUrl, this.page) : "",
 
 			filesList: this.filesList,
 		}

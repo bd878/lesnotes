@@ -1,5 +1,6 @@
 import type { Context } from '../types/context'
 
+import messageHref from '../utils/messageHref'
 import apiError from '../utils/apiError'
 import * as is from '../third_party/is'
 import updateMessageRequest from '../api/updateMessage'
@@ -36,13 +37,7 @@ async function updateMessage(ctx: Context, next) {
 		return apiError(ctx, response.error)
 	}
 
-	const redirectUrl = form.redirectUrl
-
-	if (is.notEmpty(redirectUrl)) {
-		ctx.redirect(redirectUrl)
-	} else {
-		ctx.redirect(ctx.router.url("message", {idOrName: form.id}, {query: ctx.query}))
-	}
+	ctx.redirect(ctx.state.href(messageHref(messageID, form.name, form.parentName)))
 }
 
 export default trace(updateMessage)

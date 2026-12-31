@@ -44,7 +44,6 @@ import newRootNoteHref from './handlers/newRootNoteHref';
 import newChildNoteHref from './handlers/newChildNoteHref';
 import messageEditHref from './handlers/messageEditHref';
 import searchMessageEditHref from './handlers/searchMessageEditHref';
-import editHrefRedirect from './handlers/editHrefRedirect';
 import deleteRedirectUrl from './handlers/deleteRedirectUrl';
 import messageParentName from './handlers/messageParentName';
 import searchMessageDeleteRedirectUrl from './handlers/searchMessageDeleteRedirectUrl';
@@ -111,10 +110,10 @@ router
 	.post("doSendTranslation",     "/translation/send",             checkSession, getState, authed, sendTranslation)
 	.get("publicMessage",          "/:messageOrParentName",         etag, noCache, getMe, getState, loadMessage, desktopOnly(loadTree), checkOwnership, messagePath, newChildNoteHref, messageEditHref, deleteRedirectUrl, messageFeatures, treeOrMessage)
 	.get("publicMessageTree",      "/:messageOrParentName/tree",    etag, noCache, getMe, getState, loadMessage, loadTree, checkOwnership, messagePath, newChildNoteHref, messageEditHref, deleteRedirectUrl, messageFeatures, messageTree)
-	.get("publicMessageEdit",      "/:messageOrParentName/edit",    etag, noCache, getMe, getState, authed, loadMessage, desktopOnly(loadTree), checkOwnership, requireMessageOwner, messagePath, newChildNoteHref, editHrefRedirect, messageFeatures, publicMessageEdit)
+	.get("publicMessageEdit",      "/:messageOrParentName/edit",    etag, noCache, getMe, getState, authed, loadMessage, desktopOnly(loadTree), checkOwnership, requireMessageOwner, messagePath, newChildNoteHref, messageFeatures, publicMessageEdit)
 	.get("newMessage",             "/:messageOrParentName/new",     etag, noCache, getMe, getState, authed, loadMessage, desktopOnly(loadTree), checkOwnership, requireMessageOwner, messagePath, newChildNoteHref, newMessage)
 	.get("publicChildMessage",    "/:parentName/:messageName",         etag, noCache, getMe, getState, loadMessage, desktopOnly(loadTree), checkOwnership, messagePath, newChildNoteHref, messageEditHref, deleteRedirectUrl, messageFeatures, publicMessage)
-	.get("publicChildMessageEdit",  "/:parentName/:messageName/edit",  etag, noCache, getMe, getState, authed, loadMessage, desktopOnly(loadTree), checkOwnership, requireMessageOwner, messagePath, newChildNoteHref, editHrefRedirect, messageFeatures, publicMessageEdit)
+	.get("publicChildMessageEdit",  "/:parentName/:messageName/edit",  etag, noCache, getMe, getState, authed, loadMessage, desktopOnly(loadTree), checkOwnership, requireMessageOwner, messagePath, newChildNoteHref, messageFeatures, publicMessageEdit)
 
 app.use(router.routes());
 

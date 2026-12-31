@@ -1,4 +1,5 @@
 import updateMessageForm from '../../../api/updateMessageForm'
+import messageHref from '../../../utils/messageHref'
 import debounce from '../../scripts/debounce'
 import submitMessage from './onFormSubmit'
 
@@ -61,11 +62,31 @@ export default class AutosaveMessage {
 			const result = await updateMessageForm(id, text, title, name, this.originalFileIDs)
 			if (result.error.error) {
 				console.error(result.error)
+			} else {
+				this.updateLinks(Number(id), name)
 			}
 		} catch (error) {
 			console.error(error)
 		} finally {
 			this.finishSaving()
+		}
+	}
+
+	private updateLinks(id: number, name: string) {
+		const fields = this.elems.messageEditFormElem.elements
+		const parentName = fields.namedItem("parentName")?.value
+
+		this.elems.publicMessageLinkElem.href = messageHref(id, name, "")
+
+		if (parentName === undefined) {
+			return
+		}
+
+		const path = messageHref(id, name, parentName)
+		this.elems.cancelEditElem.href = path + location.search
+
+		if (location.pathname !== path + "/edit") {
+			history.replaceState(history.state, "", path + "/edit" + location.search + location.hash)
 		}
 	}
 

@@ -37,7 +37,6 @@ export interface State {
 
 	newNoteHref?: string
 	messageEditHref?: string
-	editHrefRedirect?: string
 	deleteRedirectUrl?: string
 }
 

@@ -51,8 +51,7 @@ async function publicMessageEdit(ctx: Context) {
 			content
 				.addMessageEditForm(
 					messageForm
-						.addRedirectUrl(ctx.state.editHrefRedirect)
-						.addCancelHref(ctx.state.editHrefRedirect)
+						.addParentName(ctx.params.parentName)
 						.addFilesList(ctx.state.message.files)
 						.addMessage(ctx.state.message)
 				)

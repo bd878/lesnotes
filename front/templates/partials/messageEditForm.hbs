@@ -9,12 +9,14 @@
 	>
 		<div class="flex flex-col grow overflow-hidden">
 			{{#unless message.private}}
-				<div class="flex flex-row mb-2"><a class="hover:underline dark:text-blue-600 dark:hover:text-white italic text-blue-600 text-sm" href="/{{message.name}}" target="_blank">https://{{domain}}/</a><input name="name" class="grow-1 ml-1 px-1 border-1 border-gray-600 rounded-md placeholder:italic placeholder:text-gray-600 resize-none text-sm" placeholder="{{namePlaceholder}}" value="{{message.name}}"></input></div>
+				<div class="flex flex-row mb-2"><a class="hover:underline dark:text-blue-600 dark:hover:text-white italic text-blue-600 text-sm" id="public-message-link" href="{{publicHref}}" target="_blank">https://{{domain}}/</a><input name="name" class="grow-1 ml-1 px-1 border-1 border-gray-600 rounded-md placeholder:italic placeholder:text-gray-600 resize-none text-sm" placeholder="{{namePlaceholder}}" value="{{message.name}}"></input></div>
 			{{else}}
 				<input name="name" type="hidden" value="{{message.name}}">
 			{{/unless}}
 			<input name="id" type="hidden" value="{{message.ID}}">
-			<input type="hidden" name="redirectUrl" value="{{redirectUrl}}" />
+			{{#if parentName}}
+				<input type="hidden" name="parentName" value="{{parentName}}" />
+			{{/if}}
 			<input type="hidden" name="file_ids" value="[]" />
 			<input name="title" class="mb-2 w-full dark:text-white resize-none px-1 border-1 border-gray-600 rounded-md placeholder:italic placeholder:text-gray-600 rounded-md text-lg" placeholder="{{titlePlaceholder}}" value="{{message.title}}"></input>
 			<textarea name="text" class="w-full h-full dark:text-white px-1 mb-2 border-1 rounded-md border-gray-600 resize-none overflow-y-auto wrap-break-word text-start placeholder:italic placeholder:text-gray-600 rounded-md" placeholder="{{textPlaceholder}}">
@@ -37,7 +39,7 @@
 			<div class="flex flex-row justify-between">
 				<button id="save-message" type="submit" class="disabled:opacity-50 disabled:cursor-wait rounded-md border-1 px-4 border-solid dark:hover:text-white text-left cursor-pointer">{{updateButton}}</button>
 				<span id="saving-message" role="status" hidden class="grow self-center px-2 text-sm">{{saving}}</span>
-				<a href="{{cancelEditHref}}" target="_self" class="flex justify-center border-1 px-4 border-solid rounded-md dark:hover:text-white text-left cursor-pointer">{{cancelButton}}</a>
+				<a id="cancel-edit" href="{{cancelEditHref}}" target="_self" class="flex justify-center border-1 px-4 border-solid rounded-md dark:hover:text-white text-left cursor-pointer">{{cancelButton}}</a>
 			</div>
 		</div>
 	</form>

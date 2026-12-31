@@ -102,10 +102,10 @@ export default class MessagesListBuilder implements Builder<ListData> {
 		}
 
 		if (this.isMobile) {
-			return `/${name}/tree`
+			return this.href(`/${name}/tree`, this.pages)
 		}
 
-		return this.isOwner ? `/${name}/new` : `/${name}`
+		return this.href(this.isOwner ? `/${name}/new` : `/${name}`, this.pages)
 	}
 
 	private toggleHref({ ID, count, highlight }: Message, expanded: boolean) {
