@@ -44,7 +44,6 @@ for host in ${HOSTS[@]}; do
     scp -r node_modules/ $host:/srv/gallery/$ENV/front/
     scp -r public/* $host:/srv/gallery/$ENV/front/public/
     scp -r package.json $host:/srv/gallery/$ENV/front/
-    scp etag $host:/srv/gallery/$ENV/front/
 
     # start
     echo "*** starting front on $host"

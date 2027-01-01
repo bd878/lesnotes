@@ -9,7 +9,6 @@ import errors from './handlers/errors';
 import bodyParser from './handlers/bodyParser';
 import useragent from './handlers/useragent';
 import favicon from './handlers/favicon';
-import etag from './handlers/etag';
 import getMe from './handlers/getMe';
 import checkSession from './handlers/checkSession';
 import notAuthed from './handlers/notAuthed';
@@ -19,7 +18,7 @@ import noCache from './handlers/noCache';
 import loadTree from './handlers/loadTree';
 import messageFeatures from './handlers/messageFeatures'
 import loadMessage from './handlers/loadMessage';
-import checkOwnership from './handlers/checkOwnership';
+import { checkMessageOwnership, checkTreeOwnership } from './handlers/checkOwnership';
 import requireMessageOwner from './handlers/requireMessageOwner';
 import getState from './handlers/getState';
 import expireToken from './handlers/expireToken';
@@ -79,26 +78,26 @@ app.use(useragent);
 app.use(favicon);
 
 router
-	.get(`/${Config.get("public_path")}/:path*`, etag, assets)
+	.get(`/${Config.get("public_path")}/:path*`, assets)
 	.get('/index', ctx => {
 		ctx.redirect('/')
 		ctx.status = 301
 	})
-	.get("main",                   "/",                             etag, noCache, checkSession, getState, notAuthed, main)
-	.get("login",                  "/login",                        etag, noCache, checkSession, getState, notAuthed, login)
-	.get("logout",                 "/logout",                       etag, noCache, getState, expireToken, redirectLogin)
-	.get("signup",                 "/signup",                       etag, noCache, checkSession, getState, notAuthed, signup)
-	.get("home",                   "/home",                         etag, noCache, getMe, getState, authed, newRootNoteHref, loadTree, checkOwnership, home)
-	.get("newRootMessage",         "/new",                          etag, noCache, getMe, getState, authed, newRootNoteHref, loadTree, checkOwnership, newRootMessage)
-	.get("message",                "/messages/:idOrName",           etag, noCache, getMe, getState, authed, newRootNoteHref, desktopOnly(loadTree), loadMessage, checkOwnership, messageParentName, mobileOnly(messagePath), messageFeatures, rootMessage)
-	.get("editMessage",            "/messages/:idOrName/edit",      etag, noCache, getMe, getState, authed, newRootNoteHref, desktopOnly(loadTree), loadMessage, checkOwnership, requireMessageOwner, messageParentName, mobileOnly(messagePath), messageFeatures, rootMessageEdit)
+	.get("main",                   "/",                             noCache, checkSession, getState, notAuthed, main)
+	.get("login",                  "/login",                        noCache, checkSession, getState, notAuthed, login)
+	.get("logout",                 "/logout",                       noCache, getState, expireToken, redirectLogin)
+	.get("signup",                 "/signup",                       noCache, checkSession, getState, notAuthed, signup)
+	.get("home",                   "/home",                         noCache, getMe, getState, authed, newRootNoteHref, loadTree, checkTreeOwnership, home)
+	.get("newRootMessage",         "/new",                          noCache, getMe, getState, authed, newRootNoteHref, desktopOnly(loadTree), desktopOnly(checkTreeOwnership), newRootMessage)
+	.get("message",                "/messages/:idOrName",           noCache, getMe, getState, authed, newRootNoteHref, desktopOnly(loadTree), loadMessage, checkMessageOwnership, desktopOnly(checkTreeOwnership), messageParentName, mobileOnly(messagePath), messageFeatures, rootMessage)
+	.get("editMessage",            "/messages/:idOrName/edit",      noCache, getMe, getState, authed, newRootNoteHref, loadMessage, checkMessageOwnership, requireMessageOwner, desktopOnly(loadTree), desktopOnly(checkTreeOwnership), messageParentName, mobileOnly(messagePath), messageFeatures, rootMessageEdit)
 	.get("status",                 "/status",                       status, noCache, getState)
-	.get("search",                 "/search",                       etag, noCache, getMe, getState, newRootNoteHref, searchMessages, searchResult)
-	.get("searchMessage",          "/search/:idOrName",             etag, noCache, getMe, getState, newRootNoteHref, desktopOnly(searchMessages), loadMessage, checkOwnership, messageParentName, messagePath, searchMessageEditHref, searchMessageDeleteRedirectUrl, messageFeatures, searchMessage)
-	.post("doLogin",               "/login",                        etag, getState, doLogin, redirectHome)
-	.post("doSignup",              "/signup",                       etag, getState, doSignup, redirectHome)
+	.get("search",                 "/search",                       noCache, getMe, getState, newRootNoteHref, searchMessages, searchResult)
+	.get("searchMessage",          "/search/:idOrName",             noCache, getMe, getState, newRootNoteHref, desktopOnly(searchMessages), loadMessage, checkMessageOwnership, messageParentName, messagePath, searchMessageEditHref, searchMessageDeleteRedirectUrl, messageFeatures, searchMessage)
+	.post("doLogin",               "/login",                        getState, doLogin, redirectHome)
+	.post("doSignup",              "/signup",                       getState, doSignup, redirectHome)
 	.post("doSendMessage",         "/message/send",                 checkSession, getState, authed, sendMessage)
-	.post("doSearch",              "/message/search",               etag, getState, redirectSearch)
+	.post("doSearch",              "/message/search",               getState, redirectSearch)
 	.post("doDeleteMessage",       "/message/delete",               checkSession, getState, authed, deleteMessage)
 	.post("doPublishMessage",      "/message/publish",              checkSession, getState, authed, publishMessage)
 	.post("doPrivateMessage",      "/message/private",              checkSession, getState, authed, privateMessage)
@@ -108,12 +107,12 @@ router
 	.post("doUpdateTranslation",   "/translation/update",           checkSession, getState, authed, updateTranslation)
 	.post("doSendComment",         "/comment/send",                 getState, sendComment)
 	.post("doSendTranslation",     "/translation/send",             checkSession, getState, authed, sendTranslation)
-	.get("publicMessage",          "/:messageOrParentName",         etag, noCache, getMe, getState, loadMessage, desktopOnly(loadTree), checkOwnership, messagePath, newChildNoteHref, messageEditHref, deleteRedirectUrl, messageFeatures, treeOrMessage)
-	.get("publicMessageTree",      "/:messageOrParentName/tree",    etag, noCache, getMe, getState, loadMessage, loadTree, checkOwnership, messagePath, newChildNoteHref, messageEditHref, deleteRedirectUrl, messageFeatures, messageTree)
-	.get("publicMessageEdit",      "/:messageOrParentName/edit",    etag, noCache, getMe, getState, authed, loadMessage, desktopOnly(loadTree), checkOwnership, requireMessageOwner, messagePath, newChildNoteHref, messageFeatures, publicMessageEdit)
-	.get("newMessage",             "/:messageOrParentName/new",     etag, noCache, getMe, getState, authed, loadMessage, desktopOnly(loadTree), checkOwnership, requireMessageOwner, messagePath, newChildNoteHref, newMessage)
-	.get("publicChildMessage",    "/:parentName/:messageName",         etag, noCache, getMe, getState, loadMessage, desktopOnly(loadTree), checkOwnership, messagePath, newChildNoteHref, messageEditHref, deleteRedirectUrl, messageFeatures, publicMessage)
-	.get("publicChildMessageEdit",  "/:parentName/:messageName/edit",  etag, noCache, getMe, getState, authed, loadMessage, desktopOnly(loadTree), checkOwnership, requireMessageOwner, messagePath, newChildNoteHref, messageFeatures, publicMessageEdit)
+	.get("publicMessage",          "/:messageOrParentName",         noCache, getMe, getState, loadMessage, desktopOnly(loadTree), checkMessageOwnership, desktopOnly(checkTreeOwnership), messagePath, newChildNoteHref, messageEditHref, deleteRedirectUrl, messageFeatures, treeOrMessage)
+	.get("publicMessageTree",      "/:messageOrParentName/tree",    noCache, getMe, getState, loadMessage, loadTree, checkMessageOwnership, checkTreeOwnership, messagePath, newChildNoteHref, messageEditHref, deleteRedirectUrl, messageFeatures, messageTree)
+	.get("publicMessageEdit",      "/:messageOrParentName/edit",    noCache, getMe, getState, authed, loadMessage, checkMessageOwnership, requireMessageOwner, desktopOnly(loadTree), desktopOnly(checkTreeOwnership), messagePath, newChildNoteHref, messageFeatures, publicMessageEdit)
+	.get("newMessage",             "/:messageOrParentName/new",     noCache, getMe, getState, authed, loadMessage, checkMessageOwnership, requireMessageOwner, desktopOnly(loadTree), desktopOnly(checkTreeOwnership), messagePath, newChildNoteHref, newMessage)
+	.get("publicChildMessage",    "/:parentName/:messageName",         noCache, getMe, getState, loadMessage, desktopOnly(loadTree), checkMessageOwnership, desktopOnly(checkTreeOwnership), messagePath, newChildNoteHref, messageEditHref, deleteRedirectUrl, messageFeatures, publicMessage)
+	.get("publicChildMessageEdit",  "/:parentName/:messageName/edit",  noCache, getMe, getState, authed, loadMessage, checkMessageOwnership, requireMessageOwner, desktopOnly(loadTree), desktopOnly(checkTreeOwnership), messagePath, newChildNoteHref, messageFeatures, publicMessageEdit)
 
 app.use(router.routes());
 

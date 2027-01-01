@@ -33,7 +33,8 @@ export default class NewMessageBuilder implements Builder {
 			// Include the new first note through the last note currently visible.
 			this.page = { [tree.parentID]: `0,0,${tree.offset + tree.count + 1}` }
 		} else {
-			// Mobile creation forms do not load the child list.
+			// The mobile new message form skips loading the tree, so use the URL
+			// to recover the requested list size before adding the new note.
 			const page = leaves.find(page => page.id === this.messageID)
 			if (page) {
 				const count = page.before + page.after + (page.anchor ? 1 : 0)

@@ -30,7 +30,7 @@ async function newRootMessage(ctx: Context) {
 		)
 	}
 
-	if (ctx.state.tree.count > 0) {
+	if (ctx.userAgent.isMobile || ctx.state.tree.count > 0) {
 		header.addSearch(searchForm)
 	}
 
