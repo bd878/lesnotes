@@ -27,8 +27,6 @@ sessions_port: "9034"
 sessions_name: "sessions-4"
 
 search_port: "9014"
-search_serf_port: "8014"
-search_join_port: "8011"
 search_http_port: "7014"
 search_name: "search-4"
 

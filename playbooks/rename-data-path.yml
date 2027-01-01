@@ -13,7 +13,6 @@
       - { name: 'messages', port: '9001' }
       - { name: 'users', port: '9021' }
       - { name: 'billing', port: '9051' }
-      - { name: 'search', port: '9011' }
 
   - name: Remove stale data paths
     ansible.builtin.file:
@@ -25,5 +24,4 @@
       - 9001
       - 9021
       - 9051
-      - 9011
     

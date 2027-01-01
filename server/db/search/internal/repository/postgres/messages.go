@@ -3,7 +3,6 @@ package postgres
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"os"
 	"time"
 
@@ -52,23 +51,17 @@ func (r *MessagesRepository) UpdateMessage(ctx context.Context, id, userID int64
 }
 
 func (r *MessagesRepository) PublishMessages(ctx context.Context, ids []int64, userID int64, updatedAt string) (err error) {
-	for _, id := range ids {
-		_, err = r.pool.Exec(ctx, r.table("UPDATE %s SET private = false, updated_at = $3 WHERE user_id = $1 AND id = $2"), userID, id, updatedAt)
-		if err != nil {
-			slog.Error(err.Error())
-		}
-	}
+	const query = "UPDATE %s SET private = false, updated_at = $3 WHERE user_id = $1 AND id = ANY($2::bigint[])"
+
+	_, err = r.pool.Exec(ctx, r.table(query), userID, ids, updatedAt)
 
 	return
 }
 
 func (r *MessagesRepository) PrivateMessages(ctx context.Context, ids []int64, userID int64, updatedAt string) (err error) {
-	for _, id := range ids {
-		_, err = r.pool.Exec(ctx, r.table("UPDATE %s SET private = true, updated_at = $3 WHERE user_id = $1 AND id = $2"), userID, id, updatedAt)
-		if err != nil {
-			slog.Error(err.Error())
-		}
-	}
+	const query = "UPDATE %s SET private = true, updated_at = $3 WHERE user_id = $1 AND id = ANY($2::bigint[])"
+
+	_, err = r.pool.Exec(ctx, r.table(query), userID, ids, updatedAt)
 
 	return
 }
@@ -90,7 +83,7 @@ WHERE m.parent_id = $1 AND m.user_id = $2
 	return err
 }
 
-func (r *MessagesRepository) SearchSubtree(ctx context.Context, userID int64, substr string, parentID int64, name string, public int) ([]*search.SearchMessage, error) {
+func (r *MessagesRepository) SearchSubtree(ctx context.Context, userID int64, substr string, parentID int64, name string, public *int32) ([]*search.SearchMessage, error) {
 	// Traverse visible messages before filtering by text and privacy. UNION stops cycles.
 	const query = `
 WITH RECURSIVE subtree AS (
@@ -105,7 +98,7 @@ WITH RECURSIVE subtree AS (
 SELECT m.id, m.user_id, m.name, m.text, m.private, m.created_at, m.updated_at, m.title
 FROM %[1]s m JOIN subtree s ON s.id = m.id
 WHERE m.name || ' ' || m.title || ' ' || m.text ILIKE $4
-	AND ($5 = -1 OR m.private = ($5 = 0))
+	AND ($5::integer IS NULL OR $5 = -1 OR m.private = ($5 = 0))
 `
 
 	var viewerID *int64
@@ -135,7 +128,7 @@ WHERE m.name || ' ' || m.title || ' ' || m.text ILIKE $4
 	})
 }
 
-func (r *MessagesRepository) SearchUserMessages(ctx context.Context, userID int64, substr string, public int) (list []*search.SearchMessage, err error) {
+func (r *MessagesRepository) SearchUserMessages(ctx context.Context, userID int64, substr string, public *int32) (list []*search.SearchMessage, err error) {
 	var tx pgx.Tx
 	tx, err = r.pool.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
@@ -157,13 +150,8 @@ func (r *MessagesRepository) SearchUserMessages(ctx context.Context, userID int6
 
 	var rows pgx.Rows
 
-	if public != -1 {
-		var private bool
-		if public == 0 {
-			private = true
-		} else {
-			private = false
-		}
+	if public != nil && *public != -1 {
+		private := *public == 0
 
 		rows, err = tx.Query(ctx, r.table("SELECT id, name, title, text, private, created_at, updated_at FROM %s WHERE user_id = $1 AND private = $2 AND name || ' ' || title || ' ' || text ILIKE $3"), userID, private, "%"+substr+"%")
 	} else {

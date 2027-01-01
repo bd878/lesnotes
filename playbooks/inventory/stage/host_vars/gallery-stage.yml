@@ -24,8 +24,6 @@ sessions_port: "9131"
 sessions_name: "sessions-1"
 
 search_port: "9111"
-search_serf_port: "8111"
-search_join_port: "8113"
 search_http_port: "7111"
 search_name: "search-1"
 

@@ -51,10 +51,7 @@ func main() {
 		panic(err)
 	}
 
-	if err := search.Root(s.Waiter().Context(), cfg, s); err != nil {
-		fmt.Fprintf(os.Stderr, "server exited %v\n", err)
-		panic(err)
-	}
+	search.Root(s)
 
 	fmt.Println("starting search db")
 	defer fmt.Println("stopped search db")

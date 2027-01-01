@@ -1,19 +1,18 @@
 package main
 
 import (
-	"os"
-	"fmt"
-	"time"
 	"context"
+	"fmt"
+	"os"
+	"time"
+
 	"github.com/jackc/pgx/v5/pgxpool"
-	"google.golang.org/protobuf/proto"
-	"github.com/bd878/gallery/server/internal/rpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-	"github.com/bd878/gallery/server/api"
-	"github.com/bd878/gallery/server/api/search"
+
 	"github.com/bd878/gallery/server/api/messages"
-	"github.com/bd878/gallery/server/db/search/pkg/machine"
+	"github.com/bd878/gallery/server/api/search"
+	"github.com/bd878/gallery/server/internal/rpc"
 )
 
 func main() {
@@ -64,7 +63,7 @@ FROM messages.messages
 	}
 
 	for _, message := range list {
-		cmd, err := proto.Marshal(&search.AppendMessageCommand{
+		_, err := client.SaveMessage(context.TODO(), &search.SaveMessageRequest{
 			Id:        message.Id,
 			Text:      message.Text,
 			Title:     message.Title,
@@ -73,15 +72,6 @@ FROM messages.messages
 			Private:   message.Private,
 			CreatedAt: message.CreatedAt,
 			UpdatedAt: message.UpdatedAt,
-		})
-		if err != nil {
-			panic(err)
-		}
-
-		_, err = client.Apply(context.TODO(), &api.Command{
-			ReqType:  int32(machine.AppendMessageRequest),
-			Cmd:      cmd,
-			Duration: "10s",
 		})
 		if err != nil {
 			fmt.Fprintf(os.Stdout, "%v\n", err)

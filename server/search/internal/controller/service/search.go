@@ -2,14 +2,9 @@ package service
 
 import (
 	"context"
-
 	"log/slog"
 
-	"google.golang.org/protobuf/proto"
-
-	"github.com/bd878/gallery/server/api"
 	"github.com/bd878/gallery/server/api/search"
-	"github.com/bd878/gallery/server/db/search/pkg/machine"
 	"github.com/bd878/gallery/server/internal/di"
 	"github.com/bd878/gallery/server/search/pkg/model"
 )
@@ -36,7 +31,7 @@ func (s Controller) SaveMessage(ctx context.Context, id, userID, parentID int64,
 		slog.Bool("private", private),
 	)
 
-	cmd, err := proto.Marshal(&search.AppendMessageCommand{
+	_, err = s.client.SaveMessage(ctx, &search.SaveMessageRequest{
 		Id:              id,
 		ParentId:        parentID,
 		ChildrenPrivate: childrenPrivate,
@@ -48,15 +43,6 @@ func (s Controller) SaveMessage(ctx context.Context, id, userID, parentID int64,
 		CreatedAt:       createdAt,
 		UpdatedAt:       updatedAt,
 	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.AppendMessageRequest),
-		Cmd:      cmd,
-		Duration: "10s",
-	})
 
 	return
 }
@@ -64,38 +50,20 @@ func (s Controller) SaveMessage(ctx context.Context, id, userID, parentID int64,
 func (s Controller) DeleteMessage(ctx context.Context, id, userID int64) (err error) {
 	slog.Debug("delete search message", slog.Int64("id", id), slog.Int64("user_id", userID))
 
-	cmd, err := proto.Marshal(&search.DeleteMessageCommand{
+	_, err = s.client.DeleteMessage(ctx, &search.DeleteMessageRequest{
 		UserId: userID,
 		Id:     id,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.DeleteMessageRequest),
-		Cmd:      cmd,
-		Duration: "10s",
 	})
 
 	return
 }
 
 func (s Controller) ChangeMessageParent(ctx context.Context, id, userID, parentID int64, updatedAt string) error {
-	cmd, err := proto.Marshal(&search.ChangeMessageParentCommand{
+	_, err := s.client.ChangeMessageParent(ctx, &search.ChangeMessageParentRequest{
 		Id:        id,
 		UserId:    userID,
 		ParentId:  parentID,
 		UpdatedAt: updatedAt,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.ChangeMessageParentRequest),
-		Cmd:      cmd,
-		Duration: "10s",
 	})
 
 	return err
@@ -104,22 +72,13 @@ func (s Controller) ChangeMessageParent(ctx context.Context, id, userID, parentI
 func (s Controller) UpdateMessage(ctx context.Context, id, userID int64, name, title, text *string, updatedAt string) (err error) {
 	slog.Debug("update search message", slog.Int64("id", id), slog.Int64("user_id", userID), slog.Any("name", name), slog.Any("title", title), slog.Any("text", text))
 
-	cmd, err := proto.Marshal(&search.UpdateMessageCommand{
+	_, err = s.client.UpdateMessage(ctx, &search.UpdateMessageRequest{
 		Id:        id,
 		Text:      text,
 		Title:     title,
 		Name:      name,
 		UserId:    userID,
 		UpdatedAt: updatedAt,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.UpdateMessageRequest),
-		Cmd:      cmd,
-		Duration: "10s",
 	})
 
 	return
@@ -128,19 +87,10 @@ func (s Controller) UpdateMessage(ctx context.Context, id, userID int64, name, t
 func (s Controller) PublishMessages(ctx context.Context, ids []int64, userID int64, updatedAt string) (err error) {
 	slog.Debug("publish search messages", slog.Any("ids", ids), slog.Int64("user_id", userID), slog.String("updated_at", updatedAt))
 
-	cmd, err := proto.Marshal(&search.PublishMessagesCommand{
+	_, err = s.client.PublishMessages(ctx, &search.PublishMessagesRequest{
 		Ids:       ids,
 		UserId:    userID,
 		UpdatedAt: updatedAt,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.PublishMessagesRequest),
-		Cmd:      cmd,
-		Duration: "10s",
 	})
 
 	return
@@ -149,19 +99,10 @@ func (s Controller) PublishMessages(ctx context.Context, ids []int64, userID int
 func (s Controller) PrivateMessages(ctx context.Context, ids []int64, userID int64, updatedAt string) (err error) {
 	slog.Debug("private search messages", slog.Any("ids", ids), slog.Int64("user_id", userID), slog.String("updated_at", updatedAt))
 
-	cmd, err := proto.Marshal(&search.PrivateMessagesCommand{
+	_, err = s.client.PrivateMessages(ctx, &search.PrivateMessagesRequest{
 		Ids:       ids,
 		UserId:    userID,
 		UpdatedAt: updatedAt,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.PrivateMessagesRequest),
-		Cmd:      cmd,
-		Duration: "10s",
 	})
 
 	return
@@ -178,7 +119,7 @@ func (s Controller) SaveFile(ctx context.Context, id, userID int64, name, descri
 		slog.Int64("size", size),
 	)
 
-	cmd, err := proto.Marshal(&search.AppendFileCommand{
+	_, err = s.client.SaveFile(ctx, &search.SaveFileRequest{
 		Id:          id,
 		UserId:      userID,
 		Name:        name,
@@ -189,15 +130,6 @@ func (s Controller) SaveFile(ctx context.Context, id, userID int64, name, descri
 		CreatedAt:   createdAt,
 		UpdatedAt:   updatedAt,
 	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.AppendFileRequest),
-		Cmd:      cmd,
-		Duration: "10s",
-	})
 
 	return
 }
@@ -205,19 +137,10 @@ func (s Controller) SaveFile(ctx context.Context, id, userID int64, name, descri
 func (s Controller) PublishFiles(ctx context.Context, ids []int64, userID int64, updatedAt string) (err error) {
 	slog.Debug("publish files", slog.Any("ids", ids), slog.Int64("user_id", userID))
 
-	cmd, err := proto.Marshal(&search.PublishFilesCommand{
+	_, err = s.client.PublishFiles(ctx, &search.PublishFilesRequest{
 		Ids:       ids,
 		UserId:    userID,
 		UpdatedAt: updatedAt,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.PublishFilesRequest),
-		Cmd:      cmd,
-		Duration: "10s",
 	})
 
 	return
@@ -226,19 +149,10 @@ func (s Controller) PublishFiles(ctx context.Context, ids []int64, userID int64,
 func (s Controller) PrivateFiles(ctx context.Context, ids []int64, userID int64, updatedAt string) (err error) {
 	slog.Debug("private files", slog.Any("ids", ids), slog.Int64("user_id", userID))
 
-	cmd, err := proto.Marshal(&search.PrivateFilesCommand{
+	_, err = s.client.PrivateFiles(ctx, &search.PrivateFilesRequest{
 		Ids:       ids,
 		UserId:    userID,
 		UpdatedAt: updatedAt,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.PrivateFilesRequest),
-		Cmd:      cmd,
-		Duration: "10s",
 	})
 
 	return
@@ -247,18 +161,9 @@ func (s Controller) PrivateFiles(ctx context.Context, ids []int64, userID int64,
 func (s Controller) DeleteFiles(ctx context.Context, ids []int64, userID int64) (err error) {
 	slog.Debug("delete files", slog.Any("ids", ids), slog.Int64("user_id", userID))
 
-	cmd, err := proto.Marshal(&search.DeleteFilesCommand{
+	_, err = s.client.DeleteFiles(ctx, &search.DeleteFilesRequest{
 		Ids:    ids,
 		UserId: userID,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.DeleteFilesRequest),
-		Cmd:      cmd,
-		Duration: "10s",
 	})
 
 	return
@@ -267,7 +172,7 @@ func (s Controller) DeleteFiles(ctx context.Context, ids []int64, userID int64) 
 func (s Controller) SaveTranslation(ctx context.Context, userID, messageID int64, lang string, title, text string, createdAt, updatedAt string) (err error) {
 	slog.Debug("save translation", slog.Int64("user_id", userID), slog.Int64("message_id", messageID), slog.String("lang", lang), slog.String("title", title), slog.String("text", text))
 
-	cmd, err := proto.Marshal(&search.AppendTranslationCommand{
+	_, err = s.client.SaveTranslation(ctx, &search.SaveTranslationRequest{
 		UserId:    userID,
 		MessageId: messageID,
 		Lang:      lang,
@@ -276,15 +181,6 @@ func (s Controller) SaveTranslation(ctx context.Context, userID, messageID int64
 		CreatedAt: createdAt,
 		UpdatedAt: updatedAt,
 	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.AppendTranslationRequest),
-		Cmd:      cmd,
-		Duration: "10s",
-	})
 
 	return
 }
@@ -292,18 +188,9 @@ func (s Controller) SaveTranslation(ctx context.Context, userID, messageID int64
 func (s Controller) DeleteTranslation(ctx context.Context, messageID int64, lang string) (err error) {
 	slog.Debug("delete translation", slog.Int64("message_id", messageID), slog.String("lang", lang))
 
-	cmd, err := proto.Marshal(&search.DeleteTranslationCommand{
+	_, err = s.client.DeleteTranslation(ctx, &search.DeleteTranslationRequest{
 		MessageId: messageID,
 		Lang:      lang,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.DeleteTranslationRequest),
-		Cmd:      cmd,
-		Duration: "10s",
 	})
 
 	return
@@ -312,21 +199,12 @@ func (s Controller) DeleteTranslation(ctx context.Context, messageID int64, lang
 func (s Controller) UpdateTranslation(ctx context.Context, messageID int64, lang string, title, text *string, updatedAt string) (err error) {
 	slog.Debug("update translation", slog.Int64("message_id", messageID), slog.String("lang", lang), slog.Any("title", title), slog.Any("text", text))
 
-	cmd, err := proto.Marshal(&search.UpdateTranslationCommand{
+	_, err = s.client.UpdateTranslation(ctx, &search.UpdateTranslationRequest{
 		MessageId: messageID,
 		Lang:      lang,
 		Title:     title,
 		Text:      text,
 		UpdatedAt: updatedAt,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = s.client.Apply(ctx, &api.Command{
-		ReqType:  int32(machine.UpdateTranslationRequest),
-		Cmd:      cmd,
-		Duration: "10s",
 	})
 
 	return

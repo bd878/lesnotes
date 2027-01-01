@@ -11,7 +11,6 @@
     register: files_to_delete
     loop:
       - billing
-      - search
       - messages
       - users
 

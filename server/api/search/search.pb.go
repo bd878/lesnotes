@@ -7,7 +7,6 @@
 package search
 
 import (
-	api "github.com/bd878/gallery/server/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -21,420 +20,6 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
-
-type SearchSnapshot struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Types that are valid to be assigned to Item:
-	//
-	//	*SearchSnapshot_Message
-	//	*SearchSnapshot_File
-	//	*SearchSnapshot_Translation
-	Item          isSearchSnapshot_Item `protobuf_oneof:"Item"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SearchSnapshot) Reset() {
-	*x = SearchSnapshot{}
-	mi := &file_protos_search_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SearchSnapshot) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SearchSnapshot) ProtoMessage() {}
-
-func (x *SearchSnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SearchSnapshot.ProtoReflect.Descriptor instead.
-func (*SearchSnapshot) Descriptor() ([]byte, []int) {
-	return file_protos_search_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *SearchSnapshot) GetItem() isSearchSnapshot_Item {
-	if x != nil {
-		return x.Item
-	}
-	return nil
-}
-
-func (x *SearchSnapshot) GetMessage() *SearchMessageSnapshotItem {
-	if x != nil {
-		if x, ok := x.Item.(*SearchSnapshot_Message); ok {
-			return x.Message
-		}
-	}
-	return nil
-}
-
-func (x *SearchSnapshot) GetFile() *SearchFileSnapshotItem {
-	if x != nil {
-		if x, ok := x.Item.(*SearchSnapshot_File); ok {
-			return x.File
-		}
-	}
-	return nil
-}
-
-func (x *SearchSnapshot) GetTranslation() *SearchTranslationSnapshotItem {
-	if x != nil {
-		if x, ok := x.Item.(*SearchSnapshot_Translation); ok {
-			return x.Translation
-		}
-	}
-	return nil
-}
-
-type isSearchSnapshot_Item interface {
-	isSearchSnapshot_Item()
-}
-
-type SearchSnapshot_Message struct {
-	Message *SearchMessageSnapshotItem `protobuf:"bytes,1,opt,name=message,proto3,oneof"`
-}
-
-type SearchSnapshot_File struct {
-	File *SearchFileSnapshotItem `protobuf:"bytes,2,opt,name=file,proto3,oneof"`
-}
-
-type SearchSnapshot_Translation struct {
-	Translation *SearchTranslationSnapshotItem `protobuf:"bytes,4,opt,name=translation,proto3,oneof"`
-}
-
-func (*SearchSnapshot_Message) isSearchSnapshot_Item() {}
-
-func (*SearchSnapshot_File) isSearchSnapshot_Item() {}
-
-func (*SearchSnapshot_Translation) isSearchSnapshot_Item() {}
-
-type SearchMessageSnapshotItem struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	UserId          int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Title           string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	Name            string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
-	Text            string                 `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
-	Private         bool                   `protobuf:"varint,6,opt,name=private,proto3" json:"private,omitempty"`
-	CreatedAt       string                 `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt       string                 `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	ParentId        int64                  `protobuf:"varint,9,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
-	ChildrenPrivate bool                   `protobuf:"varint,10,opt,name=children_private,json=childrenPrivate,proto3" json:"children_private,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
-}
-
-func (x *SearchMessageSnapshotItem) Reset() {
-	*x = SearchMessageSnapshotItem{}
-	mi := &file_protos_search_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SearchMessageSnapshotItem) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SearchMessageSnapshotItem) ProtoMessage() {}
-
-func (x *SearchMessageSnapshotItem) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SearchMessageSnapshotItem.ProtoReflect.Descriptor instead.
-func (*SearchMessageSnapshotItem) Descriptor() ([]byte, []int) {
-	return file_protos_search_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *SearchMessageSnapshotItem) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *SearchMessageSnapshotItem) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-func (x *SearchMessageSnapshotItem) GetTitle() string {
-	if x != nil {
-		return x.Title
-	}
-	return ""
-}
-
-func (x *SearchMessageSnapshotItem) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *SearchMessageSnapshotItem) GetText() string {
-	if x != nil {
-		return x.Text
-	}
-	return ""
-}
-
-func (x *SearchMessageSnapshotItem) GetPrivate() bool {
-	if x != nil {
-		return x.Private
-	}
-	return false
-}
-
-func (x *SearchMessageSnapshotItem) GetCreatedAt() string {
-	if x != nil {
-		return x.CreatedAt
-	}
-	return ""
-}
-
-func (x *SearchMessageSnapshotItem) GetUpdatedAt() string {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return ""
-}
-
-func (x *SearchMessageSnapshotItem) GetParentId() int64 {
-	if x != nil {
-		return x.ParentId
-	}
-	return 0
-}
-
-func (x *SearchMessageSnapshotItem) GetChildrenPrivate() bool {
-	if x != nil {
-		return x.ChildrenPrivate
-	}
-	return false
-}
-
-type SearchFileSnapshotItem struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Mime          string                 `protobuf:"bytes,4,opt,name=mime,proto3" json:"mime,omitempty"`
-	CreatedAt     string                 `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     string                 `protobuf:"bytes,6,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	Size          int64                  `protobuf:"varint,7,opt,name=size,proto3" json:"size,omitempty"`
-	Private       bool                   `protobuf:"varint,8,opt,name=private,proto3" json:"private,omitempty"`
-	Description   string                 `protobuf:"bytes,9,opt,name=description,proto3" json:"description,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SearchFileSnapshotItem) Reset() {
-	*x = SearchFileSnapshotItem{}
-	mi := &file_protos_search_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SearchFileSnapshotItem) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SearchFileSnapshotItem) ProtoMessage() {}
-
-func (x *SearchFileSnapshotItem) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SearchFileSnapshotItem.ProtoReflect.Descriptor instead.
-func (*SearchFileSnapshotItem) Descriptor() ([]byte, []int) {
-	return file_protos_search_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *SearchFileSnapshotItem) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *SearchFileSnapshotItem) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-func (x *SearchFileSnapshotItem) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *SearchFileSnapshotItem) GetMime() string {
-	if x != nil {
-		return x.Mime
-	}
-	return ""
-}
-
-func (x *SearchFileSnapshotItem) GetCreatedAt() string {
-	if x != nil {
-		return x.CreatedAt
-	}
-	return ""
-}
-
-func (x *SearchFileSnapshotItem) GetUpdatedAt() string {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return ""
-}
-
-func (x *SearchFileSnapshotItem) GetSize() int64 {
-	if x != nil {
-		return x.Size
-	}
-	return 0
-}
-
-func (x *SearchFileSnapshotItem) GetPrivate() bool {
-	if x != nil {
-		return x.Private
-	}
-	return false
-}
-
-func (x *SearchFileSnapshotItem) GetDescription() string {
-	if x != nil {
-		return x.Description
-	}
-	return ""
-}
-
-type SearchTranslationSnapshotItem struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MessageId     int64                  `protobuf:"varint,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
-	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Lang          string                 `protobuf:"bytes,3,opt,name=lang,proto3" json:"lang,omitempty"`
-	Text          string                 `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
-	Title         string                 `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
-	CreatedAt     string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     string                 `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SearchTranslationSnapshotItem) Reset() {
-	*x = SearchTranslationSnapshotItem{}
-	mi := &file_protos_search_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SearchTranslationSnapshotItem) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SearchTranslationSnapshotItem) ProtoMessage() {}
-
-func (x *SearchTranslationSnapshotItem) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SearchTranslationSnapshotItem.ProtoReflect.Descriptor instead.
-func (*SearchTranslationSnapshotItem) Descriptor() ([]byte, []int) {
-	return file_protos_search_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *SearchTranslationSnapshotItem) GetMessageId() int64 {
-	if x != nil {
-		return x.MessageId
-	}
-	return 0
-}
-
-func (x *SearchTranslationSnapshotItem) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-func (x *SearchTranslationSnapshotItem) GetLang() string {
-	if x != nil {
-		return x.Lang
-	}
-	return ""
-}
-
-func (x *SearchTranslationSnapshotItem) GetText() string {
-	if x != nil {
-		return x.Text
-	}
-	return ""
-}
-
-func (x *SearchTranslationSnapshotItem) GetTitle() string {
-	if x != nil {
-		return x.Title
-	}
-	return ""
-}
-
-func (x *SearchTranslationSnapshotItem) GetCreatedAt() string {
-	if x != nil {
-		return x.CreatedAt
-	}
-	return ""
-}
-
-func (x *SearchTranslationSnapshotItem) GetUpdatedAt() string {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return ""
-}
 
 type SearchMessage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -452,7 +37,7 @@ type SearchMessage struct {
 
 func (x *SearchMessage) Reset() {
 	*x = SearchMessage{}
-	mi := &file_protos_search_proto_msgTypes[4]
+	mi := &file_protos_search_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -464,7 +49,7 @@ func (x *SearchMessage) String() string {
 func (*SearchMessage) ProtoMessage() {}
 
 func (x *SearchMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_proto_msgTypes[4]
+	mi := &file_protos_search_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -477,7 +62,7 @@ func (x *SearchMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchMessage.ProtoReflect.Descriptor instead.
 func (*SearchMessage) Descriptor() ([]byte, []int) {
-	return file_protos_search_proto_rawDescGZIP(), []int{4}
+	return file_protos_search_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *SearchMessage) GetId() int64 {
@@ -550,7 +135,7 @@ type SearchTranslation struct {
 
 func (x *SearchTranslation) Reset() {
 	*x = SearchTranslation{}
-	mi := &file_protos_search_proto_msgTypes[5]
+	mi := &file_protos_search_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -562,7 +147,7 @@ func (x *SearchTranslation) String() string {
 func (*SearchTranslation) ProtoMessage() {}
 
 func (x *SearchTranslation) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_proto_msgTypes[5]
+	mi := &file_protos_search_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -575,7 +160,7 @@ func (x *SearchTranslation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchTranslation.ProtoReflect.Descriptor instead.
 func (*SearchTranslation) Descriptor() ([]byte, []int) {
-	return file_protos_search_proto_rawDescGZIP(), []int{5}
+	return file_protos_search_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *SearchTranslation) GetMessageId() int64 {
@@ -633,7 +218,7 @@ type SearchFile struct {
 
 func (x *SearchFile) Reset() {
 	*x = SearchFile{}
-	mi := &file_protos_search_proto_msgTypes[6]
+	mi := &file_protos_search_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -645,7 +230,7 @@ func (x *SearchFile) String() string {
 func (*SearchFile) ProtoMessage() {}
 
 func (x *SearchFile) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_proto_msgTypes[6]
+	mi := &file_protos_search_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -658,7 +243,7 @@ func (x *SearchFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchFile.ProtoReflect.Descriptor instead.
 func (*SearchFile) Descriptor() ([]byte, []int) {
-	return file_protos_search_proto_rawDescGZIP(), []int{6}
+	return file_protos_search_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *SearchFile) GetId() int64 {
@@ -709,7 +294,7 @@ type SearchMessagesRequest struct {
 
 func (x *SearchMessagesRequest) Reset() {
 	*x = SearchMessagesRequest{}
-	mi := &file_protos_search_proto_msgTypes[7]
+	mi := &file_protos_search_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -721,7 +306,7 @@ func (x *SearchMessagesRequest) String() string {
 func (*SearchMessagesRequest) ProtoMessage() {}
 
 func (x *SearchMessagesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_proto_msgTypes[7]
+	mi := &file_protos_search_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -734,7 +319,7 @@ func (x *SearchMessagesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchMessagesRequest.ProtoReflect.Descriptor instead.
 func (*SearchMessagesRequest) Descriptor() ([]byte, []int) {
-	return file_protos_search_proto_rawDescGZIP(), []int{7}
+	return file_protos_search_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *SearchMessagesRequest) GetSubstr() string {
@@ -782,7 +367,7 @@ type SearchMessagesResponse struct {
 
 func (x *SearchMessagesResponse) Reset() {
 	*x = SearchMessagesResponse{}
-	mi := &file_protos_search_proto_msgTypes[8]
+	mi := &file_protos_search_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -794,7 +379,7 @@ func (x *SearchMessagesResponse) String() string {
 func (*SearchMessagesResponse) ProtoMessage() {}
 
 func (x *SearchMessagesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_proto_msgTypes[8]
+	mi := &file_protos_search_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -807,7 +392,7 @@ func (x *SearchMessagesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchMessagesResponse.ProtoReflect.Descriptor instead.
 func (*SearchMessagesResponse) Descriptor() ([]byte, []int) {
-	return file_protos_search_proto_rawDescGZIP(), []int{8}
+	return file_protos_search_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *SearchMessagesResponse) GetList() []*SearchMessage {
@@ -834,7 +419,7 @@ type SearchFilesRequest struct {
 
 func (x *SearchFilesRequest) Reset() {
 	*x = SearchFilesRequest{}
-	mi := &file_protos_search_proto_msgTypes[9]
+	mi := &file_protos_search_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -846,7 +431,7 @@ func (x *SearchFilesRequest) String() string {
 func (*SearchFilesRequest) ProtoMessage() {}
 
 func (x *SearchFilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_proto_msgTypes[9]
+	mi := &file_protos_search_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -859,7 +444,7 @@ func (x *SearchFilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchFilesRequest.ProtoReflect.Descriptor instead.
 func (*SearchFilesRequest) Descriptor() ([]byte, []int) {
-	return file_protos_search_proto_rawDescGZIP(), []int{9}
+	return file_protos_search_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *SearchFilesRequest) GetSubstr() string {
@@ -886,7 +471,7 @@ type SearchFilesResponse struct {
 
 func (x *SearchFilesResponse) Reset() {
 	*x = SearchFilesResponse{}
-	mi := &file_protos_search_proto_msgTypes[10]
+	mi := &file_protos_search_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -898,7 +483,7 @@ func (x *SearchFilesResponse) String() string {
 func (*SearchFilesResponse) ProtoMessage() {}
 
 func (x *SearchFilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_search_proto_msgTypes[10]
+	mi := &file_protos_search_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -911,7 +496,7 @@ func (x *SearchFilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchFilesResponse.ProtoReflect.Descriptor instead.
 func (*SearchFilesResponse) Descriptor() ([]byte, []int) {
-	return file_protos_search_proto_rawDescGZIP(), []int{10}
+	return file_protos_search_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SearchFilesResponse) GetList() []*SearchFile {
@@ -928,53 +513,987 @@ func (x *SearchFilesResponse) GetCount() int32 {
 	return 0
 }
 
+type WriteResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WriteResponse) Reset() {
+	*x = WriteResponse{}
+	mi := &file_protos_search_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WriteResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WriteResponse) ProtoMessage() {}
+
+func (x *WriteResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_search_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WriteResponse.ProtoReflect.Descriptor instead.
+func (*WriteResponse) Descriptor() ([]byte, []int) {
+	return file_protos_search_proto_rawDescGZIP(), []int{7}
+}
+
+type SaveMessageRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId          int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Text            string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	Name            string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	Private         bool                   `protobuf:"varint,5,opt,name=private,proto3" json:"private,omitempty"`
+	Title           string                 `protobuf:"bytes,6,opt,name=title,proto3" json:"title,omitempty"`
+	CreatedAt       string                 `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt       string                 `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	ParentId        int64                  `protobuf:"varint,9,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	ChildrenPrivate bool                   `protobuf:"varint,10,opt,name=children_private,json=childrenPrivate,proto3" json:"children_private,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SaveMessageRequest) Reset() {
+	*x = SaveMessageRequest{}
+	mi := &file_protos_search_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveMessageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveMessageRequest) ProtoMessage() {}
+
+func (x *SaveMessageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_search_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveMessageRequest.ProtoReflect.Descriptor instead.
+func (*SaveMessageRequest) Descriptor() ([]byte, []int) {
+	return file_protos_search_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *SaveMessageRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *SaveMessageRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *SaveMessageRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *SaveMessageRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SaveMessageRequest) GetPrivate() bool {
+	if x != nil {
+		return x.Private
+	}
+	return false
+}
+
+func (x *SaveMessageRequest) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *SaveMessageRequest) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *SaveMessageRequest) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+func (x *SaveMessageRequest) GetParentId() int64 {
+	if x != nil {
+		return x.ParentId
+	}
+	return 0
+}
+
+func (x *SaveMessageRequest) GetChildrenPrivate() bool {
+	if x != nil {
+		return x.ChildrenPrivate
+	}
+	return false
+}
+
+type UpdateMessageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Text          *string                `protobuf:"bytes,3,opt,name=text,proto3,oneof" json:"text,omitempty"`
+	Name          *string                `protobuf:"bytes,4,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	Title         *string                `protobuf:"bytes,5,opt,name=title,proto3,oneof" json:"title,omitempty"`
+	UpdatedAt     string                 `protobuf:"bytes,6,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateMessageRequest) Reset() {
+	*x = UpdateMessageRequest{}
+	mi := &file_protos_search_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateMessageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateMessageRequest) ProtoMessage() {}
+
+func (x *UpdateMessageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_search_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateMessageRequest.ProtoReflect.Descriptor instead.
+func (*UpdateMessageRequest) Descriptor() ([]byte, []int) {
+	return file_protos_search_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *UpdateMessageRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *UpdateMessageRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *UpdateMessageRequest) GetText() string {
+	if x != nil && x.Text != nil {
+		return *x.Text
+	}
+	return ""
+}
+
+func (x *UpdateMessageRequest) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
+func (x *UpdateMessageRequest) GetTitle() string {
+	if x != nil && x.Title != nil {
+		return *x.Title
+	}
+	return ""
+}
+
+func (x *UpdateMessageRequest) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+type ChangeMessageParentRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ParentId      int64                  `protobuf:"varint,3,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	UpdatedAt     string                 `protobuf:"bytes,4,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeMessageParentRequest) Reset() {
+	*x = ChangeMessageParentRequest{}
+	mi := &file_protos_search_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeMessageParentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeMessageParentRequest) ProtoMessage() {}
+
+func (x *ChangeMessageParentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_search_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeMessageParentRequest.ProtoReflect.Descriptor instead.
+func (*ChangeMessageParentRequest) Descriptor() ([]byte, []int) {
+	return file_protos_search_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ChangeMessageParentRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *ChangeMessageParentRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *ChangeMessageParentRequest) GetParentId() int64 {
+	if x != nil {
+		return x.ParentId
+	}
+	return 0
+}
+
+func (x *ChangeMessageParentRequest) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+type DeleteMessageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteMessageRequest) Reset() {
+	*x = DeleteMessageRequest{}
+	mi := &file_protos_search_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteMessageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteMessageRequest) ProtoMessage() {}
+
+func (x *DeleteMessageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_search_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteMessageRequest.ProtoReflect.Descriptor instead.
+func (*DeleteMessageRequest) Descriptor() ([]byte, []int) {
+	return file_protos_search_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *DeleteMessageRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *DeleteMessageRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type PublishMessagesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ids           []int64                `protobuf:"varint,1,rep,packed,name=ids,proto3" json:"ids,omitempty"`
+	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	UpdatedAt     string                 `protobuf:"bytes,3,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublishMessagesRequest) Reset() {
+	*x = PublishMessagesRequest{}
+	mi := &file_protos_search_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublishMessagesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublishMessagesRequest) ProtoMessage() {}
+
+func (x *PublishMessagesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_search_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublishMessagesRequest.ProtoReflect.Descriptor instead.
+func (*PublishMessagesRequest) Descriptor() ([]byte, []int) {
+	return file_protos_search_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *PublishMessagesRequest) GetIds() []int64 {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
+func (x *PublishMessagesRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *PublishMessagesRequest) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+type PrivateMessagesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ids           []int64                `protobuf:"varint,1,rep,packed,name=ids,proto3" json:"ids,omitempty"`
+	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	UpdatedAt     string                 `protobuf:"bytes,3,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PrivateMessagesRequest) Reset() {
+	*x = PrivateMessagesRequest{}
+	mi := &file_protos_search_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrivateMessagesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrivateMessagesRequest) ProtoMessage() {}
+
+func (x *PrivateMessagesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_search_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrivateMessagesRequest.ProtoReflect.Descriptor instead.
+func (*PrivateMessagesRequest) Descriptor() ([]byte, []int) {
+	return file_protos_search_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *PrivateMessagesRequest) GetIds() []int64 {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
+func (x *PrivateMessagesRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *PrivateMessagesRequest) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+type SaveFileRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	Size          int64                  `protobuf:"varint,5,opt,name=size,proto3" json:"size,omitempty"`
+	Mime          string                 `protobuf:"bytes,6,opt,name=mime,proto3" json:"mime,omitempty"`
+	Private       bool                   `protobuf:"varint,7,opt,name=private,proto3" json:"private,omitempty"`
+	CreatedAt     string                 `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     string                 `protobuf:"bytes,9,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveFileRequest) Reset() {
+	*x = SaveFileRequest{}
+	mi := &file_protos_search_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveFileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveFileRequest) ProtoMessage() {}
+
+func (x *SaveFileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_search_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveFileRequest.ProtoReflect.Descriptor instead.
+func (*SaveFileRequest) Descriptor() ([]byte, []int) {
+	return file_protos_search_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *SaveFileRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *SaveFileRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *SaveFileRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SaveFileRequest) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *SaveFileRequest) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *SaveFileRequest) GetMime() string {
+	if x != nil {
+		return x.Mime
+	}
+	return ""
+}
+
+func (x *SaveFileRequest) GetPrivate() bool {
+	if x != nil {
+		return x.Private
+	}
+	return false
+}
+
+func (x *SaveFileRequest) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *SaveFileRequest) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+type DeleteFilesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ids           []int64                `protobuf:"varint,1,rep,packed,name=ids,proto3" json:"ids,omitempty"`
+	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteFilesRequest) Reset() {
+	*x = DeleteFilesRequest{}
+	mi := &file_protos_search_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteFilesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteFilesRequest) ProtoMessage() {}
+
+func (x *DeleteFilesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_search_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteFilesRequest.ProtoReflect.Descriptor instead.
+func (*DeleteFilesRequest) Descriptor() ([]byte, []int) {
+	return file_protos_search_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *DeleteFilesRequest) GetIds() []int64 {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
+func (x *DeleteFilesRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type PublishFilesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ids           []int64                `protobuf:"varint,1,rep,packed,name=ids,proto3" json:"ids,omitempty"`
+	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	UpdatedAt     string                 `protobuf:"bytes,3,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublishFilesRequest) Reset() {
+	*x = PublishFilesRequest{}
+	mi := &file_protos_search_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublishFilesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublishFilesRequest) ProtoMessage() {}
+
+func (x *PublishFilesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_search_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublishFilesRequest.ProtoReflect.Descriptor instead.
+func (*PublishFilesRequest) Descriptor() ([]byte, []int) {
+	return file_protos_search_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *PublishFilesRequest) GetIds() []int64 {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
+func (x *PublishFilesRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *PublishFilesRequest) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+type PrivateFilesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ids           []int64                `protobuf:"varint,1,rep,packed,name=ids,proto3" json:"ids,omitempty"`
+	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	UpdatedAt     string                 `protobuf:"bytes,3,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PrivateFilesRequest) Reset() {
+	*x = PrivateFilesRequest{}
+	mi := &file_protos_search_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrivateFilesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrivateFilesRequest) ProtoMessage() {}
+
+func (x *PrivateFilesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_search_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrivateFilesRequest.ProtoReflect.Descriptor instead.
+func (*PrivateFilesRequest) Descriptor() ([]byte, []int) {
+	return file_protos_search_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *PrivateFilesRequest) GetIds() []int64 {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
+func (x *PrivateFilesRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *PrivateFilesRequest) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+type SaveTranslationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MessageId     int64                  `protobuf:"varint,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Lang          string                 `protobuf:"bytes,3,opt,name=lang,proto3" json:"lang,omitempty"`
+	Title         string                 `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
+	Text          string                 `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
+	CreatedAt     string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     string                 `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveTranslationRequest) Reset() {
+	*x = SaveTranslationRequest{}
+	mi := &file_protos_search_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveTranslationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveTranslationRequest) ProtoMessage() {}
+
+func (x *SaveTranslationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_search_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveTranslationRequest.ProtoReflect.Descriptor instead.
+func (*SaveTranslationRequest) Descriptor() ([]byte, []int) {
+	return file_protos_search_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *SaveTranslationRequest) GetMessageId() int64 {
+	if x != nil {
+		return x.MessageId
+	}
+	return 0
+}
+
+func (x *SaveTranslationRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *SaveTranslationRequest) GetLang() string {
+	if x != nil {
+		return x.Lang
+	}
+	return ""
+}
+
+func (x *SaveTranslationRequest) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *SaveTranslationRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *SaveTranslationRequest) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *SaveTranslationRequest) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+type DeleteTranslationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MessageId     int64                  `protobuf:"varint,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	Lang          string                 `protobuf:"bytes,2,opt,name=lang,proto3" json:"lang,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteTranslationRequest) Reset() {
+	*x = DeleteTranslationRequest{}
+	mi := &file_protos_search_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteTranslationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteTranslationRequest) ProtoMessage() {}
+
+func (x *DeleteTranslationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_search_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteTranslationRequest.ProtoReflect.Descriptor instead.
+func (*DeleteTranslationRequest) Descriptor() ([]byte, []int) {
+	return file_protos_search_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *DeleteTranslationRequest) GetMessageId() int64 {
+	if x != nil {
+		return x.MessageId
+	}
+	return 0
+}
+
+func (x *DeleteTranslationRequest) GetLang() string {
+	if x != nil {
+		return x.Lang
+	}
+	return ""
+}
+
+type UpdateTranslationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MessageId     int64                  `protobuf:"varint,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	Lang          string                 `protobuf:"bytes,2,opt,name=lang,proto3" json:"lang,omitempty"`
+	Title         *string                `protobuf:"bytes,3,opt,name=title,proto3,oneof" json:"title,omitempty"`
+	Text          *string                `protobuf:"bytes,4,opt,name=text,proto3,oneof" json:"text,omitempty"`
+	UpdatedAt     string                 `protobuf:"bytes,5,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateTranslationRequest) Reset() {
+	*x = UpdateTranslationRequest{}
+	mi := &file_protos_search_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateTranslationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateTranslationRequest) ProtoMessage() {}
+
+func (x *UpdateTranslationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_search_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateTranslationRequest.ProtoReflect.Descriptor instead.
+func (*UpdateTranslationRequest) Descriptor() ([]byte, []int) {
+	return file_protos_search_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *UpdateTranslationRequest) GetMessageId() int64 {
+	if x != nil {
+		return x.MessageId
+	}
+	return 0
+}
+
+func (x *UpdateTranslationRequest) GetLang() string {
+	if x != nil {
+		return x.Lang
+	}
+	return ""
+}
+
+func (x *UpdateTranslationRequest) GetTitle() string {
+	if x != nil && x.Title != nil {
+		return *x.Title
+	}
+	return ""
+}
+
+func (x *UpdateTranslationRequest) GetText() string {
+	if x != nil && x.Text != nil {
+		return *x.Text
+	}
+	return ""
+}
+
+func (x *UpdateTranslationRequest) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
 var File_protos_search_proto protoreflect.FileDescriptor
 
 const file_protos_search_proto_rawDesc = "" +
 	"\n" +
-	"\x13protos/search.proto\x12\tsearch.v1\x1a\x18protos/distributed.proto\"\xe7\x01\n" +
-	"\x0eSearchSnapshot\x12@\n" +
-	"\amessage\x18\x01 \x01(\v2$.search.v1.SearchMessageSnapshotItemH\x00R\amessage\x127\n" +
-	"\x04file\x18\x02 \x01(\v2!.search.v1.SearchFileSnapshotItemH\x00R\x04file\x12L\n" +
-	"\vtranslation\x18\x04 \x01(\v2(.search.v1.SearchTranslationSnapshotItemH\x00R\vtranslationB\x06\n" +
-	"\x04ItemJ\x04\b\x03\x10\x04\"\xa2\x02\n" +
-	"\x19SearchMessageSnapshotItem\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x14\n" +
-	"\x05title\x18\x03 \x01(\tR\x05title\x12\x12\n" +
-	"\x04name\x18\x04 \x01(\tR\x04name\x12\x12\n" +
-	"\x04text\x18\x05 \x01(\tR\x04text\x12\x18\n" +
-	"\aprivate\x18\x06 \x01(\bR\aprivate\x12\x1d\n" +
-	"\n" +
-	"created_at\x18\a \x01(\tR\tcreatedAt\x12\x1d\n" +
-	"\n" +
-	"updated_at\x18\b \x01(\tR\tupdatedAt\x12\x1b\n" +
-	"\tparent_id\x18\t \x01(\x03R\bparentId\x12)\n" +
-	"\x10children_private\x18\n" +
-	" \x01(\bR\x0fchildrenPrivate\"\xf7\x01\n" +
-	"\x16SearchFileSnapshotItem\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\x12\x12\n" +
-	"\x04mime\x18\x04 \x01(\tR\x04mime\x12\x1d\n" +
-	"\n" +
-	"created_at\x18\x05 \x01(\tR\tcreatedAt\x12\x1d\n" +
-	"\n" +
-	"updated_at\x18\x06 \x01(\tR\tupdatedAt\x12\x12\n" +
-	"\x04size\x18\a \x01(\x03R\x04size\x12\x18\n" +
-	"\aprivate\x18\b \x01(\bR\aprivate\x12 \n" +
-	"\vdescription\x18\t \x01(\tR\vdescription\"\xd3\x01\n" +
-	"\x1dSearchTranslationSnapshotItem\x12\x1d\n" +
-	"\n" +
-	"message_id\x18\x01 \x01(\x03R\tmessageId\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x12\n" +
-	"\x04lang\x18\x03 \x01(\tR\x04lang\x12\x12\n" +
-	"\x04text\x18\x04 \x01(\tR\x04text\x12\x14\n" +
-	"\x05title\x18\x05 \x01(\tR\x05title\x12\x1d\n" +
-	"\n" +
-	"created_at\x18\x06 \x01(\tR\tcreatedAt\x12\x1d\n" +
-	"\n" +
-	"updated_at\x18\a \x01(\tR\tupdatedAt\"\xce\x01\n" +
+	"\x13protos/search.proto\x12\tsearch.v1\"\xce\x01\n" +
 	"\rSearchMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x14\n" +
@@ -1023,9 +1542,116 @@ const file_protos_search_proto_rawDesc = "" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\"V\n" +
 	"\x13SearchFilesResponse\x12)\n" +
 	"\x04list\x18\x01 \x03(\v2\x15.search.v1.SearchFileR\x04list\x12\x14\n" +
-	"\x05count\x18\x02 \x01(\x05R\x05count2\xf6\x01\n" +
-	"\x06Search\x12C\n" +
-	"\x05Apply\x12\x17.distributed.v1.Command\x1a\x1f.distributed.v1.CommandResponse\"\x00\x12W\n" +
+	"\x05count\x18\x02 \x01(\x05R\x05count\"\x0f\n" +
+	"\rWriteResponse\"\x9b\x02\n" +
+	"\x12SaveMessageRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12\x18\n" +
+	"\aprivate\x18\x05 \x01(\bR\aprivate\x12\x14\n" +
+	"\x05title\x18\x06 \x01(\tR\x05title\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\a \x01(\tR\tcreatedAt\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\b \x01(\tR\tupdatedAt\x12\x1b\n" +
+	"\tparent_id\x18\t \x01(\x03R\bparentId\x12)\n" +
+	"\x10children_private\x18\n" +
+	" \x01(\bR\x0fchildrenPrivate\"\xc7\x01\n" +
+	"\x14UpdateMessageRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x17\n" +
+	"\x04text\x18\x03 \x01(\tH\x00R\x04text\x88\x01\x01\x12\x17\n" +
+	"\x04name\x18\x04 \x01(\tH\x01R\x04name\x88\x01\x01\x12\x19\n" +
+	"\x05title\x18\x05 \x01(\tH\x02R\x05title\x88\x01\x01\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\x06 \x01(\tR\tupdatedAtB\a\n" +
+	"\x05_textB\a\n" +
+	"\x05_nameB\b\n" +
+	"\x06_title\"\x81\x01\n" +
+	"\x1aChangeMessageParentRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1b\n" +
+	"\tparent_id\x18\x03 \x01(\x03R\bparentId\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\x04 \x01(\tR\tupdatedAt\"?\n" +
+	"\x14DeleteMessageRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\"b\n" +
+	"\x16PublishMessagesRequest\x12\x10\n" +
+	"\x03ids\x18\x01 \x03(\x03R\x03ids\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\x03 \x01(\tR\tupdatedAt\"b\n" +
+	"\x16PrivateMessagesRequest\x12\x10\n" +
+	"\x03ids\x18\x01 \x03(\x03R\x03ids\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\x03 \x01(\tR\tupdatedAt\"\xf0\x01\n" +
+	"\x0fSaveFileRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x12\n" +
+	"\x04size\x18\x05 \x01(\x03R\x04size\x12\x12\n" +
+	"\x04mime\x18\x06 \x01(\tR\x04mime\x12\x18\n" +
+	"\aprivate\x18\a \x01(\bR\aprivate\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\b \x01(\tR\tcreatedAt\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\t \x01(\tR\tupdatedAt\"?\n" +
+	"\x12DeleteFilesRequest\x12\x10\n" +
+	"\x03ids\x18\x01 \x03(\x03R\x03ids\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\"_\n" +
+	"\x13PublishFilesRequest\x12\x10\n" +
+	"\x03ids\x18\x01 \x03(\x03R\x03ids\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\x03 \x01(\tR\tupdatedAt\"_\n" +
+	"\x13PrivateFilesRequest\x12\x10\n" +
+	"\x03ids\x18\x01 \x03(\x03R\x03ids\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\x03 \x01(\tR\tupdatedAt\"\xcc\x01\n" +
+	"\x16SaveTranslationRequest\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x01 \x01(\x03R\tmessageId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x12\n" +
+	"\x04lang\x18\x03 \x01(\tR\x04lang\x12\x14\n" +
+	"\x05title\x18\x04 \x01(\tR\x05title\x12\x12\n" +
+	"\x04text\x18\x05 \x01(\tR\x04text\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x06 \x01(\tR\tcreatedAt\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\a \x01(\tR\tupdatedAt\"M\n" +
+	"\x18DeleteTranslationRequest\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x01 \x01(\x03R\tmessageId\x12\x12\n" +
+	"\x04lang\x18\x02 \x01(\tR\x04lang\"\xb3\x01\n" +
+	"\x18UpdateTranslationRequest\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x01 \x01(\x03R\tmessageId\x12\x12\n" +
+	"\x04lang\x18\x02 \x01(\tR\x04lang\x12\x19\n" +
+	"\x05title\x18\x03 \x01(\tH\x00R\x05title\x88\x01\x01\x12\x17\n" +
+	"\x04text\x18\x04 \x01(\tH\x01R\x04text\x88\x01\x01\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\x05 \x01(\tR\tupdatedAtB\b\n" +
+	"\x06_titleB\a\n" +
+	"\x05_text2\xb9\t\n" +
+	"\x06Search\x12H\n" +
+	"\vSaveMessage\x12\x1d.search.v1.SaveMessageRequest\x1a\x18.search.v1.WriteResponse\"\x00\x12X\n" +
+	"\x13ChangeMessageParent\x12%.search.v1.ChangeMessageParentRequest\x1a\x18.search.v1.WriteResponse\"\x00\x12L\n" +
+	"\rUpdateMessage\x12\x1f.search.v1.UpdateMessageRequest\x1a\x18.search.v1.WriteResponse\"\x00\x12L\n" +
+	"\rDeleteMessage\x12\x1f.search.v1.DeleteMessageRequest\x1a\x18.search.v1.WriteResponse\"\x00\x12P\n" +
+	"\x0fPublishMessages\x12!.search.v1.PublishMessagesRequest\x1a\x18.search.v1.WriteResponse\"\x00\x12P\n" +
+	"\x0fPrivateMessages\x12!.search.v1.PrivateMessagesRequest\x1a\x18.search.v1.WriteResponse\"\x00\x12B\n" +
+	"\bSaveFile\x12\x1a.search.v1.SaveFileRequest\x1a\x18.search.v1.WriteResponse\"\x00\x12H\n" +
+	"\vDeleteFiles\x12\x1d.search.v1.DeleteFilesRequest\x1a\x18.search.v1.WriteResponse\"\x00\x12J\n" +
+	"\fPublishFiles\x12\x1e.search.v1.PublishFilesRequest\x1a\x18.search.v1.WriteResponse\"\x00\x12J\n" +
+	"\fPrivateFiles\x12\x1e.search.v1.PrivateFilesRequest\x1a\x18.search.v1.WriteResponse\"\x00\x12P\n" +
+	"\x0fSaveTranslation\x12!.search.v1.SaveTranslationRequest\x1a\x18.search.v1.WriteResponse\"\x00\x12T\n" +
+	"\x11DeleteTranslation\x12#.search.v1.DeleteTranslationRequest\x1a\x18.search.v1.WriteResponse\"\x00\x12T\n" +
+	"\x11UpdateTranslation\x12#.search.v1.UpdateTranslationRequest\x1a\x18.search.v1.WriteResponse\"\x00\x12W\n" +
 	"\x0eSearchMessages\x12 .search.v1.SearchMessagesRequest\x1a!.search.v1.SearchMessagesResponse\"\x00\x12N\n" +
 	"\vSearchFiles\x12\x1d.search.v1.SearchFilesRequest\x1a\x1e.search.v1.SearchFilesResponse\"\x00B,Z*github.com/bd878/gallery/server/api/searchb\x06proto3"
 
@@ -1041,39 +1667,68 @@ func file_protos_search_proto_rawDescGZIP() []byte {
 	return file_protos_search_proto_rawDescData
 }
 
-var file_protos_search_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_protos_search_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_protos_search_proto_goTypes = []any{
-	(*SearchSnapshot)(nil),                // 0: search.v1.SearchSnapshot
-	(*SearchMessageSnapshotItem)(nil),     // 1: search.v1.SearchMessageSnapshotItem
-	(*SearchFileSnapshotItem)(nil),        // 2: search.v1.SearchFileSnapshotItem
-	(*SearchTranslationSnapshotItem)(nil), // 3: search.v1.SearchTranslationSnapshotItem
-	(*SearchMessage)(nil),                 // 4: search.v1.SearchMessage
-	(*SearchTranslation)(nil),             // 5: search.v1.SearchTranslation
-	(*SearchFile)(nil),                    // 6: search.v1.SearchFile
-	(*SearchMessagesRequest)(nil),         // 7: search.v1.SearchMessagesRequest
-	(*SearchMessagesResponse)(nil),        // 8: search.v1.SearchMessagesResponse
-	(*SearchFilesRequest)(nil),            // 9: search.v1.SearchFilesRequest
-	(*SearchFilesResponse)(nil),           // 10: search.v1.SearchFilesResponse
-	(*api.Command)(nil),                   // 11: distributed.v1.Command
-	(*api.CommandResponse)(nil),           // 12: distributed.v1.CommandResponse
+	(*SearchMessage)(nil),              // 0: search.v1.SearchMessage
+	(*SearchTranslation)(nil),          // 1: search.v1.SearchTranslation
+	(*SearchFile)(nil),                 // 2: search.v1.SearchFile
+	(*SearchMessagesRequest)(nil),      // 3: search.v1.SearchMessagesRequest
+	(*SearchMessagesResponse)(nil),     // 4: search.v1.SearchMessagesResponse
+	(*SearchFilesRequest)(nil),         // 5: search.v1.SearchFilesRequest
+	(*SearchFilesResponse)(nil),        // 6: search.v1.SearchFilesResponse
+	(*WriteResponse)(nil),              // 7: search.v1.WriteResponse
+	(*SaveMessageRequest)(nil),         // 8: search.v1.SaveMessageRequest
+	(*UpdateMessageRequest)(nil),       // 9: search.v1.UpdateMessageRequest
+	(*ChangeMessageParentRequest)(nil), // 10: search.v1.ChangeMessageParentRequest
+	(*DeleteMessageRequest)(nil),       // 11: search.v1.DeleteMessageRequest
+	(*PublishMessagesRequest)(nil),     // 12: search.v1.PublishMessagesRequest
+	(*PrivateMessagesRequest)(nil),     // 13: search.v1.PrivateMessagesRequest
+	(*SaveFileRequest)(nil),            // 14: search.v1.SaveFileRequest
+	(*DeleteFilesRequest)(nil),         // 15: search.v1.DeleteFilesRequest
+	(*PublishFilesRequest)(nil),        // 16: search.v1.PublishFilesRequest
+	(*PrivateFilesRequest)(nil),        // 17: search.v1.PrivateFilesRequest
+	(*SaveTranslationRequest)(nil),     // 18: search.v1.SaveTranslationRequest
+	(*DeleteTranslationRequest)(nil),   // 19: search.v1.DeleteTranslationRequest
+	(*UpdateTranslationRequest)(nil),   // 20: search.v1.UpdateTranslationRequest
 }
 var file_protos_search_proto_depIdxs = []int32{
-	1,  // 0: search.v1.SearchSnapshot.message:type_name -> search.v1.SearchMessageSnapshotItem
-	2,  // 1: search.v1.SearchSnapshot.file:type_name -> search.v1.SearchFileSnapshotItem
-	3,  // 2: search.v1.SearchSnapshot.translation:type_name -> search.v1.SearchTranslationSnapshotItem
-	4,  // 3: search.v1.SearchMessagesResponse.list:type_name -> search.v1.SearchMessage
-	6,  // 4: search.v1.SearchFilesResponse.list:type_name -> search.v1.SearchFile
-	11, // 5: search.v1.Search.Apply:input_type -> distributed.v1.Command
-	7,  // 6: search.v1.Search.SearchMessages:input_type -> search.v1.SearchMessagesRequest
-	9,  // 7: search.v1.Search.SearchFiles:input_type -> search.v1.SearchFilesRequest
-	12, // 8: search.v1.Search.Apply:output_type -> distributed.v1.CommandResponse
-	8,  // 9: search.v1.Search.SearchMessages:output_type -> search.v1.SearchMessagesResponse
-	10, // 10: search.v1.Search.SearchFiles:output_type -> search.v1.SearchFilesResponse
-	8,  // [8:11] is the sub-list for method output_type
-	5,  // [5:8] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	0,  // 0: search.v1.SearchMessagesResponse.list:type_name -> search.v1.SearchMessage
+	2,  // 1: search.v1.SearchFilesResponse.list:type_name -> search.v1.SearchFile
+	8,  // 2: search.v1.Search.SaveMessage:input_type -> search.v1.SaveMessageRequest
+	10, // 3: search.v1.Search.ChangeMessageParent:input_type -> search.v1.ChangeMessageParentRequest
+	9,  // 4: search.v1.Search.UpdateMessage:input_type -> search.v1.UpdateMessageRequest
+	11, // 5: search.v1.Search.DeleteMessage:input_type -> search.v1.DeleteMessageRequest
+	12, // 6: search.v1.Search.PublishMessages:input_type -> search.v1.PublishMessagesRequest
+	13, // 7: search.v1.Search.PrivateMessages:input_type -> search.v1.PrivateMessagesRequest
+	14, // 8: search.v1.Search.SaveFile:input_type -> search.v1.SaveFileRequest
+	15, // 9: search.v1.Search.DeleteFiles:input_type -> search.v1.DeleteFilesRequest
+	16, // 10: search.v1.Search.PublishFiles:input_type -> search.v1.PublishFilesRequest
+	17, // 11: search.v1.Search.PrivateFiles:input_type -> search.v1.PrivateFilesRequest
+	18, // 12: search.v1.Search.SaveTranslation:input_type -> search.v1.SaveTranslationRequest
+	19, // 13: search.v1.Search.DeleteTranslation:input_type -> search.v1.DeleteTranslationRequest
+	20, // 14: search.v1.Search.UpdateTranslation:input_type -> search.v1.UpdateTranslationRequest
+	3,  // 15: search.v1.Search.SearchMessages:input_type -> search.v1.SearchMessagesRequest
+	5,  // 16: search.v1.Search.SearchFiles:input_type -> search.v1.SearchFilesRequest
+	7,  // 17: search.v1.Search.SaveMessage:output_type -> search.v1.WriteResponse
+	7,  // 18: search.v1.Search.ChangeMessageParent:output_type -> search.v1.WriteResponse
+	7,  // 19: search.v1.Search.UpdateMessage:output_type -> search.v1.WriteResponse
+	7,  // 20: search.v1.Search.DeleteMessage:output_type -> search.v1.WriteResponse
+	7,  // 21: search.v1.Search.PublishMessages:output_type -> search.v1.WriteResponse
+	7,  // 22: search.v1.Search.PrivateMessages:output_type -> search.v1.WriteResponse
+	7,  // 23: search.v1.Search.SaveFile:output_type -> search.v1.WriteResponse
+	7,  // 24: search.v1.Search.DeleteFiles:output_type -> search.v1.WriteResponse
+	7,  // 25: search.v1.Search.PublishFiles:output_type -> search.v1.WriteResponse
+	7,  // 26: search.v1.Search.PrivateFiles:output_type -> search.v1.WriteResponse
+	7,  // 27: search.v1.Search.SaveTranslation:output_type -> search.v1.WriteResponse
+	7,  // 28: search.v1.Search.DeleteTranslation:output_type -> search.v1.WriteResponse
+	7,  // 29: search.v1.Search.UpdateTranslation:output_type -> search.v1.WriteResponse
+	4,  // 30: search.v1.Search.SearchMessages:output_type -> search.v1.SearchMessagesResponse
+	6,  // 31: search.v1.Search.SearchFiles:output_type -> search.v1.SearchFilesResponse
+	17, // [17:32] is the sub-list for method output_type
+	2,  // [2:17] is the sub-list for method input_type
+	2,  // [2:2] is the sub-list for extension type_name
+	2,  // [2:2] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_protos_search_proto_init() }
@@ -1081,19 +1736,16 @@ func file_protos_search_proto_init() {
 	if File_protos_search_proto != nil {
 		return
 	}
-	file_protos_search_proto_msgTypes[0].OneofWrappers = []any{
-		(*SearchSnapshot_Message)(nil),
-		(*SearchSnapshot_File)(nil),
-		(*SearchSnapshot_Translation)(nil),
-	}
-	file_protos_search_proto_msgTypes[7].OneofWrappers = []any{}
+	file_protos_search_proto_msgTypes[3].OneofWrappers = []any{}
+	file_protos_search_proto_msgTypes[9].OneofWrappers = []any{}
+	file_protos_search_proto_msgTypes[20].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protos_search_proto_rawDesc), len(file_protos_search_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
