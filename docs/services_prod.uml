@@ -18,15 +18,13 @@ together {
 }
 
 package Files as files {
-	component http as files_http
-	component grpc as files_grpc
+	component "files" as files_service
 	database PostgreSQL as files_db
 
-	files_http -- "192.168.10.50:8082"
-	files_grpc -- "192.168.10.50:8086"
+	files_service -- "192.168.10.50:8082"
+	files_service -- "192.168.10.50:8086"
 
-	files_grpc - files_db 
-	files_http - files_grpc
+	files_service - files_db
 }
 
 package Front as front {

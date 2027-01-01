@@ -15,15 +15,6 @@ type (
 		Description    string        `json:"description"`
 	}
 
-	List struct {
-		Files          []*File
-		IsLastPage     bool
-		IsFirstPage    bool
-		Total          int32
-		Count          int32
-		Offset         int32
-	}
-
 	ListFilesRequest struct {
 		UserID         int64         `json:"user"`
 		Limit          int32         `json:"limit"`

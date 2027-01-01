@@ -26,29 +26,19 @@ go version
 [ $? -ne 0 ] && echo "*** go is not installed, exit." && exit 1
 go env -w "CGO_ENABLED=1"
 
-go build -v -buildvcs=false ./cmd/files_db/
-[ $? -ne 0 ] && echo "*** build failed, exit." && exit 1
+go build -v -buildvcs=false ./cmd/files/
 
-go build -v  -buildvcs=false ./cmd/files/
-[ $? -ne 0 ] && echo "*** build failed, exit." && exit 1
-
-# stop
-set +e
 echo "*** stopping gallery-$ENV-files"
-ssh "gallery-$ENV-files" "sudo systemctl stop files"
-ssh "gallery-$ENV-files" "sudo systemctl stop files-db"
+ssh "gallery-$ENV-files" 'set -e
+    if systemctl cat files-db.service >/dev/null 2>&1; then
+        sudo systemctl disable --now files-db.service
+    fi
+    sudo systemctl stop files'
 
-scp files_db "gallery-$ENV-files:/srv/gallery/$ENV/files/"
 scp files "gallery-$ENV-files:/srv/gallery/$ENV/files/"
 
-# start
 echo "*** starting gallery-$ENV-files"
 ssh "gallery-$ENV-files" "sudo systemctl start files"
-ssh "gallery-$ENV-files" "sudo systemctl start files-db"
-
-set -e
-
-echo
 
 # restore
 echo "*** build finish $(date)"

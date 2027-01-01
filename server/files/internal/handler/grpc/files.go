@@ -12,11 +12,12 @@ import (
 
 	"github.com/bd878/gallery/server/api/files"
 	"github.com/bd878/gallery/server/files/internal/controller/application"
+	"github.com/bd878/gallery/server/files/internal/domain"
 )
 
 type FilesController interface {
 	ReadBatchFiles(ctx context.Context, userID int64, ids []int64) (dict map[int64]*files.File, err error)
-	ReadFile(ctx context.Context, id, userID int64, name string) (file *files.File, err error)
+	ReadFileMeta(ctx context.Context, id, userID int64, name string) (file *files.File, err error)
 	ReadFileStream(ctx context.Context, id, userID int64, name string, writer application.FileWriter) (err error)
 	WriteFileStream(ctx context.Context, userID, id int64, private bool, name, description, mime string, reader io.Reader) (size int64, err error)
 	ListFiles(ctx context.Context, userID int64, limit, offset int32, ascending, private bool) (list []*files.File, isLastPage bool, err error)
@@ -36,7 +37,7 @@ func NewFilesHandler(controller FilesController) *Handler {
 }
 
 func fileError(err error) error {
-	if errors.Is(err, application.ErrFileNotFound) {
+	if errors.Is(err, domain.ErrFileNotFound) {
 		return status.Error(codes.NotFound, "file not found")
 	}
 
@@ -58,7 +59,7 @@ func (h *Handler) ReadFile(ctx context.Context, req *files.ReadFileRequest) (*fi
 		userID = 0
 	}
 
-	file, err := h.controller.ReadFile(ctx, req.Id, userID, req.Name)
+	file, err := h.controller.ReadFileMeta(ctx, req.Id, userID, req.Name)
 	return file, fileError(err)
 }
 

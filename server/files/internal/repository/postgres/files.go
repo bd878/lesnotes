@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/bd878/gallery/server/api/files"
+	"github.com/bd878/gallery/server/files/internal/domain"
 )
 
 type FilesRepository struct {
@@ -52,6 +54,9 @@ func scanFile(row pgx.Row) (*files.File, error) {
 
 	err := row.Scan(&file.Id, &file.UserId, &file.Name, &file.Description, &file.Private,
 		&file.Oid, &file.Mime, &file.Size, &createdAt, &updatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, domain.ErrFileNotFound
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +143,7 @@ func (r *FilesRepository) DeleteFiles(ctx context.Context, ownerID int64, ids []
 		return err
 	}
 	if len(oids) != len(ids) {
-		return pgx.ErrNoRows
+		return domain.ErrFileNotFound
 	}
 
 	objects := r.tx.LargeObjects()
@@ -159,7 +164,7 @@ func (r *FilesRepository) SetPrivate(ctx context.Context, userID int64, ids []in
 		return err
 	}
 	if tag.RowsAffected() != int64(len(ids)) {
-		return pgx.ErrNoRows
+		return domain.ErrFileNotFound
 	}
 
 	return nil

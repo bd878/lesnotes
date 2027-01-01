@@ -29,6 +29,7 @@ func main() {
 	cfg := config.Load(flag.Arg(0))
 
 	s, err := system.NewSystem(system.Config{
+		HttpAddr:       cfg.HttpAddr,
 		RpcAddr:        cfg.RpcAddr,
 		NodeName:       cfg.NodeName,
 		LogLevel:       cfg.LogLevel,
@@ -52,7 +53,7 @@ func main() {
 		panic(err)
 	}
 
-	err = files.Root(s)
+	err = files.Root(cfg, s)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "server exited %v\n", err)
 		panic(err)
@@ -66,6 +67,7 @@ func main() {
 		s.WaitForStream,
 		s.WaitForMux,
 		s.WaitForRPC,
+		s.WaitForHTTP,
 	)
 
 	if err = s.Waiter().Wait(); err != nil {

@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 
@@ -43,96 +42,29 @@ func (h *Handler) ListFilesJsonAPI(w http.ResponseWriter, req *http.Request) (er
 		return err
 	}
 
-	if user.ID != users.PublicUserID {
-		if request.Asc == 1 {
-			return h.listPrivateFiles(req.Context(), w, user.ID, request.Limit, request.Offset, true)
-		}
-		return h.listPrivateFiles(req.Context(), w, user.ID, request.Limit, request.Offset, true)
+	userID := user.ID
+	private := userID != users.PublicUserID
+	if !private && request.UserID != 0 {
+		userID = request.UserID
 	}
 
-	if user.ID == users.PublicUserID && (request.UserID == 0 || request.UserID == users.PublicUserID) {
-		if request.Asc == 1 {
-			return h.listPublicFiles(req.Context(), w, request.Limit, request.Offset, true)
-		}
-		return h.listPublicFiles(req.Context(), w, request.Limit, request.Offset, false)
-	}
-
-	if user.ID == users.PublicUserID && request.UserID != 0 {
-		if request.Asc == 1 {
-			return h.listPublicUserFiles(req.Context(), w, request.UserID, request.Limit, request.Offset, true)
-		}
-		return h.listPublicUserFiles(req.Context(), w, request.UserID, request.Limit, request.Offset, false)
-	}
-
-	// empty
-	return response.WriteOK(w, files.ListFilesResponse{
-		Files:       make([]*files.File, 0),
-		Description: "empty",
-	})
-}
-
-func (h *Handler) listPrivateFiles(ctx context.Context, w http.ResponseWriter, userID int64, limit, offset int32, ascending bool) (err error) {
-	list, err := h.controller.ListFiles(ctx, userID, limit, offset, ascending, true)
+	ascending := private || request.Asc == 1
+	list, isLastPage, err := h.controller.ListFiles(req.Context(), userID, request.Limit, request.Offset, ascending, private)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
 			Code:    server.CodeWrongFormat,
-			Explain: "failed to read all files",
+			Explain: "failed to read files",
 		})
 
 		return err
 	}
 
 	return response.WriteOK(w, files.ListFilesResponse{
-		Files:       list.Files,
-		IsLastPage:  list.IsLastPage,
-		IsFirstPage: list.IsFirstPage,
-		Offset:      list.Offset,
-		Total:       list.Total,
-		Count:       list.Count,
-		Description: "ok",
-	})
-}
-
-func (h *Handler) listPublicUserFiles(ctx context.Context, w http.ResponseWriter, userID int64, limit, offset int32, ascending bool) (err error) {
-	list, err := h.controller.ListFiles(ctx, userID, limit, offset, ascending, false)
-	if err != nil {
-		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
-			Code:    server.CodeWrongFormat,
-			Explain: "failed to read user public files",
-		})
-
-		return err
-	}
-
-	return response.WriteOK(w, files.ListFilesResponse{
-		Files:       list.Files,
-		IsLastPage:  list.IsLastPage,
-		IsFirstPage: list.IsFirstPage,
-		Offset:      list.Offset,
-		Total:       list.Total,
-		Count:       list.Count,
-		Description: "ok",
-	})
-}
-
-func (h *Handler) listPublicFiles(ctx context.Context, w http.ResponseWriter, limit, offset int32, ascending bool) (err error) {
-	list, err := h.controller.ListFiles(ctx, users.PublicUserID, limit, offset, ascending, false)
-	if err != nil {
-		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
-			Code:    server.CodeWrongFormat,
-			Explain: "failed to read all public files",
-		})
-
-		return err
-	}
-
-	return response.WriteOK(w, files.ListFilesResponse{
-		Files:       list.Files,
-		IsLastPage:  list.IsLastPage,
-		IsFirstPage: list.IsFirstPage,
-		Total:       list.Total,
-		Offset:      list.Offset,
-		Count:       list.Count,
+		Files:       files.MapFilesFromProto(files.FileFromProto, list),
+		IsLastPage:  isLastPage,
+		IsFirstPage: request.Offset == 0,
+		Offset:      request.Offset,
+		Count:       int32(len(list)),
 		Description: "ok",
 	})
 }

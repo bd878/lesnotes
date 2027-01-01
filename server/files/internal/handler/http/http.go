@@ -2,23 +2,23 @@ package http
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-
-	files "github.com/bd878/gallery/server/files/pkg/model"
+	"github.com/bd878/gallery/server/api/files"
+	"github.com/bd878/gallery/server/files/internal/controller/application"
+	"github.com/bd878/gallery/server/files/internal/domain"
 )
 
 type Controller interface {
-	SaveFileStream(ctx context.Context, stream io.Reader, id, userID int64, fileName, description string, private bool, mime string) (err error)
-	ReadFileStream(ctx context.Context, id, userID int64, fileName string) (meta *files.File, reader io.Reader, err error)
-	ListFiles(ctx context.Context, userID int64, limit, offset int32, ascending, private bool) (list *files.List, err error)
-	PublishFile(ctx context.Context, id, userID int64) (err error)
-	PrivateFile(ctx context.Context, id, userID int64) (err error)
-	DeleteFile(ctx context.Context, id, userID int64) (err error)
-	ReadFileMeta(ctx context.Context, id, userID int64) (file *files.File, err error)
+	ReadFileMeta(ctx context.Context, id, userID int64, name string) (file *files.File, err error)
+	ReadFileStream(ctx context.Context, id, userID int64, name string, writer application.FileWriter) (err error)
+	WriteFileStream(ctx context.Context, userID, id int64, private bool, name, description, mime string, reader io.Reader) (size int64, err error)
+	ListFiles(ctx context.Context, userID int64, limit, offset int32, ascending, private bool) (list []*files.File, isLastPage bool, err error)
+	PublishFiles(ctx context.Context, userID int64, ids []int64) (err error)
+	PrivateFiles(ctx context.Context, userID int64, ids []int64) (err error)
+	DeleteFiles(ctx context.Context, userID int64, ids []int64) (err error)
 }
 
 type Handler struct {
@@ -39,7 +39,7 @@ func (h *Handler) GetStatus(w http.ResponseWriter, _ *http.Request) error {
 }
 
 func fileErrorStatus(err error) int {
-	if status.Code(err) == codes.NotFound {
+	if errors.Is(err, domain.ErrFileNotFound) {
 		return http.StatusNotFound
 	}
 

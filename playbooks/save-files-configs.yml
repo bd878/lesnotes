@@ -9,28 +9,12 @@
       dest: /srv/gallery/prod/files/config/service.json
       owner: snd
       group: snd
-      mode: '644'
+      mode: '600'
 
   - name: Save endpoint conf
     ansible.builtin.template:
       src: templates/files.conf.j2
       dest: /srv/gallery/prod/files/config/service.conf
-      owner: snd
-      group: snd
-      mode: '644'
-
-  - name: Save db json
-    ansible.builtin.template:
-      src: templates/files_db.json.j2
-      dest: /srv/gallery/prod/files/config/db.json
-      owner: snd
-      group: snd
-      mode: '644'
-
-  - name: Save db conf
-    ansible.builtin.template:
-      src: templates/files_db.conf.j2
-      dest: /srv/gallery/prod/files/config/db.conf
       owner: snd
       group: snd
       mode: '644'

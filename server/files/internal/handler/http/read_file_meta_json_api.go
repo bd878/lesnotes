@@ -56,7 +56,7 @@ func (h *Handler) ReadFileMetaJsonAPI(w http.ResponseWriter, req *http.Request) 
 }
 
 func (h *Handler) readFileMeta(ctx context.Context, w http.ResponseWriter, userID, id int64) (err error) {
-	file, err := h.controller.ReadFileMeta(ctx, id, userID)
+	file, err := h.controller.ReadFileMeta(ctx, id, userID, "")
 	if err != nil {
 		response.WriteError(w, fileErrorStatus(err), server.ErrorCode{
 			Code:    files.CodeNoFile,
@@ -67,6 +67,6 @@ func (h *Handler) readFileMeta(ctx context.Context, w http.ResponseWriter, userI
 	}
 
 	return response.WriteOK(w, files.ReadFileMetaResponse{
-		File: file,
+		File: files.FileFromProto(file),
 	})
 }

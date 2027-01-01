@@ -8,8 +8,6 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/bd878/gallery/server/api/files"
 	"github.com/bd878/gallery/server/files/internal/domain"
 	"github.com/bd878/gallery/server/internal/ddd"
@@ -131,7 +129,7 @@ func (a *Application) ReadBatchFiles(ctx context.Context, userID int64, ids []in
 	list := make(map[int64]*files.File, len(ids))
 	for _, id := range ids {
 		file, err := a.filesRepo.GetMetaByID(ctx, id, viewerID(userID))
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, domain.ErrFileNotFound) {
 			list[id] = &files.File{Error: "file not found"}
 			continue
 		}
@@ -145,7 +143,7 @@ func (a *Application) ReadBatchFiles(ctx context.Context, userID int64, ids []in
 	return list, nil
 }
 
-func (a *Application) ReadFile(ctx context.Context, id, userID int64, name string) (*files.File, error) {
+func (a *Application) ReadFileMeta(ctx context.Context, id, userID int64, name string) (*files.File, error) {
 	if name != "" {
 		return a.filesRepo.GetMetaByName(ctx, name, viewerID(userID))
 	}
@@ -159,7 +157,7 @@ type FileWriter interface {
 }
 
 func (a *Application) ReadFileStream(ctx context.Context, id, userID int64, name string, writer FileWriter) error {
-	file, err := a.ReadFile(ctx, id, userID, name)
+	file, err := a.ReadFileMeta(ctx, id, userID, name)
 	if err != nil {
 		return err
 	}

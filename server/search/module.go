@@ -1,6 +1,7 @@
 package search
 
 import (
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
@@ -49,6 +50,14 @@ func Root(cfg config.Config, svc system.Service) error {
 		return client, nil
 	})
 
+	container.AddSingleton("db", func(c di.Container) (any, error) {
+		return svc.Pool(), nil
+	})
+	container.AddSingleton("js", func(c di.Container) (any, error) {
+		js := jetstream.NewStream(svc.Config().NatsStream, svc.JS())
+		return js, nil
+	})
+
 	container.AddScoped("eventScope", func(c di.Container) (any, error) {
 		return &stream.EventScope{}, nil
 	})
@@ -83,12 +92,14 @@ func Root(cfg config.Config, svc system.Service) error {
 	usersGateway := usersgateway.New(container)
 	sessionsGateway := sessionsgateway.New(container)
 
-	js := jetstream.NewStream(svc.Config().NatsStream, svc.JS())
-	if err := stream.RegisterIntegrationEventHandlersTx(js, svc.Pool(), container); err != nil {
+	pool := container.Get("db").(*pgxpool.Pool)
+	js := container.Get("js").(am.RawMessageStream)
+
+	if err := stream.RegisterIntegrationEventHandlersTx(js, pool, container); err != nil {
 		return err
 	}
 
-	messages := postgres.NewMessagesRepository(svc.Pool(), "search.messages")
+	messages := postgres.NewMessagesRepository(pool, "search.messages")
 	ctrl := controller.New(messages)
 	handler := httphandler.New(ctrl)
 

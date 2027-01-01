@@ -7,7 +7,6 @@ import (
 
 	"google.golang.org/grpc"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/credentials/insecure"
 
 	"github.com/bd878/gallery/server/internal/jetstream"
@@ -77,10 +76,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 		js := jetstream.NewStream(svc.Config().NatsStream, svc.JS())
 		return js, nil
 	})
-	container.AddScoped("tx", func(c di.Container) (any, error) {
-		pool := c.Get("db").(*pgxpool.Pool)
-		return pool.BeginTx(ctx, pgx.TxOptions{})
-	})
+	container.AddScoped("tx", pg.NewTransaction)
 
 	container.AddScoped("domainEventHandlers", func(c di.Container) (any, error) {
 		tx := c.Get("tx").(pgx.Tx)

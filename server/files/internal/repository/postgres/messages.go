@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/bd878/gallery/server/api/files"
+	"github.com/bd878/gallery/server/files/internal/domain"
 )
 
 type MessagesRepository struct {
@@ -60,7 +61,7 @@ FROM owned
 		return nil, err
 	}
 	if count != len(fileIDs) {
-		return nil, pgx.ErrNoRows
+		return nil, domain.ErrFileNotFound
 	}
 
 	return changed, nil

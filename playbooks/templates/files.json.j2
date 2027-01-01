@@ -1,9 +1,11 @@
 {
-    "node_name":             "{{ node_name }}",
-    "rpc_addr":              "{{ addr }}:{{ rpc_port }}",
-    "http_addr":             "{{ addr }}:{{ http_port }}",
-    "users_service_addr":    "{{ users_addr }}:{{ users_port }}",
-  "pg_conn": "{{ pg_conn }}",
-    "sessions_service_addr": "{{ sessions_addr }}:{{ sessions_port }}"
+  "node_name": "{{ node_name | default(inventory_hostname) }}",
+  "rpc_addr": "{{ addr }}:{{ rpc_port }}",
+  "http_addr": "{{ addr }}:{{ http_port }}",
+  "users_service_addr": "{{ users_addr }}:{{ users_port }}",
+  "sessions_service_addr": "{{ sessions_addr }}:{{ sessions_port }}",
+  "pg_conn": {{ pg_conn | to_json }},
+  "nats_addr": "{{ nats }}",
+  "nats_stream": "gallery",
+  "goose_table_name": "files_goose_db_version"
 }
-

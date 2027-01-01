@@ -1,10 +1,10 @@
 package http
 
 import (
-	"io"
 	"net/http"
 	"strconv"
 
+	api "github.com/bd878/gallery/server/api/files"
 	files "github.com/bd878/gallery/server/files/pkg/model"
 	middleware "github.com/bd878/gallery/server/internal/middleware/http"
 	"github.com/bd878/gallery/server/internal/response"
@@ -46,32 +46,37 @@ func (h *Handler) ReadFile(w http.ResponseWriter, req *http.Request) (err error)
 		return
 	}
 
-	file, stream, err := h.controller.ReadFileStream(req.Context(), fileID, user.ID, "")
-	if err != nil {
-		response.WriteError(w, fileErrorStatus(err), server.ErrorCode{
-			Code:    files.CodeReadFailed,
-			Explain: "failed to read file",
-		})
-
-		return err
-	}
-
-	return writeFile(w, file, stream, "inline")
+	return h.writeFile(w, req, fileID, user.ID, "inline")
 }
 
-func writeFile(w http.ResponseWriter, file *files.File, stream io.Reader, disposition string) error {
-	w.Header().Set("Content-Disposition", disposition+"; filename*=UTF-8''"+file.Name)
-	w.Header().Set("Content-Length", strconv.FormatInt(file.Size, 10))
+type fileWriter struct {
+	w           http.ResponseWriter
+	disposition string
+	started     bool
+}
 
-	n, err := io.Copy(w, stream)
-	// Once the first bytes are sent, the HTTP status and body format are fixed.
-	if err != nil && n == 0 {
+func (f *fileWriter) WriteMetadata(file *api.File) error {
+	f.w.Header().Set("Content-Disposition", f.disposition+"; filename*=UTF-8''"+file.Name)
+	f.w.Header().Set("Content-Length", strconv.FormatInt(file.Size, 10))
+
+	return nil
+}
+
+func (f *fileWriter) Write(data []byte) (int, error) {
+	f.started = true
+	return f.w.Write(data)
+}
+
+func (h *Handler) writeFile(w http.ResponseWriter, req *http.Request, fileID, userID int64, disposition string) error {
+	writer := &fileWriter{w: w, disposition: disposition}
+	err := h.controller.ReadFileStream(req.Context(), fileID, userID, "", writer)
+	if err != nil && !writer.started {
 		w.Header().Del("Content-Disposition")
 		w.Header().Del("Content-Length")
 
-		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
-			Code:    files.CodeWriteFailed,
-			Explain: "failed to write file to response",
+		response.WriteError(w, fileErrorStatus(err), server.ErrorCode{
+			Code:    files.CodeReadFailed,
+			Explain: "failed to read file",
 		})
 	}
 

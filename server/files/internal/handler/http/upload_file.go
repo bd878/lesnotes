@@ -90,7 +90,7 @@ func (h *Handler) uploadFile(w http.ResponseWriter, req *http.Request, public in
 
 	id := utils.RandomID()
 
-	err = h.controller.SaveFileStream(req.Context(), reader, int64(id), user.ID, fileName, "" /* description */, private, mime)
+	_, err = h.controller.WriteFileStream(req.Context(), user.ID, int64(id), private, fileName, "", mime, reader)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
 			Code:    files.CodeSaveFailed,

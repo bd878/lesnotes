@@ -1,72 +1,42 @@
 ---
-- name: Rename files db and http services
+- name: Consolidate Files services
   hosts: gallery-prod-files
-  become: Yes
+  become: true
 
   tasks:
-  - name: Stop http service
+  - name: Gather service facts
+    ansible.builtin.service_facts:
+
+  - name: Stop and disable obsolete Files services
     ansible.builtin.systemd_service:
-      name: "gallery-files-http"
+      name: "{{ item }}"
       state: stopped
       enabled: false
+    when: item in ansible_facts.services
+    loop:
+      - gallery-files-http.service
+      - gallery-files.service
+      - files-db.service
 
-  - name: Stop db service
-    ansible.builtin.systemd_service:
-      name: "gallery-files"
-      state: stopped
-      enabled: false
-
-  - name: Remove http service file
+  - name: Remove obsolete Files units
     ansible.builtin.file:
-      path: /etc/systemd/system/gallery-files-http.service
+      path: /etc/systemd/system/{{ item }}
       state: absent
+    loop:
+      - gallery-files-http.service
+      - gallery-files.service
+      - files-db.service
 
-  - name: Remove db service file
-    ansible.builtin.file:
-      path: /etc/systemd/system/gallery-files.service
-      state: absent
-
-    notify: Reload systemd daemon
-
-  - name: Write http service
+  - name: Write Files service
     ansible.builtin.template:
       src: templates/endpoint.service.j2
       dest: /etc/systemd/system/files.service
     loop:
       - files
-    tags:
-      - ensure
 
-  - name: Write db service
-    ansible.builtin.template:
-      src: templates/db.service.j2
-      dest: /etc/systemd/system/files-db.service
-    loop:
-      - files
-    tags:
-      - ensure
-
-  - name: Ensure endpoint enabled and started
+  - name: Enable the combined Files service
     ansible.builtin.systemd_service:
-      name: "{{ item }}"
-      state: started
-      enabled: true
-    loop:
-      - files
-    tags:
-      - ensure
-
-  - name: Ensure endpoint enabled and started
-    ansible.builtin.systemd_service:
-      name: "{{ item }}-db"
-      state: started
-      enabled: true
-    loop:
-      - files
-    tags:
-      - ensure
-
-  handlers:
-  - name: Reload systemd daemon
-    ansible.builtin.systemd_service:
+      name: files
       daemon_reload: true
+      state: restarted
+      enabled: true

@@ -65,7 +65,7 @@ func (h *Handler) PublishFileJsonAPI(w http.ResponseWriter, req *http.Request) (
 }
 
 func (h *Handler) publishFile(ctx context.Context, w http.ResponseWriter, userID, id int64) (err error) {
-	err = h.controller.PublishFile(ctx, id, userID)
+	err = h.controller.PublishFiles(ctx, userID, []int64{id})
 	if err != nil {
 		response.WriteError(w, fileErrorStatus(err), server.ErrorCode{
 			Code:    files.CodePublishFailed,

@@ -5,7 +5,6 @@ import (
 	"log/slog"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -97,10 +96,7 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 		js := jetstream.NewStream(svc.Config().NatsStream, svc.JS())
 		return js, nil
 	})
-	container.AddScoped("tx", func(c di.Container) (any, error) {
-		pool := c.Get("db").(*pgxpool.Pool)
-		return pool.BeginTx(ctx, pgx.TxOptions{})
-	})
+	container.AddScoped("tx", pg.NewTransaction)
 	container.AddScoped("inboxMiddleware", func(c di.Container) (any, error) {
 		tx := c.Get("tx").(pgx.Tx)
 		inboxStore := pg.NewInboxStore(tx, "messages_stream.inbox")
