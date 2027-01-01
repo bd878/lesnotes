@@ -1,14 +1,12 @@
 package http
 
 import (
-	"net/http"
-	"time"
-	"io"
 	"context"
+	"io"
+	"net/http"
 
-	"github.com/bd878/gallery/server/internal/utils"
-	users "github.com/bd878/gallery/server/users/pkg/model"
 	sessions "github.com/bd878/gallery/server/db/sessions/pkg/model"
+	users "github.com/bd878/gallery/server/users/pkg/model"
 )
 
 type Controller interface {
@@ -27,8 +25,8 @@ type Config struct {
 }
 
 type Handler struct {
-	controller         Controller
-	config             Config
+	controller Controller
+	config     Config
 }
 
 func New(controller Controller, config Config) *Handler {
@@ -42,20 +40,4 @@ func (h *Handler) Status(w http.ResponseWriter, _ *http.Request) error {
 	}
 
 	return nil
-}
-
-func createToken(w http.ResponseWriter, cookieDomain string) (token string, expires int64) {
-	token = utils.RandomString(10)
-	expiresAt := time.Now().Add(time.Hour * 24 * 5)
-
-	http.SetCookie(w, &http.Cookie{
-		Name:             "token",
-		Value:             token,
-		Domain:            cookieDomain,
-		Expires:           expiresAt,
-		Path:             "/",
-		HttpOnly:          true,
-	})
-
-	return token, expiresAt.UnixNano()
 }

@@ -2,10 +2,10 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
 	"time"
 
 	"github.com/bd878/gallery/server/api/sessions"
-	"github.com/bd878/gallery/server/internal/utils"
 )
 
 type SessionsRepository interface {
@@ -28,7 +28,7 @@ func (c *Controller) CreateSession(ctx context.Context, userID int64) (*sessions
 	now := time.Now().UTC()
 	session := &sessions.Session{
 		UserId:    userID,
-		Token:     utils.RandomString(10),
+		Token:     rand.Text(),
 		CreatedAt: now.Format(time.RFC3339),
 		ExpiresAt: now.Add(5 * 24 * time.Hour).Format(time.RFC3339),
 	}
