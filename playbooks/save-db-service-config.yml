@@ -11,7 +11,6 @@
       - db
     loop:
       - billing
-      - search
       - messages
       - users
       - sessions

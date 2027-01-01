@@ -50,7 +50,6 @@
       dest: /etc/systemd/system/{{ item }}-db.service
     notify: Reload systemd daemon
     loop:
-      - search
       - sessions
       - users
       - billing

@@ -1,25 +1,21 @@
 package search
 
 import (
-	"context"
-
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
+	"github.com/bd878/gallery/server/internal/am"
 	"github.com/bd878/gallery/server/internal/di"
 	"github.com/bd878/gallery/server/internal/jetstream"
 	pg "github.com/bd878/gallery/server/internal/postgres"
 	"github.com/bd878/gallery/server/internal/rpc"
-	"github.com/bd878/gallery/server/internal/tm"
 
-	"github.com/bd878/gallery/server/api/search"
 	"github.com/bd878/gallery/server/api/sessions"
 	"github.com/bd878/gallery/server/api/users"
 	"github.com/bd878/gallery/server/internal/system"
 	"github.com/bd878/gallery/server/search/config"
 	"github.com/bd878/gallery/server/search/internal/handler/stream"
+	"github.com/bd878/gallery/server/search/internal/repository/postgres"
 
 	sessionsgateway "github.com/bd878/gallery/server/internal/gateway/sessions"
 	usersgateway "github.com/bd878/gallery/server/internal/gateway/users"
@@ -29,15 +25,9 @@ import (
 	usermodel "github.com/bd878/gallery/server/users/pkg/model"
 )
 
-func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error) {
+func Root(cfg config.Config, svc system.Service) error {
 	container := di.New()
 
-	container.AddSingleton("conn", func(c di.Container) (any, error) {
-		return rpc.NewClient(
-			cfg.SearchServiceAddr,
-			grpc.WithTransportCredentials(insecure.NewCredentials()),
-		)
-	})
 	container.AddSingleton("sessionsConn", func(c di.Container) (any, error) {
 		return rpc.NewClient(
 			cfg.SessionsServiceAddr,
@@ -50,10 +40,6 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
 		)
 	})
-	container.AddSingleton("searchClient", func(c di.Container) (any, error) {
-		client := search.NewSearchClient(c.Get("conn").(*grpc.ClientConn))
-		return client, nil
-	})
 	container.AddSingleton("usersClient", func(c di.Container) (any, error) {
 		client := users.NewUsersClient(c.Get("usersConn").(*grpc.ClientConn))
 		return client, nil
@@ -62,21 +48,34 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 		client := sessions.NewSessionsClient(c.Get("sessionsConn").(*grpc.ClientConn))
 		return client, nil
 	})
-	container.AddSingleton("db", func(c di.Container) (any, error) {
-		return svc.Pool(), nil
+
+	container.AddScoped("eventScope", func(c di.Container) (any, error) {
+		return &stream.EventScope{}, nil
 	})
-	container.AddSingleton("js", func(c di.Container) (any, error) {
-		js := jetstream.NewStream(svc.Config().NatsStream, svc.JS())
-		return js, nil
+	container.AddScoped("inboxStore", func(c di.Container) (any, error) {
+		tx := c.Get("eventScope").(*stream.EventScope).Tx
+		return pg.NewInboxStore(tx, "search_stream.inbox"), nil
 	})
-	container.AddScoped("tx", func(c di.Container) (any, error) {
-		pool := c.Get("db").(*pgxpool.Pool)
-		return pool.BeginTx(ctx, pgx.TxOptions{})
+	container.AddScoped("messagesRepo", func(c di.Container) (any, error) {
+		tx := c.Get("eventScope").(*stream.EventScope).Tx
+		return postgres.NewMessagesRepository(tx, "search.messages"), nil
 	})
-	container.AddScoped("inboxMiddleware", func(c di.Container) (any, error) {
-		tx := c.Get("tx").(pgx.Tx)
-		inboxStore := pg.NewInboxStore(tx, "search_stream.inbox")
-		return tm.NewInboxHandlerMiddleware(inboxStore), nil
+	container.AddScoped("filesRepo", func(c di.Container) (any, error) {
+		tx := c.Get("eventScope").(*stream.EventScope).Tx
+		return postgres.NewFilesRepository(tx, "search.files"), nil
+	})
+	container.AddScoped("translationsRepo", func(c di.Container) (any, error) {
+		tx := c.Get("eventScope").(*stream.EventScope).Tx
+		return postgres.NewTranslationsRepository(tx, "search.translations"), nil
+	})
+	container.AddScoped("integrationEventHandlers", func(c di.Container) (any, error) {
+		handler := stream.NewIntegrationEventHandlers(
+			c.Get("messagesRepo").(stream.MessagesRepository),
+			c.Get("filesRepo").(stream.FilesRepository),
+			c.Get("translationsRepo").(stream.TranslationsRepository),
+		)
+
+		return am.NewEventMessageHandler(handler), nil
 	})
 
 	middleware := httpmiddleware.NewBuilder().WithLog(httpmiddleware.Log)
@@ -84,14 +83,13 @@ func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error
 	usersGateway := usersgateway.New(container)
 	sessionsGateway := sessionsgateway.New(container)
 
-	ctrl := controller.New(container)
+	js := jetstream.NewStream(svc.Config().NatsStream, svc.JS())
+	if err := stream.RegisterIntegrationEventHandlersTx(js, svc.Pool(), container); err != nil {
+		return err
+	}
 
-	container.AddScoped("integrationEventHandlers", func(c di.Container) (any, error) {
-		return stream.NewIntegrationEventHandlers(ctrl, ctrl, ctrl), nil
-	})
-
-	stream.RegisterIntegrationEventHandlersTx(container)
-
+	messages := postgres.NewMessagesRepository(svc.Pool(), "search.messages")
+	ctrl := controller.New(messages)
 	handler := httphandler.New(ctrl)
 
 	middleware = middleware.WithAuth(httpmiddleware.AuthBuilder(usersGateway, sessionsGateway, usermodel.PublicUserID))

@@ -23,7 +23,6 @@
     loop:
       - billing
       - sessions
-      - search
       - messages
       - users
 

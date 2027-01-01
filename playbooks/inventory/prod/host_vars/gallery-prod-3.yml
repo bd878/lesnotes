@@ -26,7 +26,6 @@ users_name: "users-3"
 sessions_port: "9033"
 sessions_name: "sessions-3"
 
-search_port: "9013"
 search_http_port: "7013"
 search_name: "search-3"
 

@@ -107,46 +107,28 @@ package Messages as messages {
 }
 
 package Search as search {
-	package "search@9111" as 9111 {
-		component grpc as 9111_grpc
-		component raft as 9111_raft
-		component serf as 8111_serf
+	package "search@7111" as 7111 {
 		component http as 7111_http
-		database PostgreSQL as 9111_db
+		database PostgreSQL as 7111_db
 
 		7111_http -- "192.168.10.110:7111"
-		9111_grpc -- "192.168.10.110:9111"
-		9111_raft -- "192.168.10.110:9111"
-		8111_serf -- "192.168.10.110:8111"
-		9111_grpc -- 9111_db
+		7111_http -- 7111_db
 	}
 
-	package "search@9113" as 9113 {
-		component grpc as 9113_grpc
-		component raft as 9113_raft
-		component serf as 8113_serf
+	package "search@7113" as 7113 {
 		component http as 7113_http
-		database PostgreSQL as 9113_db
+		database PostgreSQL as 7113_db
 
 		7113_http -- "192.168.10.130:7113"
-		9113_grpc -- "192.168.10.130:9113"
-		9113_raft -- "192.168.10.130:9113"
-		8113_serf -- "192.168.10.130:8113"
-		9113_grpc -- 9113_db
+		7113_http -- 7113_db
 	}
 
-	package "search@9114" as 9114 {
-		component grpc as 9114_grpc
-		component raft as 9114_raft
-		component serf as 8114_serf
+	package "search@7114" as 7114 {
 		component http as 7114_http
-		database PostgreSQL as 9114_db
+		database PostgreSQL as 7114_db
 
 		7114_http -- "192.168.10.140:7114"
-		9114_grpc -- "192.168.10.140:9114"
-		9114_raft -- "192.168.10.140:9114"
-		8114_serf -- "192.168.10.140:8114"
-		9114_grpc -- 9114_db
+		7114_http -- 7114_db
 	}
 }
 
@@ -197,37 +179,25 @@ package Users as users {
 package Sessions as sessions {
 	package "sessions@9131" as 9131 {
 		component grpc as 9131_grpc
-		component raft as 9131_raft
-		component serf as 8131_serf
 		database PostgreSQL as 9131_db
 
 		9131_grpc -- "192.168.10.110:9131"
-		9131_raft -- "192.168.10.110:9131"
-		8131_serf -- "192.168.10.110:8131"
 		9131_grpc -- 9131_db
 	}
 
 	package "sessions@9133" as 9133 {
 		component grpc as 9133_grpc
-		component raft as 9133_raft
-		component serf as 8133_serf
 		database PostgreSQL as 9133_db
 
 		9133_grpc -- "192.168.10.130:9133"
-		9133_raft -- "192.168.10.130:9133"
-		8133_serf -- "192.168.10.130:8133"
 		9133_grpc -- 9133_db
 	}
 
 	package "sessions@9134" as 9134 {
 		component grpc as 9134_grpc
-		component raft as 9134_raft
-		component serf as 8134_serf
 		database PostgreSQL as 9134_db
 
 		9134_grpc -- "192.168.10.140:9134"
-		9134_raft -- "192.168.10.140:9134"
-		8134_serf -- "192.168.10.140:8134"
 		9134_grpc -- 9134_db
 	}
 }

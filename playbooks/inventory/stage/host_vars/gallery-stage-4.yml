@@ -23,7 +23,6 @@ users_name: "users-4"
 sessions_port: "9134"
 sessions_name: "sessions-4"
 
-search_port: "9114"
 search_http_port: "7114"
 search_name: "search-4"
 

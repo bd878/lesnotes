@@ -5,11 +5,10 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/bd878/gallery/server/search/migrations"
-
-	"github.com/bd878/gallery/server/search/config"
 	"github.com/bd878/gallery/server/internal/system"
 	"github.com/bd878/gallery/server/search"
+	"github.com/bd878/gallery/server/search/config"
+	"github.com/bd878/gallery/server/search/migrations"
 )
 
 func init() {
@@ -28,24 +27,26 @@ func main() {
 
 	cfg := config.Load(flag.Arg(0))
 	s, err := system.NewSystem(system.Config{
-		NodeName: cfg.NodeName,
-		LogLevel: cfg.LogLevel,
-		SkipCaller: 1,
-		NatsStream: cfg.NatsStream,
-		NatsAddr: cfg.NatsAddr,
-		HttpAddr: cfg.HttpAddr,
-		PGConn: cfg.PGConn,
+		NodeName:       cfg.NodeName,
+		LogLevel:       cfg.LogLevel,
+		SkipCaller:     1,
+		NatsStream:     cfg.NatsStream,
+		NatsAddr:       cfg.NatsAddr,
+		HttpAddr:       cfg.HttpAddr,
+		PGConn:         cfg.PGConn,
 		GooseTableName: cfg.GooseTableName,
 	})
 	if err != nil {
 		panic(err)
 	}
 
+	defer s.DB().Close()
+
 	if err := s.MigrateDB(migrations.FS); err != nil {
 		panic(err)
 	}
 
-	if err := search.Root(s.Waiter().Context(), cfg, s); err != nil {
+	if err := search.Root(cfg, s); err != nil {
 		panic(err)
 	}
 
@@ -55,6 +56,7 @@ func main() {
 	s.Waiter().Add(
 		s.WaitForHTTP,
 		s.WaitForStream,
+		s.WaitForPool,
 	)
 
 	if err = s.Waiter().Wait(); err != nil {

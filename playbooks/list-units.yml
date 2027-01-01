@@ -14,7 +14,6 @@
         - messages.service
         - messages-db.service
         - search.service
-        - search-db.service
         - sessions-db.service
     register: systemd_output
 

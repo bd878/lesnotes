@@ -1,15 +1,14 @@
 package config
 
 type Config struct {
-	NodeName             string      `json:"node_name"`
-	HttpAddr             string      `json:"http_addr"`
-	UsersServiceAddr     string      `json:"users_service_addr"`
-	SessionsServiceAddr  string      `json:"sessions_service_addr"`
-	SearchServiceAddr    string      `json:"search_service_addr"`
+	NodeName            string `json:"node_name"`
+	HttpAddr            string `json:"http_addr"`
+	UsersServiceAddr    string `json:"users_service_addr"`
+	SessionsServiceAddr string `json:"sessions_service_addr"`
 
-	LogLevel             string      `json:"log_level"`
-	NatsAddr             string      `json:"nats_addr"`
-	NatsStream           string      `json:"nats_stream"`
-	PGConn               string      `json:"pg_conn"`
-	GooseTableName       string      `json:"goose_table_name"`
+	LogLevel       string `json:"log_level"`
+	NatsAddr       string `json:"nats_addr"`
+	NatsStream     string `json:"nats_stream"`
+	PGConn         string `json:"pg_conn"`
+	GooseTableName string `json:"goose_table_name"`
 }

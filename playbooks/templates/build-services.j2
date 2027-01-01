@@ -104,17 +104,6 @@ else
     echo
 fi
 
-git diff --quiet "$oval" "$nval" -- "server/db/search"
-if (( $? > 0 ))
-then
-    echo "*** building search db"
-    echo
-    setsid -f bash --login -c "env BUILD_DIR=$BUILD_DIR ENV=$ENV /srv/misc/scripts/build-search-db"
-else
-    echo "*** no changes in search db"
-    echo
-fi
-
 git diff --quiet "$oval" "$nval" -- "server/billing"
 if (( $? > 0 ))
 then

@@ -2,9 +2,9 @@ package stream
 
 import (
 	"context"
-	"google.golang.org/protobuf/proto"
-
 	"log/slog"
+
+	"google.golang.org/protobuf/proto"
 
 	"github.com/bd878/gallery/server/api/files"
 	"github.com/bd878/gallery/server/api/messages"
@@ -14,7 +14,7 @@ import (
 	messageevents "github.com/bd878/gallery/server/messages/pkg"
 )
 
-type MessagesController interface {
+type MessagesRepository interface {
 	SaveMessage(ctx context.Context, id, userID, parentID int64, name, title, text string, private, childrenPrivate bool, createdAt, updatedAt string) error
 	ChangeMessageParent(ctx context.Context, id, userID, parentID int64, updatedAt string) error
 	UpdateMessage(ctx context.Context, id, userID int64, name, title, text *string, updatedAt string) error
@@ -23,29 +23,29 @@ type MessagesController interface {
 	DeleteMessage(ctx context.Context, id, userID int64) error
 }
 
-type FilesController interface {
+type FilesRepository interface {
 	SaveFile(ctx context.Context, id, userID int64, name, description, mime string, private bool, size int64, createdAt, updatedAt string) error
 	PublishFiles(ctx context.Context, ids []int64, userID int64, updatedAt string) error
 	PrivateFiles(ctx context.Context, ids []int64, userID int64, updatedAt string) error
 	DeleteFiles(ctx context.Context, ids []int64, userID int64) error
 }
 
-type TranslationsController interface {
+type TranslationsRepository interface {
 	SaveTranslation(ctx context.Context, userID, messageID int64, lang, title, text string, createdAt, updatedAt string) error
 	DeleteTranslation(ctx context.Context, messageID int64, lang string) error
 	UpdateTranslation(ctx context.Context, messageID int64, lang string, title, text *string, updatedAt string) error
 }
 
 type integrationHandlers struct {
-	messages     MessagesController
-	files        FilesController
-	translations TranslationsController
+	messages     MessagesRepository
+	files        FilesRepository
+	translations TranslationsRepository
 }
 
 var _ am.MessageHandler[am.EventMessage] = (*integrationHandlers)(nil)
 
-func NewIntegrationEventHandlers(messages MessagesController,
-	files FilesController, translations TranslationsController) am.MessageHandler[am.EventMessage] {
+func NewIntegrationEventHandlers(messages MessagesRepository,
+	files FilesRepository, translations TranslationsRepository) am.MessageHandler[am.EventMessage] {
 	return integrationHandlers{
 		messages:     messages,
 		translations: translations,

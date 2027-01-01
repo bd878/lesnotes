@@ -2,44 +2,45 @@ package stream
 
 import (
 	"context"
-	"log/slog"
+	"errors"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	filesevents "github.com/bd878/gallery/server/files/pkg/events"
 	"github.com/bd878/gallery/server/internal/am"
 	"github.com/bd878/gallery/server/internal/di"
+	"github.com/bd878/gallery/server/internal/tm"
 	messageevents "github.com/bd878/gallery/server/messages/pkg"
 )
 
-func RegisterIntegrationEventHandlersTx(c di.Container) (err error) {
+type EventScope struct {
+	Tx pgx.Tx
+}
+
+func RegisterIntegrationEventHandlersTx(js am.RawMessageStream, pool *pgxpool.Pool, container di.Container) (err error) {
 	evtMsgHandler := am.RawMessageHandlerFunc(func(ctx context.Context, msg am.RawMessage) error {
-		ctx = c.Scoped(ctx)
-		defer func(tx pgx.Tx) {
-			p := recover()
-			switch {
-			case p != nil:
-				_ = tx.Rollback(ctx)
-				panic(p)
-			case err != nil:
-				slog.Error("rollback with error", slog.String("error", err.Error()))
-				err = tx.Rollback(ctx)
-			default:
-				err = tx.Commit(ctx)
+		err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+			ctx := container.Scoped(ctx)
+			di.Get(ctx, "eventScope").(*EventScope).Tx = tx
+
+			inbox := di.Get(ctx, "inboxStore").(tm.InboxStore)
+			if err := inbox.Save(ctx, msg); err != nil {
+				return err
 			}
-		}(di.Get(ctx, "tx").(pgx.Tx))
 
-		evtHandlers := am.RawMessageHandlerWithMiddleware(
-			am.NewEventMessageHandler(
-				di.Get(ctx, "integrationEventHandlers").(am.MessageHandler[am.EventMessage]),
-			),
-			di.Get(ctx, "inboxMiddleware").(am.RawMessageHandlerMiddleware),
-		)
+			handler := di.Get(ctx, "integrationEventHandlers").(am.RawMessageHandler)
+			return handler.HandleMessage(ctx, msg)
+		})
 
-		return evtHandlers.HandleMessage(ctx, msg)
+		// A duplicate inbox insert aborts the transaction. Acknowledge it after rollback.
+		var duplicate tm.ErrDuplicateMessage
+		if errors.As(err, &duplicate) {
+			return nil
+		}
+
+		return err
 	})
-
-	js := c.Get("js").(am.RawMessageStream)
 
 	err = js.Subscribe(messageevents.MessagesChannel, evtMsgHandler, am.GroupName("search-messages"))
 	if err != nil {
