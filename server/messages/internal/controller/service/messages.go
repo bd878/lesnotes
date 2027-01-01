@@ -338,36 +338,6 @@ func (s MessagesController) ReorderMessage(ctx context.Context, userID, id, pare
 	return s.publisher.Publish(ctx, domain.ChangeMessageParent(id, userID, parentID, updatedAt))
 }
 
-// Read messages by given ids
-func (s MessagesController) ReadBatchMessages(ctx context.Context, userID int64, ids []int64) (list []*model.Message, err error) {
-	slog.Debug("read batch messages", slog.Int64("user_id", userID), slog.String("ids", fmt.Sprintf("%v", ids)))
-
-	res, err := s.client.ReadBatchMessages(ctx, &messages.ReadBatchMessagesRequest{
-		UserId: userID,
-		Ids:    ids,
-	})
-	if err != nil {
-		if status, ok := status.FromError(err); ok {
-			// here it fails : context canceled while waiting for connections to become ready
-			slog.Error("read batch messages", slog.String("rpc error", status.Message()))
-		} else {
-			slog.Error("read batch messages", slog.Any("non-rpc error", err))
-		}
-		return nil, err
-	}
-
-	for _, message := range res.Messages {
-		message.Files, err = s.filesGateway.ReadMessageFiles(ctx, message.Id, []int64{userID, message.UserId})
-		if err != nil {
-			return
-		}
-	}
-
-	list = model.MapMessagesFromProto(model.MessageFromProto, res.Messages)
-
-	return
-}
-
 func (s MessagesController) ReadMessage(ctx context.Context, id int64, name string, userID int64) (message *model.Message, err error) {
 	slog.Debug("read message",
 		slog.Int64("id", id),
@@ -449,13 +419,48 @@ func (s MessagesController) ReadPath(ctx context.Context, userID, id int64, name
 		return nil, 0, err
 	}
 
-	path, err = s.ReadBatchMessages(ctx, userID, ids)
+	if len(ids) == 0 {
+		return []*model.Message{}, 0, nil
+	}
+
+	res, err := s.client.ReadTreeMessages(ctx, &messages.ReadTreeMessagesRequest{
+		UserId: userID,
+		Ids:    ids,
+	})
 	if err != nil {
 		return nil, 0, err
 	}
 
-	// The path starts at the selected message and stops at the first hidden ancestor.
-	if len(path) > 1 && path[0].ID == id && path[0].ParentID == path[1].ID {
+	// ReadTreeMessages does not guarantee the order returned by ResolvePath.
+	byID := make(map[int64]*messages.TreeMessage, len(res.Messages))
+	for _, message := range res.Messages {
+		byID[message.Id] = message
+	}
+
+	path = make([]*model.Message, 0, len(ids))
+	for _, messageID := range ids {
+		message := byID[messageID]
+		if message == nil {
+			break
+		}
+
+		// Stop if an ancestor moved or became inaccessible between reads.
+		note := model.TreeMessageFromProto(message)
+		if !ownsMessage(userID, note) && (note.Private || (len(path) > 0 && note.ChildrenPrivate)) {
+			break
+		}
+
+		if len(path) > 0 {
+			child := path[len(path)-1]
+			if child.ParentID != note.ID || child.UserID != note.UserID {
+				break
+			}
+		}
+
+		path = append(path, note)
+	}
+
+	if len(path) > 1 {
 		parentID = path[1].ID
 	}
 

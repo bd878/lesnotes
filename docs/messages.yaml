@@ -1136,6 +1136,10 @@ components:
           properties:
             path:
               type: array
+              description: |
+                Breadcrumbs from the selected note to its highest visible ancestor.
+                Text is returned only for untitled notes. Files and translations
+                are empty arrays, and timestamps are omitted.
               items:
                 $ref: '#/components/schemas/message'
             parent:
