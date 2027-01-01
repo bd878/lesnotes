@@ -1,25 +1,28 @@
 package http
 
 import (
+	"context"
 	"io"
 	"net/http"
-	"context"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	files "github.com/bd878/gallery/server/files/pkg/model"
 )
 
 type Controller interface {
 	SaveFileStream(ctx context.Context, stream io.Reader, id, userID int64, fileName, description string, private bool, mime string) (err error)
-	ReadFileStream(ctx context.Context, id int64, fileName string, public bool) (meta *files.File, reader io.Reader, err error)
+	ReadFileStream(ctx context.Context, id, userID int64, fileName string) (meta *files.File, reader io.Reader, err error)
 	ListFiles(ctx context.Context, userID int64, limit, offset int32, ascending, private bool) (list *files.List, err error)
 	PublishFile(ctx context.Context, id, userID int64) (err error)
 	PrivateFile(ctx context.Context, id, userID int64) (err error)
 	DeleteFile(ctx context.Context, id, userID int64) (err error)
-	ReadFileMeta(ctx context.Context, id, userID int64, public bool) (file *files.File, err error)
+	ReadFileMeta(ctx context.Context, id, userID int64) (file *files.File, err error)
 }
 
 type Handler struct {
-	controller  Controller
+	controller Controller
 }
 
 func New(controller Controller) *Handler {
@@ -33,4 +36,12 @@ func (h *Handler) GetStatus(w http.ResponseWriter, _ *http.Request) error {
 	}
 
 	return nil
+}
+
+func fileErrorStatus(err error) int {
+	if status.Code(err) == codes.NotFound {
+		return http.StatusNotFound
+	}
+
+	return http.StatusInternalServerError
 }

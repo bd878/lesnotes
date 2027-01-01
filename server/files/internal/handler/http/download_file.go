@@ -13,10 +13,7 @@ import (
 )
 
 func (h *Handler) DownloadFile(w http.ResponseWriter, req *http.Request) (err error) {
-	var (
-		fileID   int64
-		isPublic bool
-	)
+	var fileID int64
 
 	values := req.URL.Query()
 
@@ -50,13 +47,9 @@ func (h *Handler) DownloadFile(w http.ResponseWriter, req *http.Request) (err er
 		return
 	}
 
-	if user.ID == users.PublicUserID {
-		isPublic = true
-	}
-
-	file, stream, err := h.controller.ReadFileStream(req.Context(), fileID, "", isPublic)
+	file, stream, err := h.controller.ReadFileStream(req.Context(), fileID, user.ID, "")
 	if err != nil {
-		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+		response.WriteError(w, fileErrorStatus(err), server.ErrorCode{
 			Code:    files.CodeReadFailed,
 			Explain: "failed to read file",
 		})

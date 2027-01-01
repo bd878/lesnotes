@@ -13,10 +13,7 @@ import (
 )
 
 func (h *Handler) ReadFile(w http.ResponseWriter, req *http.Request) (err error) {
-	var (
-		fileID   int64
-		isPublic bool
-	)
+	var fileID int64
 
 	if req.PathValue("id") != "" {
 		value, err := strconv.Atoi(req.PathValue("id"))
@@ -49,15 +46,9 @@ func (h *Handler) ReadFile(w http.ResponseWriter, req *http.Request) (err error)
 		return
 	}
 
-	if user.ID == users.PublicUserID {
-		isPublic = true
-	} else {
-		isPublic = false
-	}
-
-	file, stream, err := h.controller.ReadFileStream(req.Context(), fileID, "", isPublic)
+	file, stream, err := h.controller.ReadFileStream(req.Context(), fileID, user.ID, "")
 	if err != nil {
-		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+		response.WriteError(w, fileErrorStatus(err), server.ErrorCode{
 			Code:    files.CodeReadFailed,
 			Explain: "failed to read file",
 		})

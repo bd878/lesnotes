@@ -97,11 +97,12 @@ type MessageUpdated struct {
 	Name      *string
 	UpdatedAt string
 	FileIDs   []int64
+	Private   *bool
 }
 
 func (MessageUpdated) Key() string { return MessageUpdatedEvent }
 
-func UpdateMessage(id int64, text, title *string, fileIDs []int64, userID int64, name *string, updatedAt string) (ddd.Event, error) {
+func UpdateMessage(id int64, text, title *string, fileIDs []int64, userID int64, name *string, private *bool, updatedAt string) (ddd.Event, error) {
 	if id == 0 {
 		return nil, ErrIDRequired
 	}
@@ -114,6 +115,7 @@ func UpdateMessage(id int64, text, title *string, fileIDs []int64, userID int64,
 		Name:      name,
 		UpdatedAt: updatedAt,
 		FileIDs:   fileIDs,
+		Private:   private,
 	}), nil
 }
 

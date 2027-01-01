@@ -13,8 +13,6 @@ import (
 )
 
 func (h *Handler) ReadFileMetaJsonAPI(w http.ResponseWriter, req *http.Request) (err error) {
-	var isPublic bool
-
 	user, ok := req.Context().Value(middleware.UserContextKey{}).(*users.User)
 	if !ok {
 		response.WriteError(w, http.StatusBadRequest, server.ErrorCode{
@@ -23,12 +21,6 @@ func (h *Handler) ReadFileMetaJsonAPI(w http.ResponseWriter, req *http.Request) 
 		})
 
 		return
-	}
-
-	if user.ID == users.PublicUserID {
-		isPublic = true
-	} else {
-		isPublic = false
 	}
 
 	data, ok := req.Context().Value(middleware.RequestContextKey{}).(json.RawMessage)
@@ -60,13 +52,13 @@ func (h *Handler) ReadFileMetaJsonAPI(w http.ResponseWriter, req *http.Request) 
 		return
 	}
 
-	return h.readFileMeta(req.Context(), w, user.ID, request.ID, isPublic)
+	return h.readFileMeta(req.Context(), w, user.ID, request.ID)
 }
 
-func (h *Handler) readFileMeta(ctx context.Context, w http.ResponseWriter, userID, id int64, public bool) (err error) {
-	file, err := h.controller.ReadFileMeta(ctx, id, userID, public)
+func (h *Handler) readFileMeta(ctx context.Context, w http.ResponseWriter, userID, id int64) (err error) {
+	file, err := h.controller.ReadFileMeta(ctx, id, userID)
 	if err != nil {
-		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+		response.WriteError(w, fileErrorStatus(err), server.ErrorCode{
 			Code:    files.CodeNoFile,
 			Explain: "failed to read file meta",
 		})

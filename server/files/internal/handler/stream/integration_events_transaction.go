@@ -2,43 +2,34 @@ package stream
 
 import (
 	"context"
-	"log/slog"
+	"errors"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/bd878/gallery/server/internal/di"
 	"github.com/bd878/gallery/server/internal/am"
-	messagesevents "github.com/bd878/gallery/server/messages/pkg"
+	"github.com/bd878/gallery/server/internal/postgres"
+	"github.com/bd878/gallery/server/internal/tm"
 )
 
-func RegisterIntegrationEventHandlersTx(c di.Container) (err error) {
-	evtMsgHandler := am.RawMessageHandlerFunc(func(ctx context.Context, msg am.RawMessage) error {
-		ctx = c.Scoped(ctx)
-		defer func(tx pgx.Tx) {
-			p := recover()
-			switch {
-			case p != nil:
-				_ = tx.Rollback(ctx)
-				panic(p)
-			case err != nil:
-				slog.Error("rollback with error", slog.String("error", err.Error()))
-				err = tx.Rollback(ctx)
-			default:
-				err = tx.Commit(ctx)
+func RegisterIntegrationEventHandlersTx(js am.RawMessageSubscriber, pool *pgxpool.Pool, newHandler func(pgx.Tx) am.RawMessageHandler) error {
+	handler := am.RawMessageHandlerFunc(func(ctx context.Context, msg am.RawMessage) error {
+		err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+			inbox := postgres.NewInboxStore(tx, "files_stream.inbox")
+			if err := inbox.Save(ctx, msg); err != nil {
+				return err
 			}
-		}(di.Get(ctx, "tx").(pgx.Tx))
 
-		evtHandlers := am.RawMessageHandlerWithMiddleware(
-			am.NewEventMessageHandler(
-				di.Get(ctx, "integrationEventHandlers").(am.MessageHandler[am.EventMessage]),
-			),
-			di.Get(ctx, "inboxMiddleware").(am.RawMessageHandlerMiddleware),
-		)
+			return newHandler(tx).HandleMessage(ctx, msg)
+		})
 
-		return evtHandlers.HandleMessage(ctx, msg)
+		// Only acknowledge a duplicate inbox entry after the transaction rolls back.
+		if errors.Is(err, tm.ErrDuplicateMessage(msg.ID())) {
+			return nil
+		}
+
+		return err
 	})
 
-	js := c.Get("js").(am.RawMessageStream)
-
-	return js.Subscribe(messagesevents.MessagesChannel, evtMsgHandler, am.GroupName("files-messages"))
+	return RegisterIntegrationEventHandlers(js, handler)
 }

@@ -72,16 +72,25 @@ func (h *Handler) uploadFile(w http.ResponseWriter, req *http.Request, public in
 		return errors.New("cannot read file")
 	}
 
-	fileName := filepath.Base(fh.Filename)
+	defer f.Close()
 
-	var buf bytes.Buffer
-	io.CopyN(&buf, f, 512)
-	mime := http.DetectContentType(buf.Bytes())
-	f.Seek(0, io.SeekStart)
+	fileName := filepath.Base(fh.Filename)
+	header, err := io.ReadAll(io.LimitReader(f, 512))
+	if err != nil {
+		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+			Code:    files.CodeReadFailed,
+			Explain: "cannot read file",
+		})
+
+		return err
+	}
+
+	mime := http.DetectContentType(header)
+	reader := io.MultiReader(bytes.NewReader(header), f)
 
 	id := utils.RandomID()
 
-	err = h.controller.SaveFileStream(req.Context(), f, int64(id), user.ID, fileName, "" /* description */, private, mime)
+	err = h.controller.SaveFileStream(req.Context(), reader, int64(id), user.ID, fileName, "" /* description */, private, mime)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
 			Code:    files.CodeSaveFailed,

@@ -2,35 +2,35 @@ package application
 
 import (
 	"context"
-	"fmt"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/bd878/gallery/server/api/files"
 	"github.com/bd878/gallery/server/files/internal/domain"
 	"github.com/bd878/gallery/server/internal/ddd"
+	users "github.com/bd878/gallery/server/users/pkg/model"
 )
 
 type FilesRepository interface {
 	SaveFile(ctx context.Context, reader io.Reader, userID, id int64, private bool, name, description, mime, createdAt, updatedAt string) (size int64, err error)
-	GetMetaByID(ctx context.Context, id int64) (file *files.File, err error)
-	GetMetaByName(ctx context.Context, fileName string) (file *files.File, err error)
+	GetMetaByID(ctx context.Context, id, viewerID int64) (file *files.File, err error)
+	GetMetaByName(ctx context.Context, fileName string, viewerID int64) (file *files.File, err error)
 	DeleteFiles(ctx context.Context, userID int64, ids []int64) (err error)
 	ReadFile(ctx context.Context, oid int32, writer io.Writer) (err error)
-	ReadBatchFiles(ctx context.Context, ids []int64) (list []*files.File, err error)
 	ListFiles(ctx context.Context, userID int64, limit, offset int32, ascending, private bool) (list []*files.File, isLastPage bool, err error)
-	PublishFiles(ctx context.Context, userID int64, ids []int64, updatedAt string) (err error)
-	PrivateFiles(ctx context.Context, userID int64, ids []int64, updatedAt string) (err error)
+	SetPrivate(ctx context.Context, userID int64, ids []int64, private bool, updatedAt string) error
 }
 
 type MessagesRepository interface {
-	SaveMessageFiles(ctx context.Context, id, userID int64, fileIDs []int64) (err error)
-	UpdateMessageFiles(ctx context.Context, id, userID int64, fileIDs []int64) (err error)
-	ReadMessageFiles(ctx context.Context, id int64, userIDs []int64) (fileIDs []int64, err error)
-	DeleteFiles(ctx context.Context, ids []int64) (err error)
-	DeleteMessage(ctx context.Context, id, userID int64) (err error)
+	SyncMessageFiles(ctx context.Context, messageID, userID int64, fileIDs []int64, private *bool) ([]int64, error)
+	ReadMessageFileIDs(ctx context.Context, messageID, ownerID int64) ([]int64, error)
+	ReadMessageFiles(ctx context.Context, messageID, viewerID, ownerID int64) ([]*files.File, error)
+	DeleteFiles(ctx context.Context, ownerID int64, ids []int64) error
 }
 
 type Application struct {
@@ -48,18 +48,27 @@ func New(publisher ddd.EventPublisher[ddd.Event],
 	}
 }
 
-func (a *Application) SaveMessageFiles(ctx context.Context, id, userID int64, fileIDs []int64) (err error) {
-	slog.Debug("save message files", slog.Int64("id", id), slog.Int64("user_id", userID), slog.String("file_ids", fmt.Sprintf("%v", fileIDs)))
+func (a *Application) SyncMessageFiles(ctx context.Context, id, userID int64, fileIDs []int64, private *bool) error {
+	changed, err := a.messagesRepo.SyncMessageFiles(ctx, id, userID, fileIDs, private)
+	if err != nil {
+		return err
+	}
+	if private == nil || len(changed) == 0 {
+		return nil
+	}
 
-	return a.messagesRepo.SaveMessageFiles(ctx, id, userID, fileIDs)
+	if *private {
+		return a.PrivateFiles(ctx, userID, changed)
+	}
+
+	return a.PublishFiles(ctx, userID, changed)
 }
 
 func (a *Application) DeleteMessageFiles(ctx context.Context, id, userID int64) (err error) {
 	slog.Debug("delete message files", slog.Int64("id", id), slog.Int64("user_id", userID))
 
-	fileIDs, err := a.messagesRepo.ReadMessageFiles(ctx, id, []int64{userID})
+	fileIDs, err := a.messagesRepo.ReadMessageFileIDs(ctx, id, userID)
 	if err != nil {
-		slog.Debug("no files")
 		return err
 	}
 
@@ -70,76 +79,64 @@ func (a *Application) DeleteMessageFiles(ctx context.Context, id, userID int64) 
 	return a.DeleteFiles(ctx, userID, fileIDs)
 }
 
-func (a *Application) UpdateMessageFiles(ctx context.Context, id, userID int64, fileIDs []int64) (err error) {
-	slog.Debug("update message files", slog.Int64("id", id), slog.Int64("user_id", userID), slog.String("file_ids", fmt.Sprintf("%v", fileIDs)))
-	return a.messagesRepo.UpdateMessageFiles(ctx, id, userID, fileIDs)
-}
-
-func (a *Application) ReadMessageFiles(ctx context.Context, id int64, userIDs []int64) (list []*files.File, err error) {
-	slog.Debug("read message files", slog.Int64("id", id), slog.String("user_ids", fmt.Sprintf("%v", userIDs)))
-
-	fileIDs, err := a.messagesRepo.ReadMessageFiles(ctx, id, userIDs)
-	if err != nil {
-		return nil, err
+func (a *Application) ReadMessageFiles(ctx context.Context, id int64, userIDs []int64) ([]*files.File, error) {
+	if len(userIDs) == 0 {
+		return nil, nil
 	}
 
-	return a.filesRepo.ReadBatchFiles(ctx, fileIDs)
+	// Messages sends the viewer first and the note owner last.
+	return a.messagesRepo.ReadMessageFiles(ctx, id, viewerID(userIDs[0]), userIDs[len(userIDs)-1])
 }
 
-func (a *Application) PublishMessageFiles(ctx context.Context, userID int64, messageIDs []int64) (err error) {
-	slog.Debug("publish message files", slog.Int64("user_id", userID), slog.String("message_ids", fmt.Sprintf("%v", messageIDs)))
+func (a *Application) PublishMessageFiles(ctx context.Context, userID int64, messageIDs []int64) error {
+	return a.setMessageFilesPrivate(ctx, userID, messageIDs, false)
+}
 
-	updatedAt := time.Now().UTC().Format(time.RFC3339)
+func (a *Application) PrivateMessageFiles(ctx context.Context, userID int64, messageIDs []int64) error {
+	return a.setMessageFilesPrivate(ctx, userID, messageIDs, true)
+}
 
+func (a *Application) setMessageFilesPrivate(ctx context.Context, userID int64, messageIDs []int64, private bool) error {
 	for _, messageID := range messageIDs {
-		fileIDs, err := a.messagesRepo.ReadMessageFiles(ctx, messageID, []int64{userID})
+		ids, err := a.messagesRepo.ReadMessageFileIDs(ctx, messageID, userID)
 		if err != nil {
-			slog.Error(err.Error())
+			return err
+		}
+		if len(ids) == 0 {
 			continue
 		}
 
-		err = a.filesRepo.PublishFiles(ctx, userID, fileIDs, updatedAt)
+		if private {
+			err = a.PrivateFiles(ctx, userID, ids)
+		} else {
+			err = a.PublishFiles(ctx, userID, ids)
+		}
 		if err != nil {
-			slog.Error(err.Error())
-			continue
+			return err
 		}
 	}
 
 	return nil
 }
 
-func (a *Application) PrivateMessageFiles(ctx context.Context, userID int64, messageIDs []int64) (err error) {
-	slog.Debug("private message files", slog.Int64("user_id", userID), slog.String("message_ids", fmt.Sprintf("%v", messageIDs)))
-
-	updatedAt := time.Now().UTC().Format(time.RFC3339)
-
-	for _, messageID := range messageIDs {
-		fileIDs, err := a.messagesRepo.ReadMessageFiles(ctx, messageID, []int64{userID})
-		if err != nil {
-			slog.Error(err.Error())
-			continue
-		}
-
-		err = a.filesRepo.PrivateFiles(ctx, userID, fileIDs, updatedAt)
-		if err != nil {
-			slog.Error(err.Error())
-			continue
-		}
+func viewerID(userID int64) int64 {
+	if userID == users.PublicUserID {
+		return 0
 	}
 
-	return nil
+	return userID
 }
 
-func (a *Application) ReadBatchFiles(ctx context.Context, userID int64, ids []int64) (list map[int64]*files.File, err error) {
-	slog.Debug("read batch files", slog.Int64("user_id", userID), slog.String("ids", fmt.Sprintf("%v", ids)))
-
-	list = make(map[int64]*files.File, len(ids))
+func (a *Application) ReadBatchFiles(ctx context.Context, userID int64, ids []int64) (map[int64]*files.File, error) {
+	list := make(map[int64]*files.File, len(ids))
 	for _, id := range ids {
-		file, err := a.filesRepo.GetMetaByID(ctx, id)
-		if err != nil {
-			list[id] = &files.File{Error: err.Error()}
-			slog.Error(err.Error())
+		file, err := a.filesRepo.GetMetaByID(ctx, id, viewerID(userID))
+		if errors.Is(err, pgx.ErrNoRows) {
+			list[id] = &files.File{Error: "file not found"}
 			continue
+		}
+		if err != nil {
+			return nil, err
 		}
 
 		list[id] = file
@@ -148,29 +145,30 @@ func (a *Application) ReadBatchFiles(ctx context.Context, userID int64, ids []in
 	return list, nil
 }
 
-func (a *Application) ReadFile(ctx context.Context, id int64, name string, public bool) (file *files.File, err error) {
-	slog.Debug("read file", slog.Int64("id", id), slog.String("name", name), slog.Bool("public", public))
-
+func (a *Application) ReadFile(ctx context.Context, id, userID int64, name string) (*files.File, error) {
 	if name != "" {
-		file, err = a.filesRepo.GetMetaByName(ctx, name)
-	} else {
-		file, err = a.filesRepo.GetMetaByID(ctx, id)
+		return a.filesRepo.GetMetaByName(ctx, name, viewerID(userID))
 	}
 
-	if err != nil {
-		return nil, err
-	}
-
-	if file.Private && public {
-		return nil, errors.New("cannot read private file")
-	}
-
-	return file, nil
+	return a.filesRepo.GetMetaByID(ctx, id, viewerID(userID))
 }
 
-func (a *Application) ReadFileStream(ctx context.Context, oid int32, writer io.Writer) (err error) {
-	slog.Debug("read file stream", slog.Int("oid", int(oid)))
-	return a.filesRepo.ReadFile(ctx, oid, writer)
+type FileWriter interface {
+	io.Writer
+	WriteMetadata(*files.File) error
+}
+
+func (a *Application) ReadFileStream(ctx context.Context, id, userID int64, name string, writer FileWriter) error {
+	file, err := a.ReadFile(ctx, id, userID, name)
+	if err != nil {
+		return err
+	}
+
+	if err := writer.WriteMetadata(file); err != nil {
+		return err
+	}
+
+	return a.filesRepo.ReadFile(ctx, file.Oid, writer)
 }
 
 func (a *Application) WriteFileStream(ctx context.Context, userID, id int64, private bool, name, description, mime string, reader io.Reader) (size int64, err error) {
@@ -186,7 +184,7 @@ func (a *Application) WriteFileStream(ctx context.Context, userID, id int64, pri
 	createdAt := time.Now().UTC().Format(time.RFC3339)
 	updatedAt := time.Now().UTC().Format(time.RFC3339)
 
-	size, err = a.filesRepo.SaveFile(context.TODO(), reader, userID, id, private, name, description, mime, createdAt, updatedAt)
+	size, err = a.filesRepo.SaveFile(ctx, reader, userID, id, private, name, description, mime, createdAt, updatedAt)
 	if err != nil {
 		return
 	}
@@ -196,17 +194,12 @@ func (a *Application) WriteFileStream(ctx context.Context, userID, id int64, pri
 		return 0, err
 	}
 
-	err = a.publisher.Publish(context.TODO(), event)
-	if err != nil {
-		return
-	}
-
-	return
+	return size, a.publisher.Publish(ctx, event)
 }
 
 func (a *Application) ListFiles(ctx context.Context, userID int64, limit, offset int32, ascending, private bool) (list []*files.File, isLastPage bool, err error) {
 	slog.Debug("list files", slog.Int64("user_id", userID), slog.Int("limit", int(limit)), slog.Int("offset", int(offset)), slog.Bool("private", private))
-	return a.filesRepo.ListFiles(ctx, userID, limit, offset, ascending, private)
+	return a.filesRepo.ListFiles(ctx, userID, limit, offset, ascending, private && viewerID(userID) != 0)
 }
 
 func (a *Application) PublishFiles(ctx context.Context, userID int64, ids []int64) (err error) {
@@ -219,12 +212,12 @@ func (a *Application) PublishFiles(ctx context.Context, userID int64, ids []int6
 		return err
 	}
 
-	err = a.filesRepo.PublishFiles(ctx, userID, ids, updatedAt)
+	err = a.filesRepo.SetPrivate(ctx, userID, ids, false, updatedAt)
 	if err != nil {
 		return
 	}
 
-	return a.publisher.Publish(context.TODO(), event)
+	return a.publisher.Publish(ctx, event)
 }
 
 func (a *Application) PrivateFiles(ctx context.Context, userID int64, ids []int64) (err error) {
@@ -237,12 +230,12 @@ func (a *Application) PrivateFiles(ctx context.Context, userID int64, ids []int6
 		return err
 	}
 
-	err = a.filesRepo.PrivateFiles(ctx, userID, ids, updatedAt)
+	err = a.filesRepo.SetPrivate(ctx, userID, ids, true, updatedAt)
 	if err != nil {
 		return
 	}
 
-	return a.publisher.Publish(context.TODO(), event)
+	return a.publisher.Publish(ctx, event)
 }
 
 func (a *Application) DeleteFiles(ctx context.Context, userID int64, ids []int64) (err error) {
@@ -258,10 +251,10 @@ func (a *Application) DeleteFiles(ctx context.Context, userID int64, ids []int64
 		return
 	}
 
-	err = a.messagesRepo.DeleteFiles(ctx, ids)
+	err = a.messagesRepo.DeleteFiles(ctx, userID, ids)
 	if err != nil {
 		return
 	}
 
-	return a.publisher.Publish(context.TODO(), event)
+	return a.publisher.Publish(ctx, event)
 }

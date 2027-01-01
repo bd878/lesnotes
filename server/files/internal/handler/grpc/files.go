@@ -1,19 +1,23 @@
 package grpc
 
 import (
-	"io"
-	"context"
 	"bytes"
-	"sync"
+	"context"
 	"errors"
+	"io"
+	"sync"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/bd878/gallery/server/api/files"
+	"github.com/bd878/gallery/server/files/internal/controller/application"
 )
 
 type FilesController interface {
 	ReadBatchFiles(ctx context.Context, userID int64, ids []int64) (dict map[int64]*files.File, err error)
-	ReadFile(ctx context.Context, id int64, name string, public bool) (file *files.File, err error)
-	ReadFileStream(ctx context.Context, oid int32, writer io.Writer) (err error)
+	ReadFile(ctx context.Context, id, userID int64, name string) (file *files.File, err error)
+	ReadFileStream(ctx context.Context, id, userID int64, name string, writer application.FileWriter) (err error)
 	WriteFileStream(ctx context.Context, userID, id int64, private bool, name, description, mime string, reader io.Reader) (size int64, err error)
 	ListFiles(ctx context.Context, userID int64, limit, offset int32, ascending, private bool) (list []*files.File, isLastPage bool, err error)
 	PublishFiles(ctx context.Context, userID int64, ids []int64) (err error)
@@ -27,39 +31,44 @@ type Handler struct {
 	controller FilesController
 }
 
-func NewFilesHandler(ctrl FilesController) *Handler {
-	return &Handler{
-		controller:  ctrl,
-	}
+func NewFilesHandler(controller FilesController) *Handler {
+	return &Handler{controller: controller}
 }
 
-func (h *Handler) ReadBatchFiles(ctx context.Context, req *files.ReadBatchFilesRequest) (resp *files.ReadBatchFilesResponse, err error) {
-	dict, err := h.controller.ReadBatchFiles(ctx, req.UserId, req.Ids)
+func fileError(err error) error {
+	if errors.Is(err, application.ErrFileNotFound) {
+		return status.Error(codes.NotFound, "file not found")
+	}
+
+	return err
+}
+
+func (h *Handler) ReadBatchFiles(ctx context.Context, req *files.ReadBatchFilesRequest) (*files.ReadBatchFilesResponse, error) {
+	list, err := h.controller.ReadBatchFiles(ctx, req.UserId, req.Ids)
 	if err != nil {
 		return nil, err
 	}
 
-	resp = &files.ReadBatchFilesResponse{
-		Files: dict,
-	}
-
-	return
+	return &files.ReadBatchFilesResponse{Files: list}, nil
 }
 
 func (h *Handler) ReadFile(ctx context.Context, req *files.ReadFileRequest) (*files.File, error) {
-	file, err := h.controller.ReadFile(ctx, req.Id, req.Name, req.Public)
-	if err != nil {
-		return nil, err
+	userID := req.UserId
+	if req.Public {
+		userID = 0
 	}
 
-	return file, nil
+	file, err := h.controller.ReadFile(ctx, req.Id, userID, req.Name)
+	return file, fileError(err)
 }
 
 type streamWriter struct {
 	files.Files_ReadFileStreamServer
 }
 
-var _ io.Writer = (*streamWriter)(nil)
+func (w *streamWriter) WriteMetadata(file *files.File) error {
+	return w.Send(&files.FileData{Data: &files.FileData_File{File: file}})
+}
 
 func (w *streamWriter) Write(p []byte) (n int, err error) {
 	err = w.Send(&files.FileData{
@@ -71,32 +80,15 @@ func (w *streamWriter) Write(p []byte) (n int, err error) {
 	return len(p), err
 }
 
-func (h *Handler) ReadFileStream(params *files.ReadFileStreamRequest, stream files.Files_ReadFileStreamServer) (err error) {
-	file, err := h.controller.ReadFile(context.TODO(), params.Id, params.Name, params.Public)
-	if err != nil {
-		return err
+func (h *Handler) ReadFileStream(req *files.ReadFileStreamRequest, stream files.Files_ReadFileStreamServer) error {
+	ctx := stream.Context()
+	userID := req.UserId
+	if req.Public {
+		userID = 0
 	}
 
-	err = stream.Send(&files.FileData{
-		Data: &files.FileData_File{
-			File: &files.File{
-				Id:             file.Id,
-				Oid:            file.Oid,
-				UserId:         file.UserId,
-				Name:           file.Name,
-				Mime:           file.Mime,
-				CreatedAt:      file.CreatedAt,
-				UpdatedAt:      file.UpdatedAt,
-				Private:        file.Private,
-				Size:           file.Size,
-			},
-		},
-	})
-	if err != nil {
-		return
-	}
-
-	return h.controller.ReadFileStream(context.TODO(), file.Oid, &streamWriter{stream})
+	err := h.controller.ReadFileStream(ctx, req.Id, userID, req.Name, &streamWriter{stream})
+	return fileError(err)
 }
 
 type streamReader struct {
@@ -125,6 +117,10 @@ func (r *streamReader) Read(p []byte) (n int, err error) {
 		return 0, errors.New("file data chunk expected, wrong format")
 	}
 
+	if len(chunk.Chunk) == 0 {
+		return 0, errors.New("empty file chunk")
+	}
+
 	_, err = r.buf.Write(chunk.Chunk)
 	if err != nil {
 		return 0, err
@@ -140,75 +136,61 @@ func (h *Handler) SaveFileStream(stream files.Files_SaveFileStreamServer) (err e
 	}
 
 	file, ok := meta.Data.(*files.FileData_File)
-	if !ok {
+	if !ok || file.File == nil {
 		return errors.New("wrong format: file meta expected")
 	}
 
-	_, err = h.controller.WriteFileStream(context.TODO(), file.File.UserId, file.File.Id, file.File.Private,
+	ctx := stream.Context()
+	_, err = h.controller.WriteFileStream(ctx, file.File.UserId, file.File.Id, file.File.Private,
 		file.File.Name, file.File.Description, file.File.Mime, &streamReader{Files_SaveFileStreamServer: stream})
 	if err != nil {
-		return
+		return err
 	}
 
 	return stream.SendAndClose(&files.SaveFileStreamResponse{})
 }
 
-func (h *Handler) ListFiles(ctx context.Context, req *files.ListFilesRequest) (resp *files.ListFilesResponse, err error) {
+func (h *Handler) ListFiles(ctx context.Context, req *files.ListFilesRequest) (*files.ListFilesResponse, error) {
 	list, isLastPage, err := h.controller.ListFiles(ctx, req.UserId, req.Limit, req.Offset, req.Asc, req.Private)
 	if err != nil {
 		return nil, err
 	}
 
-	resp = &files.ListFilesResponse{
-		Files:      list,
-		IsLastPage: isLastPage,
-	}
-
-	return
+	return &files.ListFilesResponse{Files: list, IsLastPage: isLastPage}, nil
 }
 
-func (h *Handler) PublishFiles(ctx context.Context, req *files.PublishFilesRequest) (resp *files.PublishFilesResponse, err error) {
-	err = h.controller.PublishFiles(ctx, req.UserId, req.Ids)
+func (h *Handler) PublishFiles(ctx context.Context, req *files.PublishFilesRequest) (*files.PublishFilesResponse, error) {
+	err := h.controller.PublishFiles(ctx, req.UserId, req.Ids)
 	if err != nil {
-		return nil, err
+		return nil, fileError(err)
 	}
 
-	resp = &files.PublishFilesResponse{}
-
-	return
+	return &files.PublishFilesResponse{}, nil
 }
 
-func (h *Handler) PrivateFiles(ctx context.Context, req *files.PrivateFilesRequest) (resp *files.PrivateFilesResponse, err error) {
-	err = h.controller.PrivateFiles(ctx, req.UserId, req.Ids)
+func (h *Handler) PrivateFiles(ctx context.Context, req *files.PrivateFilesRequest) (*files.PrivateFilesResponse, error) {
+	err := h.controller.PrivateFiles(ctx, req.UserId, req.Ids)
 	if err != nil {
-		return nil, err
+		return nil, fileError(err)
 	}
 
-	resp = &files.PrivateFilesResponse{}
-
-	return
+	return &files.PrivateFilesResponse{}, nil
 }
 
-func (h *Handler) DeleteFiles(ctx context.Context, req *files.DeleteFilesRequest) (resp *files.DeleteFilesResponse, err error) {
-	err = h.controller.DeleteFiles(ctx, req.UserId, req.Ids)
+func (h *Handler) DeleteFiles(ctx context.Context, req *files.DeleteFilesRequest) (*files.DeleteFilesResponse, error) {
+	err := h.controller.DeleteFiles(ctx, req.UserId, req.Ids)
 	if err != nil {
-		return nil, err
+		return nil, fileError(err)
 	}
 
-	resp = &files.DeleteFilesResponse{}
-
-	return
+	return &files.DeleteFilesResponse{}, nil
 }
 
-func (h *Handler) ReadMessageFiles(ctx context.Context, req *files.ReadMessageFilesRequest) (resp *files.ReadMessageFilesResponse, err error) {
+func (h *Handler) ReadMessageFiles(ctx context.Context, req *files.ReadMessageFilesRequest) (*files.ReadMessageFilesResponse, error) {
 	list, err := h.controller.ReadMessageFiles(ctx, req.Id, req.UserIds)
 	if err != nil {
 		return nil, err
 	}
 
-	resp = &files.ReadMessageFilesResponse{
-		Files: list,
-	}
-
-	return
+	return &files.ReadMessageFilesResponse{Files: list}, nil
 }

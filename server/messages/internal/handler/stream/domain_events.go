@@ -142,6 +142,7 @@ func (h domainHandler[T]) onMessageUpdated(ctx context.Context, event ddd.Event)
 		Id:        payload.ID,
 		UserId:    payload.UserID,
 		FileIds:   payload.FileIDs,
+		Private:   payload.Private,
 		Text:      payload.Text,
 		Title:     payload.Title,
 		Name:      payload.Name,

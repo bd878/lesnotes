@@ -252,9 +252,26 @@ func (s MessagesController) UpdateMessage(ctx context.Context, id int64, text, t
 	logValues = append(logValues, slog.String("file_ids", fmt.Sprintf("%v", fileIDs)))
 	slog.Debug("update message", logValues...)
 
+	var private *bool
+	if len(fileIDs) > 0 {
+		resp, err := s.client.ReadMessage(ctx, &messages.ReadMessageRequest{
+			Id:      id,
+			UserIds: []int64{userID},
+		})
+		if err != nil {
+			return err
+		}
+
+		if resp.Message == nil || resp.Message.UserId != userID {
+			return status.Error(codes.PermissionDenied, "you do not own the message")
+		}
+
+		private = &resp.Message.Private
+	}
+
 	updatedAt := time.Now().UTC().Format(time.RFC3339)
 
-	event, err := domain.UpdateMessage(id, text, title, fileIDs, userID, name, updatedAt)
+	event, err := domain.UpdateMessage(id, text, title, fileIDs, userID, name, private, updatedAt)
 	if err != nil {
 		return err
 	}

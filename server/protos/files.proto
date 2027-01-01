@@ -48,6 +48,7 @@ message ReadFileStreamRequest {
 	int64    id = 1;
 	string   name = 2;
 	bool     public = 3;
+	int64    user_id = 4;
 }
 
 message ListFilesRequest {
@@ -71,11 +72,12 @@ message ReadFileRequest {
 	int64    id = 1;
 	string   name = 2;
 	bool     public = 3;
+	int64    user_id = 4;
 }
 
 message ReadMessageFilesRequest {
 	int64    id = 1;
-	repeated int64 user_ids = 2;
+	repeated int64 user_ids = 2; // Viewer first, then the message owner.
 }
 
 message ReadMessageFilesResponse {

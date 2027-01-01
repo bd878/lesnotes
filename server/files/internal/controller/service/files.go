@@ -13,6 +13,7 @@ import (
 
 	"github.com/bd878/gallery/server/api/files"
 	"github.com/bd878/gallery/server/files/pkg/model"
+	users "github.com/bd878/gallery/server/users/pkg/model"
 )
 
 type Config struct {
@@ -72,14 +73,15 @@ func (s *streamReader) Read(p []byte) (int, error) {
 	return s.buf.Read(p)
 }
 
-func (f *Files) ReadFileStream(ctx context.Context, id int64, fileName string, public bool) (result *model.File, reader io.Reader, err error) {
+func (f *Files) ReadFileStream(ctx context.Context, id, userID int64, fileName string) (result *model.File, reader io.Reader, err error) {
 
-	slog.Info("read file stream", "id", id, "name", fileName, "public", public)
+	slog.Info("read file stream", "id", id, "name", fileName, "user_id", userID)
 
 	stream, err := f.client.ReadFileStream(ctx, &files.ReadFileStreamRequest{
 		Id:     id,
 		Name:   fileName,
-		Public: public,
+		UserId: userID,
+		Public: userID == users.PublicUserID,
 	})
 	if err != nil {
 		return nil, nil, err
@@ -103,13 +105,14 @@ func (f *Files) ReadFileStream(ctx context.Context, id int64, fileName string, p
 	return model.FileFromProto(meta.File), reader, nil
 }
 
-func (f *Files) ReadFileMeta(ctx context.Context, id, userID int64, public bool) (result *model.File, err error) {
+func (f *Files) ReadFileMeta(ctx context.Context, id, userID int64) (result *model.File, err error) {
 
-	slog.Info("read file meta", "id", id, "user_id", userID, "public", public)
+	slog.Info("read file meta", "id", id, "user_id", userID)
 
 	resp, err := f.client.ReadFile(ctx, &files.ReadFileRequest{
 		Id:     id,
-		Public: public,
+		UserId: userID,
+		Public: userID == users.PublicUserID,
 	})
 	if err != nil {
 		return nil, err
@@ -149,18 +152,17 @@ func (f *Files) SaveFileStream(ctx context.Context, fileStream io.Reader, id, us
 	buffer := make([]byte, 1024)
 	for {
 		n, err := fileStream.Read(buffer)
+		if n > 0 {
+			if sendErr := stream.Send(&files.FileData{
+				Data: &files.FileData_Chunk{Chunk: buffer[:n]},
+			}); sendErr != nil {
+				return sendErr
+			}
+		}
+
 		if err == io.EOF {
 			break
 		}
-		if err != nil {
-			return err
-		}
-
-		err = stream.Send(&files.FileData{
-			Data: &files.FileData_Chunk{
-				Chunk: buffer[:n],
-			},
-		})
 		if err != nil {
 			return err
 		}

@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/bd878/gallery/server/internal/system"
 	"github.com/bd878/gallery/server/files"
 	"github.com/bd878/gallery/server/files/config"
 	"github.com/bd878/gallery/server/files/migrations"
+	"github.com/bd878/gallery/server/internal/system"
 )
 
 func init() {
@@ -29,20 +29,20 @@ func main() {
 	cfg := config.Load(flag.Arg(0))
 
 	s, err := system.NewSystem(system.Config{
-		RpcAddr:               cfg.RpcAddr,
-		NodeName:              cfg.NodeName,
-		LogLevel:              cfg.LogLevel,
-		NatsAddr:              cfg.NatsAddr,
-		NatsStream: cfg.NatsStream,
-		PGConn:                cfg.PGConn,
-		GooseTableName:        cfg.GooseTableName,
+		RpcAddr:        cfg.RpcAddr,
+		NodeName:       cfg.NodeName,
+		LogLevel:       cfg.LogLevel,
+		NatsAddr:       cfg.NatsAddr,
+		NatsStream:     cfg.NatsStream,
+		PGConn:         cfg.PGConn,
+		GooseTableName: cfg.GooseTableName,
 	})
 	if err != nil {
 		panic(err)
 	}
 
 	defer func(db *sql.DB) {
-		if err1 := db.Close(); err != nil {
+		if err1 := db.Close(); err1 != nil {
 			fmt.Fprintln(os.Stderr, "failed to close db", err1)
 		}
 	}(s.DB())
@@ -52,7 +52,7 @@ func main() {
 		panic(err)
 	}
 
-	err = files.Root(s.Waiter().Context(), cfg, s)
+	err = files.Root(s)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "server exited %v\n", err)
 		panic(err)

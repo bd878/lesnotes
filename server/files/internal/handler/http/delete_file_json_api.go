@@ -67,7 +67,7 @@ func (h *Handler) DeleteFileJsonAPI(w http.ResponseWriter, req *http.Request) (e
 func (h *Handler) deleteFile(ctx context.Context, w http.ResponseWriter, userID, id int64) (err error) {
 	err = h.controller.DeleteFile(ctx, id, userID)
 	if err != nil {
-		response.WriteError(w, http.StatusInternalServerError, server.ErrorCode{
+		response.WriteError(w, fileErrorStatus(err), server.ErrorCode{
 			Code:    files.CodeDeleteFailed,
 			Explain: "failed to delete file",
 		})

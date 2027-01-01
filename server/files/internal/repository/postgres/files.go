@@ -2,366 +2,167 @@ package postgres
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
-	"log/slog"
-	"os"
-	"strings"
 	"time"
 
-	"github.com/bd878/gallery/server/api/files"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/bd878/gallery/server/api/files"
 )
 
 type FilesRepository struct {
+	tx        pgx.Tx
 	tableName string
-	pool      *pgxpool.Pool
 }
 
-func NewFilesRepository(pool *pgxpool.Pool, tableName string) *FilesRepository {
-	return &FilesRepository{
-		tableName: tableName,
-		pool:      pool,
-	}
+func NewFilesRepository(tx pgx.Tx, tableName string) *FilesRepository {
+	return &FilesRepository{tx: tx, tableName: tableName}
 }
 
-func (r *FilesRepository) SaveFile(ctx context.Context, reader io.Reader, userID, id int64, private bool, name, description, mime, createdAt, updatedAt string) (size int64, err error) {
+func (r *FilesRepository) SaveFile(ctx context.Context, reader io.Reader, userID, id int64, private bool, name, description, mime, createdAt, updatedAt string) (int64, error) {
 	const query = "INSERT INTO %s(id, owner_id, name, description, private, oid, mime, size, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
-	const createdAtQuery = "SELECT created_at FROM %s WHERE id = $1"
 
-	var tx pgx.Tx
-	tx, err = r.pool.BeginTx(ctx, pgx.TxOptions{})
-	if err != nil {
-		return 0, err
-	}
-	defer func() {
-		p := recover()
-		switch {
-		case p != nil:
-			_ = tx.Rollback(ctx)
-			panic(p)
-		case err != nil:
-			fmt.Fprintf(os.Stderr, "[SaveFile]: rollback with error: %v\n", err)
-			err = tx.Rollback(ctx)
-		default:
-			err = tx.Commit(ctx)
-		}
-	}()
-
-	var oid uint32
-	lb := tx.LargeObjects()
-	oid, err = lb.Create(ctx, 0)
-	if err != nil {
-		slog.Error(err.Error())
-		return
-	}
-
-	object, err := lb.Open(ctx, oid, pgx.LargeObjectModeWrite)
-	defer object.Close()
+	objects := r.tx.LargeObjects()
+	oid, err := objects.Create(ctx, 0)
 	if err != nil {
 		return 0, err
 	}
 
-	size, err = io.Copy(object, reader)
+	object, err := objects.Open(ctx, oid, pgx.LargeObjectModeWrite)
 	if err != nil {
-		return
+		return 0, err
 	}
 
-	_, err = tx.Exec(ctx, r.table(query), id, userID, name, description, private, oid, mime, size, createdAt, updatedAt)
+	size, err := io.Copy(object, reader)
+	if err != nil {
+		return 0, err
+	}
+	if err := object.Close(); err != nil {
+		return 0, err
+	}
 
-	return
+	_, err = r.tx.Exec(ctx, r.table(query), id, userID, name, description, private, oid, mime, size, createdAt, updatedAt)
+	return size, err
 }
 
-func (r *FilesRepository) GetMetaByID(ctx context.Context, id int64) (file *files.File, err error) {
-	query := "SELECT owner_id, name, description, private, oid, mime, size, created_at, updated_at FROM %s WHERE id = $1"
+func scanFile(row pgx.Row) (*files.File, error) {
+	file := &files.File{}
+	var createdAt, updatedAt time.Time
 
-	file = &files.File{
-		Id: id,
-	}
-
-	var createdAt, updatedAt *time.Time
-	err = r.pool.QueryRow(ctx, r.table(query), id).Scan(&file.UserId, &file.Name, &file.Description,
-		&file.Private, &file.Oid, &file.Mime, &file.Size, &createdAt, &updatedAt)
+	err := row.Scan(&file.Id, &file.UserId, &file.Name, &file.Description, &file.Private,
+		&file.Oid, &file.Mime, &file.Size, &createdAt, &updatedAt)
 	if err != nil {
-		return
+		return nil, err
 	}
 
 	file.CreatedAt = createdAt.Format(time.RFC3339)
 	file.UpdatedAt = updatedAt.Format(time.RFC3339)
 
-	return
+	return file, nil
 }
 
-func (r *FilesRepository) GetMetaByName(ctx context.Context, fileName string) (file *files.File, err error) {
-	query := "SELECT owner_id, id, description, private, oid, mime, size, created_at, updated_at FROM %s WHERE name = $1"
+func (r *FilesRepository) GetMetaByID(ctx context.Context, id, viewerID int64) (*files.File, error) {
+	const query = `
+SELECT id, owner_id, name, description, private, oid, mime, size, created_at, updated_at
+FROM %s WHERE id = $1 AND (NOT private OR owner_id = NULLIF($2::bigint, 0))
+`
 
-	file = &files.File{
-		Name: fileName,
-	}
-
-	var createdAt, updatedAt *time.Time
-	err = r.pool.QueryRow(ctx, r.table(query), fileName).Scan(&file.UserId, &file.Id,
-		&file.Description, &file.Private, &file.Oid, &file.Mime, &file.Size, &createdAt, &updatedAt)
-	if err != nil {
-		return
-	}
-
-	file.CreatedAt = createdAt.Format(time.RFC3339)
-	file.UpdatedAt = updatedAt.Format(time.RFC3339)
-
-	return
+	return scanFile(r.tx.QueryRow(ctx, r.table(query), id, viewerID))
 }
 
-func (r *FilesRepository) ListFiles(ctx context.Context, userID int64, limit, offset int32, ascending, private bool) (list []*files.File, isLastPage bool, err error) {
-	var tx pgx.Tx
-	tx, err = r.pool.BeginTx(ctx, pgx.TxOptions{})
+func (r *FilesRepository) GetMetaByName(ctx context.Context, name string, viewerID int64) (*files.File, error) {
+	const query = `
+SELECT id, owner_id, name, description, private, oid, mime, size, created_at, updated_at
+FROM %s WHERE name = $1 AND (NOT private OR owner_id = NULLIF($2::bigint, 0))
+ORDER BY (owner_id = $2) DESC, id LIMIT 1
+`
+
+	return scanFile(r.tx.QueryRow(ctx, r.table(query), name, viewerID))
+}
+
+func (r *FilesRepository) ListFiles(ctx context.Context, userID int64, limit, offset int32, ascending, private bool) ([]*files.File, bool, error) {
+	const query = `
+SELECT id, owner_id, name, description, private, 0, mime, size, created_at, updated_at
+FROM %s WHERE owner_id = $1 AND ($2 OR NOT private)
+ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4
+`
+
+	if limit < 0 {
+		return nil, false, fmt.Errorf("invalid file limit %d", limit)
+	}
+
+	rows, err := r.tx.Query(ctx, r.table(query), userID, private, int64(limit)+1, offset)
 	if err != nil {
 		return nil, false, err
 	}
-	defer func() {
-		p := recover()
-		switch {
-		case p != nil:
-			_ = tx.Rollback(ctx)
-			panic(p)
-		case err != nil:
-			fmt.Fprintf(os.Stderr, "[ListFiles]: rollback with error: %v\n", err)
-			err = tx.Rollback(ctx)
-		default:
-			err = tx.Commit(ctx)
-		}
-	}()
 
-	var rows pgx.Rows
-
-	// TODO: handle ascending field
-	if private {
-		// list all : private and public
-		rows, err = tx.Query(ctx, r.table("SELECT id, name, description, private, mime, size, created_at, updated_at FROM %s WHERE owner_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3"), userID, limit, offset)
-	} else {
-		// list public only (not private)
-		rows, err = tx.Query(ctx, r.table("SELECT id, name, description, private, mime, size, created_at, updated_at FROM %s WHERE owner_id = $1 AND private = false ORDER BY created_at DESC LIMIT $2 OFFSET $3"), userID, limit, offset)
-	}
-
-	defer rows.Close()
+	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (*files.File, error) {
+		return scanFile(row)
+	})
 	if err != nil {
-		return
+		return nil, false, err
 	}
 
-	list = make([]*files.File, 0)
-	for rows.Next() {
-		var createdAt, updatedAt time.Time
-
-		file := &files.File{
-			UserId: userID,
-		}
-
-		err = rows.Scan(&file.Id, &file.Name, &file.Description, &file.Private, &file.Mime, &file.Size, &createdAt, &updatedAt)
-		if err != nil {
-			return
-		}
-
-		file.CreatedAt = createdAt.Format(time.RFC3339)
-		file.UpdatedAt = updatedAt.Format(time.RFC3339)
-
-		list = append(list, file)
+	if len(list) > int(limit) {
+		return list[:limit], false, nil
 	}
 
-	if err = rows.Err(); err != nil {
-		return
-	}
-
-	if int32(len(list)) < limit {
-		isLastPage = true
-	} else {
-		var count int32
-		err = tx.QueryRow(ctx, r.table("SELECT COUNT(*) FROM %s WHERE owner_id = $1"), userID).Scan(&count)
-		if err != nil {
-			return
-		}
-
-		if count <= offset+limit {
-			isLastPage = true
-		}
-	}
-
-	return
+	return list, true, nil
 }
 
-func (r *FilesRepository) ReadBatchFiles(ctx context.Context, fileIDs []int64) (list []*files.File, err error) {
-	var tx pgx.Tx
-	tx, err = r.pool.BeginTx(ctx, pgx.TxOptions{})
-	if err != nil {
-		return
-	}
-	defer func() {
-		p := recover()
-		switch {
-		case p != nil:
-			_ = tx.Rollback(ctx)
-			panic(p)
-		case err != nil:
-			fmt.Fprintf(os.Stderr, "[ReadBatchFiles]: rollback with error: %v\n", err)
-			err = tx.Rollback(ctx)
-		default:
-			err = tx.Commit(ctx)
-		}
-	}()
-
-	list = make([]*files.File, 0)
-	if len(fileIDs) == 0 {
-		return
-	}
-
-	var rows pgx.Rows
-
-	var order string
-	pairs := make([]string, len(fileIDs))
-	for i, fileID := range fileIDs {
-		pairs[i] = fmt.Sprintf("(%d, %d)", fileID, i)
-	}
-	order = strings.Join(pairs, ",")
-
-	query := r.table(`SELECT m.id, m.owner_id, m.name, m.private, m.created_at, m.updated_at, m.size, m.mime, m.description FROM %s m `) +
-		fmt.Sprintf(` JOIN (VALUES %s) AS x(id, ordering) ON m.id = x.id ORDER BY x.ordering ASC`, order)
-
-	rows, err = tx.Query(ctx, query)
-	defer rows.Close()
-	if err != nil {
-		return
-	}
-
-	for rows.Next() {
-		file := &files.File{}
-
-		var createdAt, updatedAt *time.Time
-
-		err = rows.Scan(&file.Id, &file.UserId, &file.Name, &file.Private, &createdAt, &updatedAt,
-			&file.Size, &file.Mime, &file.Description)
-		if err != nil {
-			return
-		}
-
-		file.CreatedAt = createdAt.Format(time.RFC3339)
-		file.UpdatedAt = updatedAt.Format(time.RFC3339)
-
-		list = append(list, file)
-	}
-
-	if err = rows.Err(); err != nil {
-		return
-	}
-
-	return
-}
-
-func (r *FilesRepository) ReadFile(ctx context.Context, oid int32, writer io.Writer) (err error) {
-	var tx pgx.Tx
-	tx, err = r.pool.BeginTx(ctx, pgx.TxOptions{})
-	if err != nil {
-		return err
-	}
-	defer func() {
-		p := recover()
-		switch {
-		case p != nil:
-			_ = tx.Rollback(ctx)
-			panic(p)
-		case err != nil:
-			fmt.Fprintf(os.Stderr, "[ReadFile]: rollback with error: %v\n", err)
-			err = tx.Rollback(ctx)
-		default:
-			err = tx.Commit(ctx)
-		}
-	}()
-
-	lb := tx.LargeObjects()
-	object, err := lb.Open(ctx, uint32(oid), pgx.LargeObjectModeRead)
-	defer object.Close()
+func (r *FilesRepository) ReadFile(ctx context.Context, oid int32, writer io.Writer) error {
+	objects := r.tx.LargeObjects()
+	object, err := objects.Open(ctx, uint32(oid), pgx.LargeObjectModeRead)
 	if err != nil {
 		return err
 	}
 
-	_, err = io.Copy(writer, object)
+	if _, err := io.Copy(writer, object); err != nil {
+		return err
+	}
 
-	return
+	return object.Close()
 }
 
-func (r *FilesRepository) DeleteFiles(ctx context.Context, ownerID int64, ids []int64) (err error) {
-	const query = "SELECT oid FROM %s WHERE owner_id = $1 AND id = $2"
-	const deleteQuery = "DELETE FROM %s WHERE owner_id = $1 AND id = $2"
+func (r *FilesRepository) DeleteFiles(ctx context.Context, ownerID int64, ids []int64) error {
+	const query = "DELETE FROM %s WHERE owner_id = $1 AND id = ANY($2::bigint[]) RETURNING oid"
 
-	var tx pgx.Tx
-	tx, err = r.pool.BeginTx(ctx, pgx.TxOptions{})
+	rows, err := r.tx.Query(ctx, r.table(query), ownerID, ids)
 	if err != nil {
 		return err
 	}
-	defer func() {
-		p := recover()
-		switch {
-		case p != nil:
-			_ = tx.Rollback(ctx)
-			panic(p)
-		case err != nil:
-			if errors.Is(err, pgx.ErrNoRows) {
-				return
-			} else {
-				fmt.Fprintf(os.Stderr, "[DeleteFiles]: rollback with error: %v\n", err)
-				err = tx.Rollback(ctx)
-			}
-		default:
-			err = tx.Commit(ctx)
-		}
-	}()
 
-	for _, id := range ids {
-		var oid int
-		err = tx.QueryRow(ctx, r.table(query), ownerID, id).Scan(&oid)
-		if err != nil {
-			return
-		}
+	oids, err := pgx.CollectRows(rows, pgx.RowTo[int32])
+	if err != nil {
+		return err
+	}
+	if len(oids) != len(ids) {
+		return pgx.ErrNoRows
+	}
 
-		lb := tx.LargeObjects()
-		err = lb.Unlink(ctx, uint32(oid))
-		if err != nil {
-			return
-		}
-
-		result, err := tx.Exec(ctx, r.table(deleteQuery), ownerID, id)
-		if err != nil {
+	objects := r.tx.LargeObjects()
+	for _, oid := range oids {
+		if err := objects.Unlink(ctx, uint32(oid)); err != nil {
 			return err
 		}
-
-		if result.RowsAffected() != 1 {
-			return fmt.Errorf("no rows owner_id %d id %d\n", ownerID, id)
-		}
 	}
 
-	return
+	return nil
 }
 
-func (r *FilesRepository) PrivateFiles(ctx context.Context, userID int64, ids []int64, updatedAt string) (err error) {
-	for _, id := range ids {
-		_, err = r.pool.Exec(ctx, r.table("UPDATE %s SET private = true, updated_at = $3 WHERE owner_id = $1 AND id = $2"), userID, id, updatedAt)
-		if err != nil {
-			return
-		}
+func (r *FilesRepository) SetPrivate(ctx context.Context, userID int64, ids []int64, private bool, updatedAt string) error {
+	const query = "UPDATE %s SET private = $3, updated_at = $4 WHERE owner_id = $1 AND id = ANY($2::bigint[])"
+
+	tag, err := r.tx.Exec(ctx, r.table(query), userID, ids, private, updatedAt)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != int64(len(ids)) {
+		return pgx.ErrNoRows
 	}
 
-	return
-}
-
-func (r *FilesRepository) PublishFiles(ctx context.Context, userID int64, ids []int64, updatedAt string) (err error) {
-	for _, id := range ids {
-		_, err = r.pool.Exec(ctx, r.table("UPDATE %s SET private = false, updated_at = $3 WHERE owner_id = $1 AND id = $2"), userID, id, updatedAt)
-		if err != nil {
-			return
-		}
-	}
-
-	return
+	return nil
 }
 
 func (r FilesRepository) table(query string) string {

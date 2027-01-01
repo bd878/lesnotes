@@ -40,6 +40,7 @@ message MessageUpdated {
 	optional string  name = 5;
 	string updated_at = 6;
 	repeated int64 file_ids = 7;
+	optional bool private = 8;
 }
 
 message MessagesPublished {

@@ -274,6 +274,7 @@ type MessageUpdated struct {
 	Name          *string                `protobuf:"bytes,5,opt,name=name,proto3,oneof" json:"name,omitempty"`
 	UpdatedAt     string                 `protobuf:"bytes,6,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	FileIds       []int64                `protobuf:"varint,7,rep,packed,name=file_ids,json=fileIds,proto3" json:"file_ids,omitempty"`
+	Private       *bool                  `protobuf:"varint,8,opt,name=private,proto3,oneof" json:"private,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -355,6 +356,13 @@ func (x *MessageUpdated) GetFileIds() []int64 {
 		return x.FileIds
 	}
 	return nil
+}
+
+func (x *MessageUpdated) GetPrivate() bool {
+	if x != nil && x.Private != nil {
+		return *x.Private
+	}
+	return false
 }
 
 type MessagesPublished struct {
@@ -506,7 +514,7 @@ const file_protos_messages_messages_proto_rawDesc = "" +
 	"updated_at\x18\x04 \x01(\tR\tupdatedAt\"9\n" +
 	"\x0eMessageDeleted\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userId\"\xdc\x01\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\"\x87\x02\n" +
 	"\x0eMessageUpdated\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x17\n" +
@@ -515,10 +523,13 @@ const file_protos_messages_messages_proto_rawDesc = "" +
 	"\x04name\x18\x05 \x01(\tH\x02R\x04name\x88\x01\x01\x12\x1d\n" +
 	"\n" +
 	"updated_at\x18\x06 \x01(\tR\tupdatedAt\x12\x19\n" +
-	"\bfile_ids\x18\a \x03(\x03R\afileIdsB\a\n" +
+	"\bfile_ids\x18\a \x03(\x03R\afileIds\x12\x1d\n" +
+	"\aprivate\x18\b \x01(\bH\x03R\aprivate\x88\x01\x01B\a\n" +
 	"\x05_textB\b\n" +
 	"\x06_titleB\a\n" +
-	"\x05_name\"]\n" +
+	"\x05_nameB\n" +
+	"\n" +
+	"\b_private\"]\n" +
 	"\x11MessagesPublished\x12\x10\n" +
 	"\x03ids\x18\x01 \x03(\x03R\x03ids\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1d\n" +

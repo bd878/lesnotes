@@ -1,19 +1,18 @@
 package stream
 
 import (
-	"log/slog"
 	"context"
 	"google.golang.org/protobuf/proto"
+	"log/slog"
 
-	"github.com/bd878/gallery/server/internal/am"
 	"github.com/bd878/gallery/server/api/messages"
+	"github.com/bd878/gallery/server/internal/am"
 	messagesevents "github.com/bd878/gallery/server/messages/pkg"
 )
 
 type FilesController interface {
-	SaveMessageFiles(ctx context.Context, id, userID int64, fileIDs []int64) error
+	SyncMessageFiles(ctx context.Context, id, userID int64, fileIDs []int64, private *bool) error
 	DeleteMessageFiles(ctx context.Context, id, userID int64) error
-	UpdateMessageFiles(ctx context.Context, id, userID int64, fileIDs []int64) error
 	PublishMessageFiles(ctx context.Context, userID int64, messageIDs []int64) error
 	PrivateMessageFiles(ctx context.Context, userID int64, messageIDs []int64) error
 }
@@ -59,7 +58,7 @@ func (h integrationHandlers) handleMessageCreated(ctx context.Context, msg am.Ev
 		return err
 	}
 
-	return h.files.SaveMessageFiles(ctx, m.GetId(), m.GetUserId(), m.GetFileIds())
+	return h.files.SyncMessageFiles(ctx, m.GetId(), m.GetUserId(), m.GetFileIds(), &m.Private)
 }
 
 func (h integrationHandlers) handleMessageDeleted(ctx context.Context, msg am.EventMessage) error {
@@ -77,7 +76,7 @@ func (h integrationHandlers) handleMessageUpdated(ctx context.Context, msg am.Ev
 		return err
 	}
 
-	return h.files.UpdateMessageFiles(ctx, m.GetId(), m.GetUserId(), m.GetFileIds())
+	return h.files.SyncMessageFiles(ctx, m.GetId(), m.GetUserId(), m.GetFileIds(), m.Private)
 }
 
 func (h integrationHandlers) handleMessagesPublished(ctx context.Context, msg am.EventMessage) error {
