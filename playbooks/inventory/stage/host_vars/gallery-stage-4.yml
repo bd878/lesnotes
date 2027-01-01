@@ -21,8 +21,6 @@ users_http_port: "7124"
 users_name: "users-4"
 
 sessions_port: "9134"
-sessions_serf_port: "8134"
-sessions_join_port: "8131"
 sessions_name: "sessions-4"
 
 search_port: "9114"

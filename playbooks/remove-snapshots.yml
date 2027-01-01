@@ -12,7 +12,6 @@
     loop:
       - billing
       - search
-      - sessions
       - messages
       - users
 

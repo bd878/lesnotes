@@ -1,14 +1,14 @@
 package main
 
 import (
+	"database/sql"
 	"flag"
 	"fmt"
 	"os"
-	"database/sql"
 
 	"github.com/bd878/gallery/server/db/sessions"
-	"github.com/bd878/gallery/server/db/sessions/migrations"
 	"github.com/bd878/gallery/server/db/sessions/config"
+	"github.com/bd878/gallery/server/db/sessions/migrations"
 	"github.com/bd878/gallery/server/internal/system"
 )
 
@@ -29,14 +29,14 @@ func main() {
 	cfg := config.Load(flag.Arg(0))
 
 	s, err := system.NewSystem(system.Config{
-		RpcAddr:            cfg.RpcAddr,
-		NodeName:           cfg.NodeName,
-		LogLevel:           cfg.LogLevel,
-		SkipCaller:         1,
-		NatsAddr:           cfg.NatsAddr,
-		NatsStream: cfg.NatsStream,
-		PGConn:             cfg.PGConn,
-		GooseTableName:     cfg.GooseTableName,
+		RpcAddr:        cfg.RpcAddr,
+		NodeName:       cfg.NodeName,
+		LogLevel:       cfg.LogLevel,
+		SkipCaller:     1,
+		NatsAddr:       cfg.NatsAddr,
+		NatsStream:     cfg.NatsStream,
+		PGConn:         cfg.PGConn,
+		GooseTableName: cfg.GooseTableName,
 	})
 	if err != nil {
 		panic(err)
@@ -53,10 +53,7 @@ func main() {
 		panic(err)
 	}
 
-	if err := sessions.Root(s.Waiter().Context(), cfg, s); err != nil {
-		fmt.Fprintf(os.Stderr, "server exited %v\n", err)
-		panic(err)
-	}
+	sessions.Root(s)
 
 	fmt.Println("starting sessions service")
 	defer fmt.Println("stopped sessions service")

@@ -10,7 +10,6 @@
       mode: preserve
       remote_src: true
     loop:
-      - { name: 'sessions', port: '9031' }
       - { name: 'messages', port: '9001' }
       - { name: 'users', port: '9021' }
       - { name: 'billing', port: '9051' }
@@ -23,7 +22,6 @@
     tags:
       - remove
     loop:
-      - 9031
       - 9001
       - 9021
       - 9051

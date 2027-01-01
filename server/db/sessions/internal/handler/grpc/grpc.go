@@ -8,7 +8,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/bd878/gallery/server/api"
 	"github.com/bd878/gallery/server/api/sessions"
 )
 
@@ -18,12 +17,10 @@ type Controller interface {
 	CreateSession(ctx context.Context, userID int64) (*sessions.Session, error)
 	RemoveSession(ctx context.Context, token string) error
 	RemoveUserSessions(ctx context.Context, userID int64) error
-	GetServers(ctx context.Context) (servers []*api.Server, err error)
 }
 
 type Handler struct {
 	sessions.UnimplementedSessionsServer
-	api.UnimplementedDistributedServer
 	controller Controller
 }
 
@@ -84,18 +81,5 @@ func (h *Handler) RemoveAll(ctx context.Context, req *sessions.RemoveAllSessions
 	}
 
 	resp = &sessions.RemoveAllSessionsResponse{}
-	return
-}
-
-func (h *Handler) GetServers(ctx context.Context, _ *api.GetServersRequest) (resp *api.GetServersResponse, err error) {
-	servers, err := h.controller.GetServers(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	resp = &api.GetServersResponse{
-		Servers: servers,
-	}
-
 	return
 }

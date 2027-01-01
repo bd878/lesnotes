@@ -1,59 +1,17 @@
 package sessions
 
 import (
-	"os"
-	"fmt"
-	"context"
-
-	"github.com/bd878/gallery/server/api"
 	"github.com/bd878/gallery/server/api/sessions"
-	"github.com/bd878/gallery/server/internal/system"
-	"github.com/bd878/gallery/server/internal/consensus/raft"
-	"github.com/bd878/gallery/server/db/sessions/config"
-	"github.com/bd878/gallery/server/db/sessions/internal/repository/postgres"
-	"github.com/bd878/gallery/server/db/sessions/internal/machine"
-	"github.com/bd878/gallery/server/db/sessions/internal/controller/distributed"
+	"github.com/bd878/gallery/server/db/sessions/internal/controller/service"
 	"github.com/bd878/gallery/server/db/sessions/internal/handler/grpc"
+	"github.com/bd878/gallery/server/db/sessions/internal/repository/postgres"
+	"github.com/bd878/gallery/server/internal/system"
 )
 
-func Root(ctx context.Context, cfg config.Config, svc system.Service) (err error) {
+func Root(svc system.Service) {
 	sessionsRepo := postgres.NewSessionsRepository(svc.Pool(), "sessions.sessions")
-	dumper := postgres.NewDumper(svc.Pool(), "sessions.sessions")
-
-	consensus, err := setupRaft(svc, cfg, sessionsRepo, dumper)
-	if err != nil {
-		return err
-	}
-
-	controller := application.New(consensus, sessionsRepo)
-
+	controller := service.New(sessionsRepo)
 	handler := grpc.New(controller)
 
 	sessions.RegisterSessionsServer(svc.RPC(), handler)
-	api.RegisterDistributedServer(svc.RPC(), handler)
-
-	return nil
-}
-
-func setupRaft(svc system.Service, cfg config.Config, sessionsRepo *postgres.SessionsRepository, dumper *postgres.Dumper) (*raft.Distributed, error) {
-	fsm := machine.New(sessionsRepo, dumper)
-
-	consensus, err := raft.New(raft.Config{
-		Bootstrap:      cfg.RaftBootstrap,
-		NodeName:       cfg.NodeName,
-		RaftLogLevel:   cfg.RaftLogLevel,
-		DataDir:        cfg.DataPath,
-		Servers:        cfg.RaftServers,
-	}, raft.NewStreamLayer(svc.RaftListener()), fsm)
-	if err != nil {
-		return nil, err
-	}
-
-	svc.Waiter().Add(func(ctx context.Context) error {
-		<-ctx.Done()
-		fmt.Fprintln(os.Stdout, "raft is about to leave")
-		return consensus.Leave(consensus.NodeName())
-	})
-
-	return consensus, nil
 }
